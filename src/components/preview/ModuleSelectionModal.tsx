@@ -11,6 +11,7 @@ export type PreviewModule =
   | "nurse"
   | "doctor"
   | "hmo"
+  | "finance"
   | "pharmacy"
   | "diagnostics"
   | "diagnostics-and-radiologist";
@@ -46,19 +47,29 @@ const moduleOptions: {
   {
     id: "hmo",
     title: "HMO",
-    description: "Review insurance registration, claims, and billing workflows.",
+    description:
+      "Review insurance registration, claims, and billing workflows.",
     icon: "mdi:shield-account",
+  },
+  {
+    id: "finance",
+    title: "Finance",
+    description:
+      "Review cashier billing, revenue, expenditure and payment workflows.",
+    icon: "mdi:cash-register",
   },
   {
     id: "pharmacy",
     title: "Pharmacy",
-    description: "Review store, purchases, dispensing, and medication tracking.",
+    description:
+      "Review store, purchases, dispensing, and medication tracking.",
     icon: "mdi:pill",
   },
   {
     id: "diagnostics",
     title: "Laboratory",
-    description: "Review laboratory investigations, requests, and result entry.",
+    description:
+      "Review laboratory investigations, requests, and result entry.",
     icon: "mdi:microscope",
   },
   {
@@ -95,41 +106,64 @@ const ModuleSelectionModal = ({ onSelect }: Props) => {
         </div>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {moduleOptions.filter((option) => isModuleAllowed(`/${option.id}`, user?.roles || [])).map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => onSelect(option.id)}
-              className="group flex flex-col items-start rounded-xl border border-gray-200 p-6 text-left transition hover:border-[#573FD1] hover:bg-[#F7F5FF] focus:outline-none focus:ring-2 focus:ring-[#573FD1] focus:ring-offset-2"
+          {moduleOptions
+            .filter((option) =>
+              isModuleAllowed(`/${option.id}`, user?.roles || []),
+            )
+            .map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => onSelect(option.id)}
+                className="group flex flex-col items-start rounded-xl border border-gray-200 p-6 text-left transition hover:border-[#573FD1] hover:bg-[#F7F5FF] focus:outline-none focus:ring-2 focus:ring-[#573FD1] focus:ring-offset-2"
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#573FD1]/10 text-[#573FD1] transition group-hover:bg-[#573FD1] group-hover:text-white">
+                  <Icon icon={option.icon} width={26} height={26} />
+                </span>
+                <span className="mt-4 text-lg font-semibold text-gray-900">
+                  {option.title}
+                </span>
+                <span className="mt-2 text-sm text-gray-600">
+                  {option.description}
+                </span>
+              </button>
+            ))}
+          {user?.permissions?.includes("staff.manage") && (
+            <Link
+              to="/admin/users"
+              className="rounded-xl border border-[#573FD1] p-6 text-lg font-semibold text-[#573FD1] hover:bg-purple-50"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#573FD1]/10 text-[#573FD1] transition group-hover:bg-[#573FD1] group-hover:text-white">
-                <Icon icon={option.icon} width={26} height={26} />
-              </span>
-              <span className="mt-4 text-lg font-semibold text-gray-900">
-                {option.title}
-              </span>
-              <span className="mt-2 text-sm text-gray-600">
-                {option.description}
-              </span>
-            </button>
-          ))}
-          {user?.permissions?.includes("staff.manage") && <Link to="/admin/users"
-            className="rounded-xl border border-[#573FD1] p-6 text-lg font-semibold text-[#573FD1] hover:bg-purple-50"
-          >Staff administration</Link>}
-          {user?.permissions?.includes("audit.view") && <Link to="/admin/audit"
-            className="rounded-xl border border-[#573FD1] p-6 text-lg font-semibold text-[#573FD1] hover:bg-purple-50"
-          >Audit history</Link>}
-          {user?.permissions?.includes("files.view_own") && <Link to="/admin/files"
-            className="rounded-xl border border-[#573FD1] p-6 text-lg font-semibold text-[#573FD1] hover:bg-purple-50"
-          >My files</Link>}
+              Staff administration
+            </Link>
+          )}
+          {user?.permissions?.includes("audit.view") && (
+            <Link
+              to="/admin/audit"
+              className="rounded-xl border border-[#573FD1] p-6 text-lg font-semibold text-[#573FD1] hover:bg-purple-50"
+            >
+              Audit history
+            </Link>
+          )}
+          {user?.permissions?.includes("files.view_own") && (
+            <Link
+              to="/admin/files"
+              className="rounded-xl border border-[#573FD1] p-6 text-lg font-semibold text-[#573FD1] hover:bg-purple-50"
+            >
+              My files
+            </Link>
+          )}
         </div>
       </div>
     </div>
   );
 };
 
-
-
-export default function MergedComponent(props: ComponentProps<typeof ModuleSelectionModal>) {
-  return IS_DEMO ? <PreviewComponent {...props} /> : <ModuleSelectionModal {...props} />;
+export default function MergedComponent(
+  props: ComponentProps<typeof ModuleSelectionModal>,
+) {
+  return IS_DEMO ? (
+    <PreviewComponent {...props} />
+  ) : (
+    <ModuleSelectionModal {...props} />
+  );
 }

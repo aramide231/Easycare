@@ -22,7 +22,8 @@
       "@frontdesk/*": ["./src/modules/frontdesk/*"],
       "@hmo/*": ["./src/modules/hmo/*"],
       "@pharmacy/*": ["./src/modules/pharmacy/*"],
-      "@doctor-shared/*": ["./src/pages/doctor/shared/*"]
+      "@doctor-shared/*": ["./src/pages/doctor/shared/*"],
+      "@finance/*": ["./src/modules/finance/*"]
     }
   },
   "include": ["src"]

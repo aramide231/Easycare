@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 
 import { FrontdeskRoutes, FrontdeskLayout } from "@/modules/frontdesk";
 import { HmoRoutes } from "@/modules/hmo";
+import { FinanceRoutes } from "@/modules/finance";
 import { PharmacyRoutes } from "@/modules/pharmacy";
 import { DiagnosticsRadiologistRoutes } from "@/pages/diagnostics-and-radiologist/routes";
 import NurseLayout from "../layouts/NurseLayout";
@@ -73,7 +74,9 @@ import InvestigationProfile from "@/pages/diagnostics/investigation-profile/Inve
 import DiagnosticsPatientProfile from "@/pages/diagnostics/patient-profile/DiagnosticsPatientProfile";
 import DiagnosticsPreviousPatientRecords from "@/pages/diagnostics/previous-patient-records/DiagnosticsPreviousPatientRecords";
 
-import PatientWorkspace, { PatientRouteRedirect } from "@/components/patient/patientWorkspace";
+import PatientWorkspace, {
+  PatientRouteRedirect,
+} from "@/components/patient/patientWorkspace";
 import PatientRegistry from "@/pages/patients/PatientRegistry";
 import PatientEditor from "@/pages/patients/PatientEditor";
 import PatientProfile from "@/pages/patients/PatientProfile";
@@ -87,7 +90,9 @@ import VisitDetail from "@/pages/visits/VisitDetail";
 import VisitClinical from "@/pages/visits/VisitClinical";
 import AdmissionDetail, { AdmissionsPage } from "@/pages/visits/Admissions";
 import Wards from "@/pages/visits/Wards";
-import CareProgramDetail, { CareProgramsPage } from "@/pages/visits/CarePrograms";
+import CareProgramDetail, {
+  CareProgramsPage,
+} from "@/pages/visits/CarePrograms";
 import WalkIn from "@/pages/visits/VisitForms";
 
 import AdminDashboard from "@/pages/admin/dashboard/AdminDashboard";
@@ -119,11 +124,20 @@ const RoleBasedRoutes = () => {
   }
 
   if (sessionError) {
-    return <main className="mx-auto max-w-lg p-10 text-center">
-      <h1 className="text-xl font-bold">Unable to verify your session</h1>
-      <p role="alert" className="my-4">Check your connection to the hospital server and try again.</p>
-      <button className="rounded bg-purple-700 px-5 py-3 text-white" onClick={() => void retrySession()}>Retry connection</button>
-    </main>;
+    return (
+      <main className="mx-auto max-w-lg p-10 text-center">
+        <h1 className="text-xl font-bold">Unable to verify your session</h1>
+        <p role="alert" className="my-4">
+          Check your connection to the hospital server and try again.
+        </p>
+        <button
+          className="rounded bg-purple-700 px-5 py-3 text-white"
+          onClick={() => void retrySession()}
+        >
+          Retry connection
+        </button>
+      </main>
+    );
   }
 
   const homePath = user ? getRoleHomePath(user.userRole) : AUTH_SIGNIN_PATH;
@@ -145,158 +159,345 @@ const RoleBasedRoutes = () => {
       <Route path="/forgot-password" element={<StaffRecovery />} />
 
       <Route element={<AuthGuard />}>
-      <Route path="/access-pending" element={<AccountAccess />} />
-      <Route path="/modules" element={<PreviewEntry />} />
-      <Route path="/patients" element={<PatientWorkspace />}>
-        <Route index element={<PatientRegistry />} />
-        <Route path="register" element={<PatientEditor />} />
-        <Route path="access" element={<PatientAccess />} />
-        <Route path=":id" element={<PatientProfile />} />
-        <Route path=":id/edit" element={<PatientEditor editing />} />
-        <Route path=":id/history" element={<PatientProfile historyOnly />} />
-      </Route>
+        <Route path="/access-pending" element={<AccountAccess />} />
+        <Route path="/modules" element={<PreviewEntry />} />
+        <Route path="/patients" element={<PatientWorkspace />}>
+          <Route index element={<PatientRegistry />} />
+          <Route path="register" element={<PatientEditor />} />
+          <Route path="access" element={<PatientAccess />} />
+          <Route path=":id" element={<PatientProfile />} />
+          <Route path=":id/edit" element={<PatientEditor editing />} />
+          <Route path=":id/history" element={<PatientProfile historyOnly />} />
+        </Route>
 
-      <Route element={<VisitWorkspace />}>
-        <Route path="/admissions" element={<AdmissionsPage />} />
-        <Route path="/admissions/:id" element={<AdmissionDetail />} />
-        <Route path="/wards" element={<Wards />} />
-        <Route path="/care-programs" element={<CareProgramsPage />} />
-        <Route path="/care-programs/:id" element={<CareProgramDetail />} />
-        <Route path="/appointments" element={<Appointments />} />
-        <Route path="/appointments/new" element={<CreateBooking />} />
-        <Route path="/appointments/:id" element={<BookingDetail />} />
-        <Route path="/visits" element={<VisitRegister />} />
-        <Route path="/visits/new" element={<WalkIn />} />
-        <Route path="/visits/:id" element={<VisitDetail />} />
-        <Route path="/visits/:id/clinical" element={<VisitClinical />} />
-      </Route>
+        <Route element={<VisitWorkspace />}>
+          <Route path="/admissions" element={<AdmissionsPage />} />
+          <Route path="/admissions/:id" element={<AdmissionDetail />} />
+          <Route path="/wards" element={<Wards />} />
+          <Route path="/care-programs" element={<CareProgramsPage />} />
+          <Route path="/care-programs/:id" element={<CareProgramDetail />} />
+          <Route path="/appointments" element={<Appointments />} />
+          <Route path="/appointments/new" element={<CreateBooking />} />
+          <Route path="/appointments/:id" element={<BookingDetail />} />
+          <Route path="/visits" element={<VisitRegister />} />
+          <Route path="/visits/new" element={<WalkIn />} />
+          <Route path="/visits/:id" element={<VisitDetail />} />
+          <Route path="/visits/:id/clinical" element={<VisitClinical />} />
+        </Route>
 
-      {/* Frontdesk — available for preview without login */}
-      {FrontdeskRoutes()}
+        {/* Frontdesk — available for preview without login */}
+        {FrontdeskRoutes()}
 
-      {/* Frontdesk additional routes */}
-      <Route path="/frontdesk" element={<FrontdeskLayout />}>
-        <Route
-          path="previous-patient-records/:patientId"
-          element={IS_DEMO ? <PreviousPatientRecords /> : <PatientRouteRedirect suffix="/history" />}
-        />
-      </Route>
+        {/* Frontdesk additional routes */}
+        <Route path="/frontdesk" element={<FrontdeskLayout />}>
+          <Route
+            path="previous-patient-records/:patientId"
+            element={
+              IS_DEMO ? (
+                <PreviousPatientRecords />
+              ) : (
+                <PatientRouteRedirect suffix="/history" />
+              )
+            }
+          />
+        </Route>
 
-      {/* HMO — available for preview without login */}
-      {HmoRoutes()}
+        {/* HMO — available for preview without login */}
+        {HmoRoutes()}
 
-      {/* Pharmacy — available for preview without login */}
-      {PharmacyRoutes()}
+        {/* Finance (Cashier) — available for preview without login */}
+        {FinanceRoutes()}
 
-      {/* Diagnostics & Radiologist — available for preview without login */}
-      {DiagnosticsRadiologistRoutes()}
+        {/* Pharmacy — available for preview without login */}
+        {PharmacyRoutes()}
 
-      {/* Nurse */}
-      <Route path="/nurse" element={<NurseLayout />}>
-        <Route index element={<NurseDashboard />} />
-        <Route path="dashboard" element={<NurseDashboard />} />
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="admission" element={IS_DEMO ? <NurseAdmission /> : <AdmissionsPage />} />
-        <Route path="available-ward" element={IS_DEMO ? <NurseAvailableWard /> : <Wards />} />
-        <Route path="discharge" element={IS_DEMO ? <NurseDischarge /> : <AdmissionsPage initialStatus="discharged" />} />
-        <Route path="make-request" element={<NurseMakeRequest />} />
-        <Route path="reminder" element={<NurseSetReminder />} />
-        <Route path="reports/admission" element={IS_DEMO ? <NurseAdmissionReport /> : <AdmissionsPage />} />
-        <Route path="reports/discharge" element={IS_DEMO ? <NurseDischargeReport /> : <AdmissionsPage initialStatus="discharged" />} />
-        <Route path="child-birth" element={IS_DEMO ? <NurseChildBirthReport /> : <CareProgramsPage initialType="delivery" />} />
-        <Route path="ante-natal" element={IS_DEMO ? <NurseAnteNatalReport /> : <CareProgramsPage initialType="antenatal" />} />
-        <Route path="post-natal" element={IS_DEMO ? <NursePostNatalReport /> : <CareProgramsPage initialType="postnatal" />} />
-        <Route path="family-planning" element={IS_DEMO ? <NurseFamilyPlanningReport /> : <CareProgramsPage initialType="family_planning" />} />
-        <Route path="immunization" element={IS_DEMO ? <NurseImmunizationReport /> : <CareProgramsPage initialType="immunization" />} />
-        <Route path="dispensed-drugs" element={<NurseDispensedDrugsReport />} />
-        <Route path="report-writing" element={<NurseReportWriting />} />
-        <Route path="requisition" element={<NurseRequisition />} />
-        <Route
-          path="patient-profile/:id"
-          element={
-            <PatientRecordScope>
-              <NursePatientProfile />
-            </PatientRecordScope>
-          }
-        />
-        <Route path="flag-profile/:id" element={<NurseFlagProfile />} />
-        <Route
-          path="previous-patient-records/:patientId"
-          element={<NursePreviousRecords />}
-        />
-      </Route>
+        {/* Diagnostics & Radiologist — available for preview without login */}
+        {DiagnosticsRadiologistRoutes()}
 
-      {/* Doctor (Clinician) — hooked up from EasyCare-Aramide */}
-      <Route path="/doctor" element={<DoctorLayout />}>
-        <Route index element={<DoctorDashboard />} />
-        <Route path="visits" element={<VisitRegister initialQueues mineOnly />} />
-        <Route path="notifications-doctor" element={<DoctorNotification />} />
-        <Route
-          path="patient-profile/:id"
-          element={
-            IS_DEMO ? <PatientRecordScope><DoctorPatientProfile /></PatientRecordScope> : <PatientRouteRedirect />
-          }
-        />
-        <Route path="account" element={<DoctorAccountSettings />} />
-        <Route path="account/profile" element={<DoctorYourProfile />} />
-        <Route path="flag-profile/:id" element={IS_DEMO ? <DoctorFlagProfile /> : <PatientRouteRedirect />} />
-        <Route
-          path="previous-patient-records/:patientId"
-          element={IS_DEMO ? <DoctorPreviousPatientRecords /> : <PatientRouteRedirect suffix="/history" />}
-        />
-        <Route path="admission" element={IS_DEMO ? <DoctorAdmission /> : <AdmissionsPage />} />
-        <Route path="available-ward" element={IS_DEMO ? <NurseAvailableWard /> : <Wards />} />
-        <Route path="dispensed-drugs" element={<NurseDispensedDrugsReport />} />
-        <Route path="discharge" element={IS_DEMO ? <DoctorDischarge /> : <AdmissionsPage initialStatus="discharged" />} />
-        <Route path="make-request" element={<DoctorMakeRequest />} />
-        <Route path="set-reminder" element={<ReminderPage />} />
-        <Route path="reports/admission" element={IS_DEMO ? <DoctorAdmissionReport /> : <AdmissionsPage />} />
-        <Route path="reports/discharge" element={IS_DEMO ? <DoctorDischargeReport /> : <AdmissionsPage initialStatus="discharged" />} />
-        <Route path="doctor-logs" element={<DoctorLogsReport />} />
-        <Route path="immunization" element={IS_DEMO ? <DoctorImmunizationReport /> : <CareProgramsPage initialType="immunization" />} />
-        <Route path="ante-natal" element={IS_DEMO ? <DoctorAnteNatalReport /> : <CareProgramsPage initialType="antenatal" />} />
-        <Route path="child-birth" element={IS_DEMO ? <DoctorChildBirthReport /> : <CareProgramsPage initialType="delivery" />} />
-        <Route path="post-natal" element={IS_DEMO ? <DoctorPostNatalReport /> : <CareProgramsPage initialType="postnatal" />} />
-        <Route path="registration-log" element={IS_DEMO ? <DoctorRegistrationReport /> : <PatientRegistry />} />
-        <Route
-          path="family-planning"
-          element={IS_DEMO ? <DoctorFamilyPlanningReport /> : <CareProgramsPage initialType="family_planning" />}
-        />
-        <Route
-          path="report-writing"
-          element={<ComingSoonPage title="Report Writing" />}
-        />
-        <Route
-          path="requisition"
-          element={<ComingSoonPage title="Requisition" />}
-        />
-      </Route>
+        {/* Nurse */}
+        <Route path="/nurse" element={<NurseLayout />}>
+          <Route index element={<NurseDashboard />} />
+          <Route path="dashboard" element={<NurseDashboard />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route
+            path="admission"
+            element={IS_DEMO ? <NurseAdmission /> : <AdmissionsPage />}
+          />
+          <Route
+            path="available-ward"
+            element={IS_DEMO ? <NurseAvailableWard /> : <Wards />}
+          />
+          <Route
+            path="discharge"
+            element={
+              IS_DEMO ? (
+                <NurseDischarge />
+              ) : (
+                <AdmissionsPage initialStatus="discharged" />
+              )
+            }
+          />
+          <Route path="make-request" element={<NurseMakeRequest />} />
+          <Route path="reminder" element={<NurseSetReminder />} />
+          <Route
+            path="reports/admission"
+            element={IS_DEMO ? <NurseAdmissionReport /> : <AdmissionsPage />}
+          />
+          <Route
+            path="reports/discharge"
+            element={
+              IS_DEMO ? (
+                <NurseDischargeReport />
+              ) : (
+                <AdmissionsPage initialStatus="discharged" />
+              )
+            }
+          />
+          <Route
+            path="child-birth"
+            element={
+              IS_DEMO ? (
+                <NurseChildBirthReport />
+              ) : (
+                <CareProgramsPage initialType="delivery" />
+              )
+            }
+          />
+          <Route
+            path="ante-natal"
+            element={
+              IS_DEMO ? (
+                <NurseAnteNatalReport />
+              ) : (
+                <CareProgramsPage initialType="antenatal" />
+              )
+            }
+          />
+          <Route
+            path="post-natal"
+            element={
+              IS_DEMO ? (
+                <NursePostNatalReport />
+              ) : (
+                <CareProgramsPage initialType="postnatal" />
+              )
+            }
+          />
+          <Route
+            path="family-planning"
+            element={
+              IS_DEMO ? (
+                <NurseFamilyPlanningReport />
+              ) : (
+                <CareProgramsPage initialType="family_planning" />
+              )
+            }
+          />
+          <Route
+            path="immunization"
+            element={
+              IS_DEMO ? (
+                <NurseImmunizationReport />
+              ) : (
+                <CareProgramsPage initialType="immunization" />
+              )
+            }
+          />
+          <Route
+            path="dispensed-drugs"
+            element={<NurseDispensedDrugsReport />}
+          />
+          <Route path="report-writing" element={<NurseReportWriting />} />
+          <Route path="requisition" element={<NurseRequisition />} />
+          <Route
+            path="patient-profile/:id"
+            element={
+              <PatientRecordScope>
+                <NursePatientProfile />
+              </PatientRecordScope>
+            }
+          />
+          <Route path="flag-profile/:id" element={<NurseFlagProfile />} />
+          <Route
+            path="previous-patient-records/:patientId"
+            element={<NursePreviousRecords />}
+          />
+        </Route>
 
-      {/* Diagnostics / Laboratory — hooked up from EasyCare-Aramide */}
-      <Route path="/diagnostics" element={<DiagnosticsLayout />}>
-        <Route index element={<DiagnosticsDashboard />} />
-        <Route path="notifications" element={<DiagnosticsNotifications />} />
-        <Route path="visitation-logs" element={<VisitationLog />} />
-        <Route path="make-request" element={<MakeRequest />} />
-        <Route path="investigative-list" element={<InvestigativeList />} />
-        <Route path="set-reminder" element={<DiagnosticsSetReminder />} />
-        <Route path="request-logs" element={<DiagnosticsRequestLogs />} />
-        <Route path="investigation-logs" element={<InvestigationLogs />} />
-        <Route
-          path="patient-profile/:id"
-          element={IS_DEMO ? <DiagnosticsPatientProfile /> : <PatientRouteRedirect />}
-        />
-        <Route
-          path="previous-patient-records/:id"
-          element={IS_DEMO ? <DiagnosticsPreviousPatientRecords /> : <PatientRouteRedirect suffix="/history" />}
-        />
-        <Route
-          path="investigation-profile/:id"
-          element={<InvestigationProfile />}
-        />
-      </Route>
+        {/* Doctor (Clinician) — hooked up from EasyCare-Aramide */}
+        <Route path="/doctor" element={<DoctorLayout />}>
+          <Route index element={<DoctorDashboard />} />
+          <Route
+            path="visits"
+            element={<VisitRegister initialQueues mineOnly />}
+          />
+          <Route path="notifications-doctor" element={<DoctorNotification />} />
+          <Route
+            path="patient-profile/:id"
+            element={
+              IS_DEMO ? (
+                <PatientRecordScope>
+                  <DoctorPatientProfile />
+                </PatientRecordScope>
+              ) : (
+                <PatientRouteRedirect />
+              )
+            }
+          />
+          <Route path="account" element={<DoctorAccountSettings />} />
+          <Route path="account/profile" element={<DoctorYourProfile />} />
+          <Route
+            path="flag-profile/:id"
+            element={IS_DEMO ? <DoctorFlagProfile /> : <PatientRouteRedirect />}
+          />
+          <Route
+            path="previous-patient-records/:patientId"
+            element={
+              IS_DEMO ? (
+                <DoctorPreviousPatientRecords />
+              ) : (
+                <PatientRouteRedirect suffix="/history" />
+              )
+            }
+          />
+          <Route
+            path="admission"
+            element={IS_DEMO ? <DoctorAdmission /> : <AdmissionsPage />}
+          />
+          <Route
+            path="available-ward"
+            element={IS_DEMO ? <NurseAvailableWard /> : <Wards />}
+          />
+          <Route
+            path="dispensed-drugs"
+            element={<NurseDispensedDrugsReport />}
+          />
+          <Route
+            path="discharge"
+            element={
+              IS_DEMO ? (
+                <DoctorDischarge />
+              ) : (
+                <AdmissionsPage initialStatus="discharged" />
+              )
+            }
+          />
+          <Route path="make-request" element={<DoctorMakeRequest />} />
+          <Route path="set-reminder" element={<ReminderPage />} />
+          <Route
+            path="reports/admission"
+            element={IS_DEMO ? <DoctorAdmissionReport /> : <AdmissionsPage />}
+          />
+          <Route
+            path="reports/discharge"
+            element={
+              IS_DEMO ? (
+                <DoctorDischargeReport />
+              ) : (
+                <AdmissionsPage initialStatus="discharged" />
+              )
+            }
+          />
+          <Route path="doctor-logs" element={<DoctorLogsReport />} />
+          <Route
+            path="immunization"
+            element={
+              IS_DEMO ? (
+                <DoctorImmunizationReport />
+              ) : (
+                <CareProgramsPage initialType="immunization" />
+              )
+            }
+          />
+          <Route
+            path="ante-natal"
+            element={
+              IS_DEMO ? (
+                <DoctorAnteNatalReport />
+              ) : (
+                <CareProgramsPage initialType="antenatal" />
+              )
+            }
+          />
+          <Route
+            path="child-birth"
+            element={
+              IS_DEMO ? (
+                <DoctorChildBirthReport />
+              ) : (
+                <CareProgramsPage initialType="delivery" />
+              )
+            }
+          />
+          <Route
+            path="post-natal"
+            element={
+              IS_DEMO ? (
+                <DoctorPostNatalReport />
+              ) : (
+                <CareProgramsPage initialType="postnatal" />
+              )
+            }
+          />
+          <Route
+            path="registration-log"
+            element={
+              IS_DEMO ? <DoctorRegistrationReport /> : <PatientRegistry />
+            }
+          />
+          <Route
+            path="family-planning"
+            element={
+              IS_DEMO ? (
+                <DoctorFamilyPlanningReport />
+              ) : (
+                <CareProgramsPage initialType="family_planning" />
+              )
+            }
+          />
+          <Route
+            path="report-writing"
+            element={<ComingSoonPage title="Report Writing" />}
+          />
+          <Route
+            path="requisition"
+            element={<ComingSoonPage title="Requisition" />}
+          />
+        </Route>
 
-      {/* Admin */}
+        {/* Diagnostics / Laboratory — hooked up from EasyCare-Aramide */}
+        <Route path="/diagnostics" element={<DiagnosticsLayout />}>
+          <Route index element={<DiagnosticsDashboard />} />
+          <Route path="notifications" element={<DiagnosticsNotifications />} />
+          <Route path="visitation-logs" element={<VisitationLog />} />
+          <Route path="make-request" element={<MakeRequest />} />
+          <Route path="investigative-list" element={<InvestigativeList />} />
+          <Route path="set-reminder" element={<DiagnosticsSetReminder />} />
+          <Route path="request-logs" element={<DiagnosticsRequestLogs />} />
+          <Route path="investigation-logs" element={<InvestigationLogs />} />
+          <Route
+            path="patient-profile/:id"
+            element={
+              IS_DEMO ? <DiagnosticsPatientProfile /> : <PatientRouteRedirect />
+            }
+          />
+          <Route
+            path="previous-patient-records/:id"
+            element={
+              IS_DEMO ? (
+                <DiagnosticsPreviousPatientRecords />
+              ) : (
+                <PatientRouteRedirect suffix="/history" />
+              )
+            }
+          />
+          <Route
+            path="investigation-profile/:id"
+            element={<InvestigationProfile />}
+          />
+        </Route>
+
+        {/* Admin */}
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<StaffAdministration />} />

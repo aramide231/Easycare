@@ -10,6 +10,7 @@ const modulePaths: Record<PreviewModule, string> = {
   nurse: "/nurse/dashboard",
   doctor: "/doctor",
   hmo: "/hmo/dashboard",
+  finance: "/finance",
   pharmacy: "/pharmacy",
   diagnostics: "/diagnostics",
   "diagnostics-and-radiologist": "/diagnostics-and-radiologist",

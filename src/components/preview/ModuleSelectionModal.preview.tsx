@@ -5,6 +5,7 @@ export type PreviewModule =
   | "nurse"
   | "doctor"
   | "hmo"
+  | "finance"
   | "pharmacy"
   | "diagnostics"
   | "diagnostics-and-radiologist";
@@ -40,19 +41,29 @@ const moduleOptions: {
   {
     id: "hmo",
     title: "HMO",
-    description: "Review insurance registration, claims, and billing workflows.",
+    description:
+      "Review insurance registration, claims, and billing workflows.",
     icon: "mdi:shield-account",
+  },
+  {
+    id: "finance",
+    title: "Finance",
+    description:
+      "Review cashier billing, revenue, expenditure and payment workflows.",
+    icon: "mdi:cash-register",
   },
   {
     id: "pharmacy",
     title: "Pharmacy",
-    description: "Review store, purchases, dispensing, and medication tracking.",
+    description:
+      "Review store, purchases, dispensing, and medication tracking.",
     icon: "mdi:pill",
   },
   {
     id: "diagnostics",
     title: "Laboratory",
-    description: "Review laboratory investigations, requests, and result entry.",
+    description:
+      "Review laboratory investigations, requests, and result entry.",
     icon: "mdi:microscope",
   },
   {
