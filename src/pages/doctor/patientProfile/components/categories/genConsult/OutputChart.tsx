@@ -11,11 +11,10 @@ import {
 const outputTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "gastricAspiration", label: "GASTRIC ASPIRATION" },
   { key: "blood", label: "BLOOD" },
   { key: "urine", label: "URINE" },
-  { key: "urineOutput", label: "URINE (2)" },
   { key: "vomit", label: "VOMIT" },
   { key: "stool", label: "STOOL" },
   { key: "outputTotal", label: "OUTPUT-TOTAL" },
@@ -28,14 +27,6 @@ function parseVolume(value: string): number {
 }
 
 export default function OutputChart() {
-  const [form, setForm] = useState({
-    gastricAspiration: "",
-    blood: "",
-    urine: "",
-    urineOutput: "",
-    vomit: "",
-    stool: "",
-  });
   const { history } = useMedicalTable("OUTPUT CHART");
   const { history: intakeHistory } = useMedicalTable("IN-TAKE CHART");
 
@@ -44,20 +35,35 @@ export default function OutputChart() {
     return parseVolume(String(raw ?? "0"));
   }, [intakeHistory]);
 
+  const [form, setForm] = useState({
+    gastricAspiration: "",
+    blood: "",
+    urine: "",
+    vomit: "",
+    stool: "",
+    inputVolume: "",
+  });
+
+  const effectiveInput = useMemo(() => {
+    if (form.inputVolume.trim() !== "") {
+      return parseVolume(form.inputVolume);
+    }
+    return latestIntake;
+  }, [form.inputVolume, latestIntake]);
+
   const outputTotal = useMemo(
     () =>
       parseVolume(form.gastricAspiration) +
       parseVolume(form.blood) +
       parseVolume(form.urine) +
-      parseVolume(form.urineOutput) +
       parseVolume(form.vomit) +
       parseVolume(form.stool),
     [form]
   );
 
-  const fluidBalanceVal = latestIntake - outputTotal;
+  const fluidBalanceVal = effectiveInput - outputTotal;
   const fluidBalanceStr =
-    outputTotal > 0 || latestIntake > 0
+    outputTotal > 0 || effectiveInput > 0
       ? `${fluidBalanceVal > 0 ? "+" : ""}${fluidBalanceVal}`
       : "";
 
@@ -71,9 +77,9 @@ export default function OutputChart() {
         gastricAspiration: "",
         blood: "",
         urine: "",
-        urineOutput: "",
         vomit: "",
         stool: "",
+        inputVolume: "",
       }),
     []
   );
@@ -81,10 +87,16 @@ export default function OutputChart() {
   usePendingCategoryDraft(
     "OUTPUT CHART",
     () => {
-      const hasValue = Object.values(form).some((value) => value.trim());
+      const hasValue = Object.entries(form)
+        .filter(([k]) => k !== "inputVolume")
+        .some(([, value]) => value.trim());
       if (!hasValue && outputTotal <= 0) return null;
       return {
-        ...form,
+        gastricAspiration: form.gastricAspiration || "—",
+        blood: form.blood || "—",
+        urine: form.urine || "—",
+        vomit: form.vomit || "—",
+        stool: form.stool || "—",
         outputTotal: String(outputTotal),
         fluidBalance: fluidBalanceStr,
       };
@@ -126,12 +138,12 @@ export default function OutputChart() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">
-            Urine (Output 1)
+            Urine
           </label>
           <input
             type="text"
-            value={form.urineOutput}
-            onChange={(e) => updateField("urineOutput", e.target.value)}
+            value={form.urine}
+            onChange={(e) => updateField("urine", e.target.value)}
             placeholder="Enter volume"
             className={formFieldInputClass}
           />
@@ -165,19 +177,6 @@ export default function OutputChart() {
 
         <div>
           <label className="mb-1 block text-sm font-medium text-gray-700">
-            Urine (Output 2)
-          </label>
-          <input
-            type="text"
-            value={form.urine}
-            onChange={(e) => updateField("urine", e.target.value)}
-            placeholder="Enter volume"
-            className={formFieldInputClass}
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
             Stool
           </label>
           <input
@@ -185,6 +184,19 @@ export default function OutputChart() {
             value={form.stool}
             onChange={(e) => updateField("stool", e.target.value)}
             placeholder="Enter volume"
+            className={formFieldInputClass}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-gray-700">
+            Total Input (from Intake Chart)
+          </label>
+          <input
+            type="text"
+            value={form.inputVolume}
+            onChange={(e) => updateField("inputVolume", e.target.value)}
+            placeholder={latestIntake > 0 ? String(latestIntake) : "Enter input volume"}
             className={formFieldInputClass}
           />
         </div>
@@ -211,8 +223,8 @@ export default function OutputChart() {
             readOnly
             value={fluidBalanceStr}
             placeholder={
-              latestIntake > 0
-                ? `Input (${latestIntake}) - Output (${outputTotal})`
+              effectiveInput > 0 || outputTotal > 0
+                ? `Input (${effectiveInput}) - Output (${outputTotal})`
                 : "Auto-calculated"
             }
             className={`${formFieldInputClass} bg-gray-100 font-semibold ${

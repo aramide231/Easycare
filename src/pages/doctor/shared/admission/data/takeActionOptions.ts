@@ -6,13 +6,18 @@ export type TakeActionOption = {
 
 export const TAKE_ACTION_OPTIONS: TakeActionOption[] = [
   {
+    id: "nursing-care-plan",
+    label: "Nursing Care Plan",
+    successMessage: "Nursing Care Plan recorded successfully",
+  },
+  {
     id: "absconded",
     label: "Absconded",
     successMessage: "Marked as absconded successfully",
   },
   {
     id: "dama",
-    label: "DAMA",
+    label: "DAMA (discharged against medical advice)",
     successMessage: "DAMA recorded successfully",
   },
   {

@@ -24,7 +24,7 @@ const ICD_SELECT_PLACEHOLDER =
 const diagnosisTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "diagnosis", label: "DIAGNOSIS" },
   { key: "doctor", label: "DOCTOR" },
 ];

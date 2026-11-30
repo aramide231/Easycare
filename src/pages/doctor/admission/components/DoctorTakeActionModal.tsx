@@ -3,6 +3,7 @@ import { ChevronLeft, User } from "lucide-react";
 import type { AdmissionRecord } from "@doctor-shared/admission/data/mockAdmissions";
 
 const TAKE_ACTION_OPTIONS = [
+  { id: "nursing-care-plan", label: "Nursing Care Plan" },
   { id: "absconded", label: "Absconded" },
   {
     id: "dama",

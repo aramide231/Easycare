@@ -123,7 +123,7 @@ const ReportDateRangeFilter = ({ onRangeApply }: Props) => {
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        className="flex items-center gap-2 rounded-full border border-[#573FD1] bg-white px-3.5 py-2 text-sm font-medium text-[#573FD1] shadow-xs transition hover:bg-purple-50"
+        className="flex items-center gap-2 rounded-lg border border-[#573FD1] bg-white px-3.5 py-2 text-sm font-medium text-[#573FD1] shadow-xs transition hover:bg-purple-50"
       >
         <Calendar className="h-4 w-4 shrink-0" />
         <span>{formatRangeLabel(startDate, endDate)}</span>

@@ -1,5 +1,7 @@
-import FamilyReport from "@doctor-shared/reports/frontdesk/FamilyReport";
+import ComingSoonPage from "@/components/ui/ComingSoonPage";
 
-const FamilyPlanningReport = () => <FamilyReport />;
+const FamilyPlanningReport = () => (
+  <ComingSoonPage title="Family Planning" emphasized />
+);
 
 export default FamilyPlanningReport;

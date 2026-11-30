@@ -91,9 +91,12 @@ const CategoryFormAccordion = ({
             >
               {FormComponent ? (
                 section.fieldLayout ? (
-                  <FormComponent fieldLayout={section.fieldLayout} />
+                  <FormComponent
+                    fieldLayout={section.fieldLayout}
+                    category={healthCategory}
+                  />
                 ) : (
-                  <FormComponent />
+                  <FormComponent category={healthCategory} />
                 )
               ) : (
                 <p className="px-1 py-2 text-sm text-gray-500">

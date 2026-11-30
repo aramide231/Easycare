@@ -30,7 +30,7 @@ import {
 const investigationTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "investigation", label: "INVESTIGATION" },
   { key: "amount", label: "AMOUNT" },
   { key: "remarks", label: "RESULT" },

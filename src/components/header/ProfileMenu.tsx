@@ -19,7 +19,7 @@ const ProfileMenu = () => {
 
   const roleDisplayNames: Record<string, string> = {
     frontdesk: "Front Desk Personnel",
-    doctor: "Doctor",
+    doctor: "General Practitioner",
     nurse: "Nurse",
     admin: "Administrator",
     pharmacist: "Pharmacist",

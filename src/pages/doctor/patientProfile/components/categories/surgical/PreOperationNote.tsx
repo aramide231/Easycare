@@ -122,7 +122,7 @@ export default function PreOperationNote() {
         columns={[
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "preOpHB", label: "PRE-OP HB/PCV" },
   { key: "genotype", label: "GENOTYPE" },
   { key: "hiv", label: "HIV" },

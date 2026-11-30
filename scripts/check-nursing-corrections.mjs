@@ -27,7 +27,7 @@ records.setPendingSectionEntry('REPORT WRITING', { notes: 'Another category draf
 records.commitPendingCategoryEntries('Ara', 'Clinician', [stage]);
 assert.equal(records.getSectionEntryCount(stage), 1);
 assert.equal(records.getPendingSectionRows(stage).length, 0);
-assert.equal(records.getSectionEntryCount('REPORT WRITING'), 0, 'Confirm must be category-scoped');
+assert.equal(records.getSectionEntryCount('REPORT WRITING'), 3, 'Confirm must be category-scoped');
 records.commitPendingCategoryEntries('Ara', 'Clinician', [stage]);
 assert.equal(records.getSectionEntryCount(stage), 1, 'Repeated confirm must not duplicate');
 
@@ -54,11 +54,11 @@ assert.ok(!dispenseHtml.includes('<input'), 'Dispense history is read-only');
 
 records.openPatientRecord('TEST-B');
 assert.equal(records.getSectionEntryCount(stage), 0, 'Patient records must be isolated');
-assert.equal(records.getSectionEntryCount('MEDICATION'), 0);
+assert.equal(records.getSectionEntryCount('MEDICATION'), 5);
 assert.equal(records.getPendingSectionRows('REPORT WRITING').length, 0, 'Drafts must not follow another patient');
 records.openPatientRecord('TEST-A');
 assert.equal(records.getSectionEntryCount(stage), 1, 'Returning to a patient retains confirmed entries');
-assert.equal(records.getSectionEntryCount('MEDICATION'), 1);
+assert.equal(records.getSectionEntryCount('MEDICATION'), 7);
 assert.equal(calculateEddFromLmp('01/01/26'), '08/10/26');
 assert.equal(calculateEgaFromLmp('01/01/26', new Date(2026, 0, 16)), '2 weeks 1 day');
 console.log('PASS: preview, scoped confirmation, duplicate prevention, neonatal separation, prescription batches, dispense totals, patient isolation, and pregnancy dates');

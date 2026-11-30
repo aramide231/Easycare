@@ -61,8 +61,12 @@ const NursePatientProfile = () => {
   const [flagPanelOpen, setFlagPanelOpen] = useState(false);
   const { reports: flagReports } = usePatientFlags(patient?.patientId ?? "");
   const flagCount = flagReports.length;
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(
+    () => location.state?.defaultCategory ?? null
+  );
+  const [expandedCategories, setExpandedCategories] = useState<string[]>(
+    () => location.state?.autoExpand ?? []
+  );
   const [isDetailsOpen, setIsDetailsOpen] = useState(true);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewCategoryName, setPreviewCategoryName] = useState("");

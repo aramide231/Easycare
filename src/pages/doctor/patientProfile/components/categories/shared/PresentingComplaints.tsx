@@ -6,7 +6,7 @@ import CategoryMedicalTable from "../../category/CategoryMedicalTable";
 const presentingComplaintsTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "complaint", label: "COMPLAINTS / HISTORY OF PRESENTING COMPLAINTS" },
   { key: "doctor", label: "DOCTOR" },
 ];

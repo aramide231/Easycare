@@ -1,5 +1,7 @@
-import PostRecord from "@doctor-shared/reports/frontdesk/PostRecord";
+import ComingSoonPage from "@/components/ui/ComingSoonPage";
 
-const PostNatalReport = () => <PostRecord />;
+const PostNatalReport = () => (
+  <ComingSoonPage title="Post Natal" emphasized />
+);
 
 export default PostNatalReport;

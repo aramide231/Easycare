@@ -23,9 +23,21 @@ type BabyDetails = {
 const deliveryNoteTableColumns = [
   { key: "sn", label: "SN" },
   { key: "deliveryDateTime", label: "DATE | TIME" },
-  { key: "deliveryMode", label: "MOTHER'S MODE OF DELIVERY" },
+  { key: "patientStatus", label: "PATIENT STATUS" },
+  { key: "ega", label: "E.G.A" },
+  { key: "deliveryMode", label: "MODE OF DELIVERY" },
   { key: "noOfBaby", label: "NO OF BABY" },
-  { key: "babyWeight", label: "BABY WEIGHT" },
+  { key: "babyWeight", label: "BABY WEIGHT (KG)" },
+  { key: "babyLength", label: "BABY LENGTH (CM)" },
+  { key: "headCircumference", label: "HEAD CIRCUMFERENCE (CM)" },
+  { key: "motherCondition", label: "MOTHER'S CONDITION" },
+  { key: "babyCondition", label: "BABY'S CONDITION" },
+  { key: "anyComplication", label: "COMPLICATIONS" },
+  { key: "babyGender", label: "GENDER" },
+  { key: "babyImmunization", label: "IMMUNIZATION AT BIRTH" },
+  { key: "clinician", label: "CLINICIAN" },
+  { key: "physicalExam", label: "PHYSICAL EXAMINATION" },
+  { key: "additional", label: "ADDITIONAL" },
 ];
 
 function emptyBaby(): BabyDetails {
@@ -372,6 +384,7 @@ export default function Stage4DeliveryNote() {
 
   const tableRows = stageFourHistory.map((row) => ({
     ...row,
+    patientStatus: row.patientStatus || row.patientType || "—",
     noOfBaby: formatNoOfBabyForTable(row.noOfBaby),
     deliveryDateTime: formatTableDeliveryDateTime(row),
   }));
@@ -520,7 +533,7 @@ export default function Stage4DeliveryNote() {
 
         <div className="min-w-0">
           <label className="mb-1 block text-sm font-medium text-gray-700">
-            Patient Type
+            Patient Status
           </label>
           <div className="relative">
             <select

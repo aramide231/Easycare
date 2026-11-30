@@ -32,6 +32,7 @@ import NursingDispenses from "./categories/genConsult/NursingDispenses";
 import PharmacyDispenses from "./categories/genConsult/PharmacyDispenses";
 import PreviousDentalHistory from "./categories/specialistConsult/PreviousDentalHistory";
 import PreviousDentalMedication from "./categories/specialistConsult/PreviousDentalMedication";
+import FeedingChart from "./categories/neonatal/FeedingChart";
 
 export const categoryComponents: Record<string, ComponentType> = {
   "VITAL SIGNS": VitalSigns,
@@ -60,6 +61,7 @@ export const categoryComponents: Record<string, ComponentType> = {
   "PRE-OPERATION NOTE": PreOperationNote,
   "POST-OPERATION NOTE": PostOperationNote,
   "POST-OPERATION ORDERS": PostOperationOrders,
+  "FEEDING CHART": FeedingChart,
   "REPORT WRITING": ReportWriting,
   "IN-TAKE CHART": IntakeCharts,
   "OUTPUT CHART": OutputChart,

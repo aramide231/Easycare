@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MessageSquare, X } from "lucide-react";
+import { useAuth } from "@doctor-shared/context/useAuth";
 import {
   INTERVAL_OPTIONS,
   MEDICATION_LOOKUP,
@@ -14,8 +15,10 @@ import {
   isUnitQuantityForm,
   type MedicationLookupOption,
 } from "../../../data/medicationLookup";
+import {
+  useMedicalTable,
+} from "../../../hooks/useMedicalTable";
 import { usePendingCategoryDraft } from "../../../hooks/usePendingCategoryDraft";
-import NumberedSummaryList from "../../category/NumberedSummaryList";
 import NairaAmountInput from "../../category/NairaAmountInput";
 import MedicationDispenseTable from "./MedicationDispenseTable";
 import {
@@ -28,14 +31,20 @@ const MEDICATION_ENTRY_GRID_CLASS =
   "grid w-full grid-cols-1 items-end gap-4 lg:grid-cols-3";
 
 const ADMIN_ROUTE_OPTIONS = [
-  "Oral",
-  "Intramuscular",
-  "Intravenous",
-  "Subcutaneous",
-  "Topical",
-  "Sublingual",
-  "Rectal",
-  "Inhalation",
+  { value: "Oral", label: "Oral {swallow}" },
+  { value: "Sublingual", label: "Sublingual {under the tongue}" },
+  { value: "Buccal", label: "Buccal {between the cheek & gums}" },
+  { value: "Rectal", label: "Rectal: {insert into rectum}" },
+  { value: "Intravenous (IV)", label: "Intravenous (IV) {inject into vein}" },
+  { value: "Intramuscular (IM)", label: "Intramuscular (IM) {inject into muscle tissue}" },
+  { value: "Subcutaneous", label: "Subcutaneous {inject beneath the skin}" },
+  { value: "Inhalation", label: "Inhalation {breathed-in through the mouth}" },
+  { value: "Transdermal", label: "Transdermal {patches stuck to the skin}" },
+  { value: "Cutaneous/Topical", label: "Cutaneous/Topical {apply on skin}" },
+  { value: "Ocular/Otic", label: "Ocular/Otic {directly into the eyes or ears}" },
+  { value: "Nasal", label: "Nasal {sprays}" },
+  { value: "Vaginal", label: "Vaginal {insert into the vagina}" },
+  { value: "Intrathecal", label: "Intrathecal {inject into the spinal canal}" },
 ];
 
 type PickedMedication = {
@@ -50,6 +59,7 @@ type PickedMedication = {
   quantity: number;
   sellingPrice: number;
   lineTotal: number;
+  note?: string;
 };
 
 type MedForm = {
@@ -61,6 +71,7 @@ type MedForm = {
   dosage: string;
   interval: string;
   period: string;
+  note: string;
 };
 
 const EMPTY_FORM: MedForm = {
@@ -72,6 +83,7 @@ const EMPTY_FORM: MedForm = {
   dosage: "",
   interval: "",
   period: "",
+  note: "",
 };
 
 function SelectField({
@@ -175,12 +187,180 @@ function applyLookupToForm(
   };
 }
 
-/** Clinician medication workflow — Ante Natal / Post Natal / Gen Consult / Immunization. */
-export default function Medication() {
-  const [medForm, setMedForm] = useState<MedForm>({ ...EMPTY_FORM });
-  const [picked, setPicked] = useState<PickedMedication[]>([]);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+/**
+ * Image 2: Clinician Medication Details Table
+ * Columns: S/N | D | T | Px Type | Medication | Qty | Amount | Note | Clinician Name
+ * With hover tooltip on Note icon (purple if note present, black if absent).
+ */
+function ClinicianMedicationDetailsTable() {
+  const { history: medicationHistory } = useMedicalTable("MEDICATION");
+  const { user } = useAuth();
+  const fallbackClinician = user?.fullName ? `Dr. ${user.fullName}` : "Titilayo Ogundipe";
+
+  const totalNairaAmount = useMemo(() => {
+    return medicationHistory.reduce((sum, row) => {
+      const raw = String(row.amount ?? row.lineTotal ?? "0").replace(/[^\d.]/g, "");
+      const val = parseFloat(raw);
+      return sum + (Number.isFinite(val) ? val : 0);
+    }, 0);
+  }, [medicationHistory]);
+
+  return (
+    <div className="space-y-3 pt-6 border-t border-gray-200">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-bold uppercase tracking-wide text-gray-800">
+          MEDICATION DETAILS
+        </h3>
+        <span className="text-xs font-bold text-[#573FD1]">
+          Overall Total: ₦ {totalNairaAmount.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        </span>
+      </div>
+
+      <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <table className="w-full min-w-max border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-gray-200 bg-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-600">
+              <th className="whitespace-nowrap px-3 py-2.5">S/N</th>
+              <th className="whitespace-nowrap px-3 py-2.5">D | T</th>
+              <th className="whitespace-nowrap px-3 py-2.5">Px Type</th>
+              <th className="whitespace-nowrap px-3 py-2.5">Medication</th>
+              <th className="whitespace-nowrap px-3 py-2.5 text-center">Qty</th>
+              <th className="whitespace-nowrap px-3 py-2.5">Amount</th>
+              <th className="whitespace-nowrap px-3 py-2.5 text-center">Note</th>
+              <th className="whitespace-nowrap px-3 py-2.5">Clinician Name</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-200">
+            {medicationHistory.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="px-3 py-6 text-center text-sm text-gray-500">
+                  No medication records documented yet.
+                </td>
+              </tr>
+            ) : (
+              medicationHistory.map((row, idx) => {
+                const fullPrescription = String(
+                  row.fullPrescription ||
+                    [
+                      row.medication
+                        ? `${String(row.medication)}${row.strength ? ` ${String(row.strength)}` : ""}`
+                        : "",
+                      row.adminRoute,
+                      row.dosage,
+                      row.interval,
+                      row.period,
+                    ]
+                      .filter(Boolean)
+                      .join(" × ") ||
+                    row.medication ||
+                    "—"
+                );
+                const qtyVal = row.quantity ?? row.qty ?? 1;
+                const noteText = String(row.note ?? "").trim();
+                const hasNote = noteText.length > 0;
+                const clinician = String(row.clinicianName || row.doctor || row.enteredBy || fallbackClinician);
+                const rawPx = String(row.patientStatus || row.patientType || "In-Px");
+                const pxTypeDisplay =
+                  rawPx === "In-Patient" || rawPx === "In-Px"
+                    ? "In-Px"
+                    : rawPx === "Out-Patient" || rawPx === "Out-Px"
+                    ? "Out-Px"
+                    : rawPx;
+
+                return (
+                  <tr
+                    key={String(row.id ?? `clinician-med-${idx}`)}
+                    className="bg-white even:bg-gray-50/80 hover:bg-purple-50/20 transition-colors"
+                  >
+                    <td className="whitespace-nowrap px-3 py-2.5 text-gray-800">
+                      {idx + 1}.
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-gray-800">
+                      {String(row.dateTime ?? "date")}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-gray-800">
+                      {pxTypeDisplay}
+                    </td>
+                    <td className="px-3 py-2.5 font-medium text-gray-900">
+                      {fullPrescription}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-center font-medium text-gray-800">
+                      Qty {qtyVal}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 font-medium text-gray-800">
+                      {String(row.amount ?? "₦ 20.00")}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-center">
+                      <div className="group relative inline-flex items-center justify-center">
+                        <MessageSquare
+                          className={`h-5 w-5 cursor-pointer transition-transform group-hover:scale-110 ${
+                            hasNote ? "text-[#573FD1]" : "text-black"
+                          }`}
+                        />
+                        <div className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 hidden -translate-x-1/2 whitespace-normal rounded-md bg-gray-900 px-3 py-1.5 text-xs text-white shadow-lg group-hover:block min-w-[140px] max-w-xs text-center">
+                          {hasNote ? noteText : "No note documented"}
+                          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-gray-800">
+                      {clinician}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+const INITIAL_PICKED_MEDICATIONS: PickedMedication[] = [
+  {
+    id: "picked-seed-1",
+    medication: "Acetazolamide Tablet 250mg",
+    strength: "250mg",
+    drugForm: "Tablet",
+    adminRoute: "Intramuscular",
+    dosage: "1",
+    interval: "STAT (Immediately)",
+    period: "4/7",
+    quantity: 1,
+    sellingPrice: 10,
+    lineTotal: 10,
+    note: "",
+  },
+  {
+    id: "picked-seed-2",
+    medication: "Acyclovir Eye ointment 0.03 5gms",
+    strength: "0.03 5gms",
+    drugForm: "Eye ointment",
+    adminRoute: "Oral",
+    dosage: "1",
+    interval: "ONCE (Single dose)",
+    period: "3/7",
+    quantity: 1,
+    sellingPrice: 500,
+    lineTotal: 500,
+    note: "",
+  },
+];
+
+type Props = {
+  nurse?: boolean;
+  category?: string | null;
+};
+
+export default function Medication({ nurse = false }: Props) {
+  const { user } = useAuth();
+  const isNurse = nurse || user?.role === "nurse";
+
+  const [medForm, setMedForm] = useState<MedForm>(EMPTY_FORM);
   const [quantityInput, setQuantityInput] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [picked, setPicked] = useState<PickedMedication[]>(INITIAL_PICKED_MEDICATIONS);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const filteredOptions = useMemo(() => {
@@ -193,34 +373,28 @@ export default function Medication() {
 
   const prescriptionComplete = isPrescriptionCompleteForCalculation(medForm);
 
-  const computedQuantity = useMemo(() => {
-    if (!prescriptionComplete) return 0;
-    return calculateMedicationQuantity(
-      medForm.dosage,
-      medForm.interval,
-      medForm.period,
-      medForm.drugForm,
-      medForm.medication
-    );
-  }, [
-    prescriptionComplete,
-    medForm.dosage,
-    medForm.interval,
-    medForm.period,
-    medForm.drugForm,
-    medForm.medication,
-  ]);
+  const { computedQuantity, computedAmount } = useMemo(() => {
+    if (!prescriptionComplete || medForm.sellingPrice === null) {
+      return { computedQuantity: 0, computedAmount: 0 };
+    }
 
-  const computedAmount = useMemo(() => {
-    if (!prescriptionComplete || medForm.sellingPrice === null) return 0;
-    return calculateMedicationLineAmount(
-      medForm.sellingPrice,
+    const calculatedQty = calculateMedicationQuantity(
       medForm.dosage,
       medForm.interval,
       medForm.period,
       medForm.drugForm,
       medForm.medication
     );
+
+    const calculatedAmt = calculateMedicationLineAmount(
+      calculatedQty,
+      medForm.sellingPrice
+    );
+
+    return {
+      computedQuantity: calculatedQty,
+      computedAmount: calculatedAmt,
+    };
   }, [
     prescriptionComplete,
     medForm.sellingPrice,
@@ -282,25 +456,33 @@ export default function Medication() {
   const updateField = (name: keyof MedForm, value: string) => {
     setMedForm((prev) => {
       const next: MedForm = { ...prev, [name]: value };
-
-      if (name === "medication") {
-        const exactMatch = MEDICATION_LOOKUP.find(
-          (option) => option.name.toLowerCase() === value.trim().toLowerCase()
-        );
-        if (exactMatch) {
-          return applyLookupToForm(exactMatch, next);
-        }
-        next.drugForm = "";
-        next.sellingPrice = null;
-      }
-
       return next;
     });
   };
 
+  const updateItemNote = (id: string, noteText: string) => {
+    setPicked((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, note: noteText } : item))
+    );
+  };
+
   const handleMedicationSearch = (value: string) => {
+    setMedForm((prev) => ({
+      ...prev,
+      medication: value,
+      strength: "",
+      drugForm: "",
+      sellingPrice: null,
+    }));
     setDropdownOpen(true);
-    updateField("medication", value);
+
+    const exactMatch = MEDICATION_LOOKUP.find(
+      (item) => item.name.toLowerCase() === value.trim().toLowerCase()
+    );
+
+    if (exactMatch) {
+      setMedForm((prev) => applyLookupToForm(exactMatch, prev));
+    }
   };
 
   const handleSelectMedication = (option: MedicationLookupOption) => {
@@ -309,7 +491,7 @@ export default function Medication() {
   };
 
   const clearEntryFields = useCallback(() => {
-    setMedForm({ ...EMPTY_FORM });
+    setMedForm(EMPTY_FORM);
     setQuantityInput("");
     setDropdownOpen(false);
   }, []);
@@ -339,6 +521,7 @@ export default function Medication() {
         quantity: dispenseQty,
         sellingPrice: medForm.sellingPrice,
         lineTotal,
+        note: medForm.note.trim(),
       },
     ]);
 
@@ -398,6 +581,7 @@ export default function Medication() {
 
   return (
     <div className="space-y-6 text-sm">
+      {/* 1. Prescription Flow on top */}
       <div className={MEDICATION_ENTRY_GRID_CLASS}>
         <div
           ref={dropdownRef}
@@ -467,10 +651,7 @@ export default function Medication() {
             value={medForm.adminRoute}
             onChange={(value) => updateField("adminRoute", value)}
             disabled={!medicationPicked}
-            options={ADMIN_ROUTE_OPTIONS.map((route) => ({
-              value: route,
-              label: route,
-            }))}
+            options={ADMIN_ROUTE_OPTIONS}
           />
         </div>
 
@@ -569,17 +750,63 @@ export default function Medication() {
         </div>
       </div>
 
+      {/* Picked Prescription List with shortened width to accommodate inline Note Box */}
       {picked.length > 0 && (
         <div className="space-y-2">
-          <NumberedSummaryList
-            items={picked.map((item) => ({
-              id: item.id,
-              text: formatPickedPrescriptionLine(item),
-              meta: `Qty ${item.quantity}`,
-              metaRight: formatMedicationNaira(item.lineTotal),
-            }))}
-            onRemove={removeMedication}
-          />
+          <div className="flex items-center gap-2">
+            <h4 className="text-xs font-semibold text-gray-700">
+              Current Prescription
+            </h4>
+          </div>
+
+          <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+            {picked.map((item, index) => (
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="w-5 shrink-0 font-medium text-gray-500">
+                    {index + 1}.
+                  </span>
+                  {/* Shortened width of Current Prescription to accommodate the note box */}
+                  <span
+                    className="min-w-0 max-w-[260px] sm:max-w-[320px] md:max-w-[400px] lg:max-w-[480px] truncate font-medium text-gray-800"
+                    title={formatPickedPrescriptionLine(item)}
+                  >
+                    {formatPickedPrescriptionLine(item)}
+                  </span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="shrink-0 text-xs font-semibold text-gray-600">
+                    Qty {item.quantity}
+                  </span>
+                  <span className="min-w-[65px] text-right shrink-0 text-xs font-semibold text-gray-800">
+                    {formatMedicationNaira(item.lineTotal)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeMedication(item.id)}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-gray-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label={`Remove ${item.medication}`}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                  {/* Note box seated cleanly within the space on the right */}
+                  <div className="w-36 sm:w-44 md:w-52 shrink-0">
+                    <input
+                      type="text"
+                      value={item.note || ""}
+                      onChange={(e) => updateItemNote(item.id, e.target.value)}
+                      placeholder="Note (optional)"
+                      className="h-8 w-full rounded border border-gray-300 px-2.5 text-xs text-gray-800 placeholder-gray-400 focus:border-[#573FD1] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
 
           <div className="flex justify-end">
             <div className="w-full max-w-xs">
@@ -596,7 +823,12 @@ export default function Medication() {
         </div>
       )}
 
-      <MedicationDispenseTable />
+      {/* 2. Put this underneath: For Clinician, MEDICATION DETAILS table from Image 2; for Nurse, dispense status */}
+      {isNurse ? (
+        <MedicationDispenseTable />
+      ) : (
+        <ClinicianMedicationDetailsTable />
+      )}
     </div>
   );
 }

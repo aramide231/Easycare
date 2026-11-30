@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@doctor-shared/context/useAuth";
 import { categoryDetailsTitle } from "../../../config/categoryFieldTypes";
 import { HealthCategoryContext } from "../../../lib/categoryStorage";
@@ -14,7 +15,9 @@ import {
 } from "../../../hooks/useMedicalTable";
 import { usePendingCategoryDraft } from "../../../hooks/usePendingCategoryDraft";
 import { useMedicalRemarkView } from "../../../hooks/useMedicalRemarkView";
-import CategoryMedicalTable from "../../category/CategoryMedicalTable";
+import CategoryMedicalTable, {
+  type MedicalTableRow,
+} from "../../category/CategoryMedicalTable";
 import MedicalRemarkViewPanel, {
   rowHasUploadedResult,
 } from "../../category/MedicalRemarkViewPanel";
@@ -24,7 +27,6 @@ import NairaAmountInput, {
 } from "../../category/NairaAmountInput";
 import {
   formFieldInputClass,
-  formFieldSelectClass,
   formFieldTextareaClass,
 } from "../../../lib/formFieldStyles";
 
@@ -32,7 +34,7 @@ import {
 const ancProcedureHistoryColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientStatus", label: "PATIENT STATUS" },
   { key: "doctor", label: "DOCTOR" },
   { key: "procedure", label: "PROCEDURE" },
   { key: "price", label: "PRICE" },
@@ -43,7 +45,7 @@ const ancProcedureHistoryColumns = [
 const genConsultProcedureHistoryColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientStatus", label: "PATIENT STATUS" },
   { key: "procedure", label: "PROCEDURE" },
   { key: "price", label: "PRICE" },
   { key: "remarks", label: "RESULT" },
@@ -51,6 +53,7 @@ const genConsultProcedureHistoryColumns = [
 ];
 
 const TABLE_KEY = "PROCEDURE";
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
 type SelectedProcedure = {
   id: string;
@@ -64,6 +67,148 @@ type ProcedureProps = {
   category?: string | null;
 };
 
+/** Slide-out panel for documenting findings on the clicked procedure (like Flag Profile). */
+function ProcedureFindingsPanel({
+  open,
+  onClose,
+  row,
+  rowIndex,
+  onConfirm,
+}: {
+  open: boolean;
+  onClose: () => void;
+  row: MedicalTableRow | null;
+  rowIndex: number;
+  onConfirm: (rowIndex: number, text: string) => void;
+}) {
+  const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    if (open && row) {
+      setDraft(String(row.findings ?? ""));
+    }
+  }, [open, row]);
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  if (!open || !row) return null;
+
+  const createdAt = Number(row.findingsCreatedAtMs ?? row.createdAtMs ?? 0);
+  const isEditable =
+    !row.findings ||
+    !createdAt ||
+    Date.now() - createdAt <= TWENTY_FOUR_HOURS_MS;
+
+  const handleConfirm = () => {
+    if (!isEditable) {
+      onClose();
+      return;
+    }
+    onConfirm(rowIndex, draft.trim());
+    onClose();
+  };
+
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex justify-end">
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/40"
+        aria-label="Close findings panel"
+        onClick={onClose}
+      />
+      <aside
+        className="relative z-[201] flex h-full w-full max-w-lg flex-col bg-white shadow-2xl animate-in slide-in-from-right duration-300"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+          <div>
+            <h2 className="text-base font-bold uppercase tracking-wide text-gray-900">
+              Document Procedure Findings
+            </h2>
+            <p className="text-xs text-orange-600 font-semibold mt-0.5">
+              {String(row.procedure ?? "")}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:bg-gray-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6 space-y-4 text-sm">
+          <div className="rounded-lg border border-orange-200 bg-orange-50/50 p-3 space-y-1">
+            <div className="flex justify-between text-xs text-gray-600">
+              <span>Date/Time: <strong className="text-gray-900">{String(row.dateTime ?? "—")}</strong></span>
+              <span>Status: <strong className="text-gray-900">{String(row.patientStatus ?? row.patientType ?? "In-Patient")}</strong></span>
+            </div>
+            {row.doctor ? (
+              <p className="text-xs text-gray-600">
+                Doctor: <strong className="text-gray-900">{String(row.doctor)}</strong>
+              </p>
+            ) : null}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-sm font-semibold text-gray-800">
+              Procedure Findings / Notes
+            </label>
+            <textarea
+              rows={10}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              readOnly={!isEditable}
+              placeholder="Document your findings and notes on the procedure done on the patient..."
+              className={`${formFieldTextareaClass} ${
+                !isEditable ? "bg-gray-100 cursor-not-allowed text-gray-600" : ""
+              }`}
+            />
+            {isEditable ? (
+              <p className="mt-1.5 text-xs text-gray-500">
+                You can document and edit your findings within 24 hours of documenting.
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs text-red-600 font-medium">
+                Locked: Findings documented more than 24 hours ago cannot be edited.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            Close
+          </button>
+          {isEditable && (
+            <button
+              type="button"
+              onClick={handleConfirm}
+              className="rounded-lg bg-[#573FD1] px-5 py-2 text-sm font-semibold text-white hover:bg-[#4a35b8]"
+            >
+              Confirm
+            </button>
+          )}
+        </div>
+      </aside>
+    </div>,
+    document.body
+  );
+}
+
 export default function Procedure({ nurse = false, category }: ProcedureProps) {
   const activeCategory = category ?? useContext(HealthCategoryContext);
   const isAntenatal = activeCategory === "Ante Natal Care";
@@ -72,8 +217,6 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
     : genConsultProcedureHistoryColumns;
   const { user } = useAuth();
   const doctorName = user?.fullName ? `Dr. ${user.fullName}` : "Dr. Chibuzor";
-  const [findings, setFindings] = useState("");
-  const [findingsRow, setFindingsRow] = useState("");
 
   const [search, setSearch] = useState("");
   const [amountInput, setAmountInput] = useState("");
@@ -81,7 +224,12 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
   const [picked, setPicked] = useState<SelectedProcedure[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const { history } = useMedicalTable(TABLE_KEY);
+  // Procedure findings slide-out panel state
+  const [findingsModalOpen, setFindingsModalOpen] = useState(false);
+  const [activeRow, setActiveRow] = useState<MedicalTableRow | null>(null);
+  const [activeRowIndex, setActiveRowIndex] = useState<number>(-1);
+
+  const { history, save } = useMedicalTable(TABLE_KEY);
   const remarkView = useMedicalRemarkView();
 
   const filteredOptions = useMemo(() => {
@@ -103,8 +251,6 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
   }, []);
 
   const clearForm = useCallback(() => {
-    setFindings("");
-    setFindingsRow("");
     setPicked([]);
     clearEntryFields();
   }, [clearEntryFields]);
@@ -112,32 +258,20 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
   usePendingCategoryDraft(
     TABLE_KEY,
     () => {
-      if (nurse) {
-        if (!findings.trim() || findingsRow === "") return null;
-        return {
-          __payload__: JSON.stringify({
-            __findingsUpdate: true,
-            rowIndex: Number(findingsRow),
-            findings: findings.trim(),
-            findingsBy: user?.fullName?.trim() || "",
-          }),
-        };
-      }
       if (picked.length === 0) return null;
 
       return buildBatchPendingEntry(
         picked.map((item) => ({
           procedure: item.name,
           price: formatProcedureNaira(item.amount),
-          remarks: "",
+          remarks: "VIEW",
           doctor: doctorName,
-          findings: findings.trim(),
-          findingsBy: findings.trim() ? user?.fullName?.trim() || "" : "",
-          hasResult: findings.trim() ? "true" : "false",
+          findings: "",
+          hasResult: false,
         }))
       );
     },
-    [picked, doctorName, findings, findingsRow, nurse, user?.fullName],
+    [picked, doctorName],
     clearForm
   );
 
@@ -194,79 +328,98 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
     setPicked((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const tableRows = history.map((row) => ({
-    ...row,
-    remarks: "VIEW",
-  }));
+  const tableRows = useMemo(() => {
+    return history.map((row) => ({
+      ...row,
+      patientStatus: row.patientStatus ?? row.patientType ?? "In-Patient",
+      remarks: "VIEW",
+    }));
+  }, [history]);
+
+  const handleProcedureClick = (row: MedicalTableRow, index: number) => {
+    setActiveRow(row);
+    setActiveRowIndex(index);
+    setFindingsModalOpen(true);
+  };
+
+  const handleSaveFindings = (rowIndex: number, findingsText: string) => {
+    save({
+      __findingsUpdate: true,
+      rowIndex,
+      findings: findingsText,
+      findingsBy: user?.fullName || (nurse ? "Titilayo Olayinka" : "Dr. Chibuzor"),
+      findingsCreatedAtMs: activeRow?.findingsCreatedAtMs || Date.now(),
+    });
+  };
 
   return (
     <div className="space-y-6 text-sm">
       {!nurse && (
-      <div className="grid w-full grid-cols-1 items-end gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(140px,2fr)_auto]">
-        <div ref={dropdownRef} className="relative min-w-0">
-          <label className="mb-1 block text-sm font-medium text-gray-700">
-            Procedure
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              onFocus={() => setDropdownOpen(true)}
-              placeholder="Type or select procedure"
-              className={`${formFieldInputClass} pr-10`}
-            />
-            <Search
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
-              aria-hidden
+        <div className="grid w-full grid-cols-1 items-end gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(140px,2fr)_auto]">
+          <div ref={dropdownRef} className="relative min-w-0">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Procedure
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onFocus={() => setDropdownOpen(true)}
+                placeholder="Type or select procedure"
+                className={`${formFieldInputClass} pr-10`}
+              />
+              <Search
+                className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500"
+                aria-hidden
+              />
+            </div>
+
+            {dropdownOpen && (
+              <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-[8px] border border-gray-200 bg-white py-1 shadow-lg">
+                {filteredOptions.length === 0 ? (
+                  <li className="px-3 py-2 text-sm text-gray-500">
+                    No procedure found
+                  </li>
+                ) : (
+                  filteredOptions.map((option) => (
+                    <li key={option.id}>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectOption(option)}
+                        className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-gray-50"
+                      >
+                        <span className="text-gray-800">{option.name}</span>
+                        <span className="shrink-0 text-gray-500">
+                          {formatProcedureNaira(option.amount)}
+                        </span>
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+          </div>
+
+          <div className="min-w-0">
+            <label className="mb-1 block text-sm font-medium text-gray-700">
+              Amount
+            </label>
+            <NairaAmountInput
+              value={amountInput}
+              onChange={setAmountInput}
             />
           </div>
 
-          {dropdownOpen && (
-            <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-52 overflow-y-auto rounded-[8px] border border-gray-200 bg-white py-1 shadow-lg">
-              {filteredOptions.length === 0 ? (
-                <li className="px-3 py-2 text-sm text-gray-500">
-                  No procedure found
-                </li>
-              ) : (
-                filteredOptions.map((option) => (
-                  <li key={option.id}>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectOption(option)}
-                      className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm hover:bg-gray-50"
-                    >
-                      <span className="text-gray-800">{option.name}</span>
-                      <span className="shrink-0 text-gray-500">
-                        {formatProcedureNaira(option.amount)}
-                      </span>
-                    </button>
-                  </li>
-                ))
-              )}
-            </ul>
-          )}
+          <button
+            type="button"
+            onClick={handleAddProcedure}
+            disabled={!canAddProcedure}
+            className="h-[45px] whitespace-nowrap rounded-lg bg-[#573FD1] px-4 text-xs font-bold uppercase tracking-wide text-white hover:bg-[#4a35b8] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Add Procedure
+          </button>
         </div>
-
-        <div className="min-w-0">
-          <label className="mb-1 block text-sm font-medium text-gray-700">
-            Amount
-          </label>
-          <NairaAmountInput
-            value={amountInput}
-            onChange={setAmountInput}
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleAddProcedure}
-          disabled={!canAddProcedure}
-          className="h-[45px] whitespace-nowrap rounded-lg bg-[#573FD1] px-4 text-xs font-bold uppercase tracking-wide text-white hover:bg-[#4a35b8] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Add Procedure
-        </button>
-      </div>
       )}
 
       {picked.length > 0 && (
@@ -295,50 +448,25 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
         </div>
       )}
 
-      {nurse && (
-        <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">
-            Procedure Done
-          </label>
-          <select
-            value={findingsRow}
-            onChange={(e) => setFindingsRow(e.target.value)}
-            className={`${formFieldSelectClass} pr-10`}
-          >
-            <option value="">-Select procedure to document-</option>
-            {history.map((row, index) => (
-              <option key={index} value={index}>
-                {`${row.sn ?? index + 1}. ${String(row.procedure ?? "")} (${String(row.dateTime ?? "")})`}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">
-          Procedure Findings / Notes
-        </label>
-        <textarea
-          value={findings}
-          onChange={(e) => setFindings(e.target.value)}
-          placeholder="Document findings on the procedure done on the patient..."
-          rows={8}
-          className={`${formFieldTextareaClass} min-h-[180px]`}
-        />
-        <p className="mt-1 text-xs text-gray-500">
-          Saved on Confirm. It can then be opened with VIEW under the RESULT column.
-        </p>
-      </div>
-
       <CategoryMedicalTable
         title={categoryDetailsTitle("PROCEDURE")}
         columns={columns}
         rows={tableRows}
         linkColumns={["remarks"]}
         onLinkClick={(row) => remarkView.openRow(row)}
+        onProcedureClick={handleProcedureClick}
       />
 
+      {/* Procedure Findings write-up drawer */}
+      <ProcedureFindingsPanel
+        open={findingsModalOpen}
+        onClose={() => setFindingsModalOpen(false)}
+        row={activeRow}
+        rowIndex={activeRowIndex}
+        onConfirm={handleSaveFindings}
+      />
+
+      {/* Read-only Procedure Result view panel */}
       <MedicalRemarkViewPanel
         open={remarkView.isOpen}
         onClose={remarkView.close}
@@ -350,7 +478,8 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
         }
         hasResult={
           remarkView.selectedRow
-            ? rowHasUploadedResult(remarkView.selectedRow)
+            ? rowHasUploadedResult(remarkView.selectedRow) ||
+              Boolean(remarkView.selectedRow.findings)
             : false
         }
       >
@@ -370,7 +499,7 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
                   {String(remarkView.selectedRow.findings)}
                 </p>
                 <p className="text-xs text-gray-500">
-                  Doctor: {String(remarkView.selectedRow.doctor ?? "-")}
+                  Doctor: {String(remarkView.selectedRow.doctor ?? "—")}
                   {remarkView.selectedRow.findingsBy
                     ? ` | Documented by: ${String(remarkView.selectedRow.findingsBy)}`
                     : ""}
@@ -378,7 +507,7 @@ export default function Procedure({ nurse = false, category }: ProcedureProps) {
               </div>
             ) : (
               <p className="text-sm text-gray-700">
-                Procedure completed as documented.
+                Procedure findings not yet documented. Click on the orange procedure name in the details table to document findings.
               </p>
             )}
           </div>

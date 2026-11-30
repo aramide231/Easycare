@@ -87,7 +87,7 @@ export default function PostOperationNote() {
         columns={[
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "surgeon", label: "SURGEON" },
   { key: "procedureFindings", label: "PROCEDURE / FINDINGS" },
   { key: "swabCount", label: "SWAB COUNT CORRECT" },

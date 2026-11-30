@@ -39,7 +39,7 @@ export const YES_NO_OPTIONS = [
 export const DEFAULT_META_TABLE_COLUMNS: CategoryTableColumn[] = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "enteredBy", label: "ENTERED BY" },
 ];
 

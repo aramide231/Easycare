@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Trash2 } from "lucide-react";
+import { FaExpandArrowsAlt } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import emptyNotification from "@doctor-shared/assets/image/empty-notification.png";
 import TablePagination from "@doctor-shared/components/TablePagination";
@@ -176,7 +177,7 @@ const NotificationTable: React.FC = () => {
                     <td className="px-4 py-3">
                       <button
                         type="button"
-                        className="text-sm font-medium text-[#573FD1] underline hover:text-[#4a35b8]"
+                        className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#573FD1] px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-[#4a35b8]"
                         onClick={(e) => {
                           e.stopPropagation();
                           const [firstName, ...rest] = patient.name.split(" ");
@@ -194,7 +195,7 @@ const NotificationTable: React.FC = () => {
                           );
                         }}
                       >
-                        View Px Profile
+                        <FaExpandArrowsAlt className="h-3 w-3" /> View Patient’s Profile
                       </button>
                     </td>
 

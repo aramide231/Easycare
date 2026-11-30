@@ -14,7 +14,7 @@ import {
 const physicalExaminationTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "general", label: "GENERAL" },
   { key: "cns", label: "CNS" },
   { key: "chest", label: "CHEST" },

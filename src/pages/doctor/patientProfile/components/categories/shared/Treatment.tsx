@@ -5,7 +5,7 @@ import CategoryMedicalTable from "../../category/CategoryMedicalTable";
 const treatmentTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "medication", label: "MEDICATION" },
   { key: "form", label: "FORM" },
   { key: "dosage", label: "DOSAGE" },

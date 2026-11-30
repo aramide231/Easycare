@@ -36,9 +36,9 @@ export default function Sidebar() {
   });
 
   const roleLabel =
-    user?.userRole && user.userRole.length > 0
+    user?.userRole && user.userRole.length > 0 && user.userRole.toLowerCase() !== "doctor"
       ? user.userRole.charAt(0).toUpperCase() + user.userRole.slice(1)
-      : "Doctor";
+      : "General Practitioner";
 
   const toggleMenu = (menuName: MenuSection) => {
     if (isCollapsed) return;
@@ -234,7 +234,7 @@ export default function Sidebar() {
           {!isCollapsed && (
             <div className="min-w-0 overflow-hidden">
               <div className="truncate text-sm font-semibold text-gray-900">
-                St James Hospital
+                Clinician
               </div>
               <div className="truncate text-[11px] font-medium text-gray-500">
                 {roleLabel}

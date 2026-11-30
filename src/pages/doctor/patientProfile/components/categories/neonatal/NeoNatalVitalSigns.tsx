@@ -52,7 +52,7 @@ const neoNatalVitalFields: CategoryFieldConfig[] = [
 const neoNatalVitalTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "temperature", label: "TEMP" },
   { key: "respiration", label: "RES" },
   { key: "weight", label: "WEIGHT" },

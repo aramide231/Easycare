@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { X, FileText } from "lucide-react";
 import ExportButton from "@doctor-shared/components/ExportButton";
 import LogSearchBar from "@doctor-shared/components/LogSearchBar";
 import TablePagination from "@doctor-shared/components/TablePagination";
@@ -22,6 +23,7 @@ const PreviousPatientRecords = () => {
   const tableRef = useRef<HTMLTableElement>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [selectedRecord, setSelectedRecord] = useState<MedicalHistoryEntry | null>(null);
 
   const patient = resolvePreviousPatient(
     location.state?.patient as PreviousPatientSummary | undefined,
@@ -115,8 +117,8 @@ const PreviousPatientRecords = () => {
                     <td className="px-4 py-3 text-center">
                       <button
                         type="button"
-                        onClick={() => handleViewRecord(row)}
-                        className="rounded-md bg-[#22C55E] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#16A34A]"
+                        onClick={() => setSelectedRecord(row)}
+                        className="inline-flex items-center justify-center rounded-md border border-[#22C55E] bg-emerald-50 px-4 py-1.5 text-xs font-semibold text-[#16A34A] transition hover:bg-emerald-100 shadow-xs"
                       >
                         View
                       </button>
@@ -147,6 +149,66 @@ const PreviousPatientRecords = () => {
           )}
         </div>
       </div>
+
+      {selectedRecord && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setSelectedRecord(null)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedRecord(null)}
+              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-gray-200 text-gray-500 hover:bg-gray-100"
+              aria-label="Close modal"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="flex flex-col items-center text-center">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-purple-100 text-[#573FD1]">
+                <FileText className="h-6 w-6" />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900">
+                Consultation Details
+              </h3>
+              <p className="mt-1 text-xs text-gray-500">
+                {patient.firstName} {patient.lastName} ({patient.patientId})
+              </p>
+
+              <div className="my-5 w-full rounded-xl border border-gray-200 bg-gray-50 p-4 text-center">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Consultation Type
+                </span>
+                <p className="mt-1 text-base font-bold text-[#573FD1]">
+                  {selectedRecord.consultationType}
+                </p>
+                <div className="mt-3 flex items-center justify-center gap-4 text-xs text-gray-600">
+                  <span>
+                    <strong className="text-gray-700">Date:</strong> {selectedRecord.date}
+                  </span>
+                  <span>
+                    <strong className="text-gray-700">Time:</strong> {selectedRecord.time}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedRecord(null)}
+                className="w-full rounded-lg bg-[#573FD1] py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[#4a35b8]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

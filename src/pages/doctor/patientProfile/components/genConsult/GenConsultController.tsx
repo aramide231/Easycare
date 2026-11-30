@@ -25,7 +25,7 @@ export default function GenConsultController() {
     <div className="mb-4 space-y-4 rounded-lg border border-[#573FD1]/20 bg-purple-50/40 p-4">
       <div>
         <label className="mb-1 block text-sm font-semibold text-gray-800">
-          Select Patient Type
+          Select Patient Status
         </label>
         <GenConsultPatientTypeSelect
           value={patientTypeId}

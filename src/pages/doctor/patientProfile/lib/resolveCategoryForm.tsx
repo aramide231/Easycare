@@ -15,6 +15,11 @@ import ImmunizationVitalSigns from "@/pages/doctor/patientProfile/components/cat
 import GenConsultVitalSigns from "@/pages/doctor/patientProfile/components/categories/genConsult/GenConsultVitalSigns";
 import ReadOnlySectionTable from "@/pages/doctor/patientProfile/components/categories/shared/ReadOnlySectionTable";
 
+import NursingDispenses from "@/pages/doctor/patientProfile/components/categories/genConsult/NursingDispenses";
+import ReportWriting from "@/pages/doctor/patientProfile/components/categories/genConsult/ReportWriting";
+import FeedingChart from "@/pages/doctor/patientProfile/components/categories/neonatal/FeedingChart";
+import Procedure from "@/pages/doctor/patientProfile/components/categories/shared/Procedure";
+
 const ANC_NURSE_READONLY_SECTIONS = new Set([
   "PRESENTING COMPLAINTS",
   "PHYSICAL EXAMINATION",
@@ -22,7 +27,6 @@ const ANC_NURSE_READONLY_SECTIONS = new Set([
   "INVESTIGATION",
   "MEDICAL IMAGING",
   "X-RAY (RADIOGRAPHY)",
-  "PROCEDURE",
   "MEDICATION",
 ]);
 
@@ -33,9 +37,6 @@ const GEN_CONSULT_NURSE_DETAILS_ONLY = new Set([
   "INVESTIGATION",
   "MEDICAL IMAGING",
   "X-RAY (RADIOGRAPHY)",
-  "PROCEDURE",
-  "REPORT WRITING",
-  "PHARMACY DISPENSE",
 ]);
 
 /**
@@ -94,11 +95,27 @@ export function resolveCategoryForm(
       return <PresentingComplaints />;
     }
     if (sectionLabel === "NURSING DISPENSES") {
-      return <NurseDispenseHistory />;
+      return <NursingDispenses />;
     }
     if (GEN_CONSULT_NURSE_DETAILS_ONLY.has(sectionLabel)) {
       return <ReadOnlySectionTable sectionLabel={sectionLabel} category={category} />;
     }
+  }
+
+  if (sectionLabel === "REPORT WRITING") {
+    return <ReportWriting nurse={isNurse} category={category} />;
+  }
+
+  if (sectionLabel === "PROCEDURE") {
+    return <Procedure nurse={isNurse} category={category} />;
+  }
+
+  if (sectionLabel === "FEEDING CHART") {
+    return <FeedingChart />;
+  }
+
+  if (sectionLabel === "NURSING DISPENSES") {
+    return <NursingDispenses />;
   }
 
   if (isNurse && category === "Neo Natal Care") {
@@ -108,8 +125,7 @@ export function resolveCategoryForm(
     if (
       sectionLabel === "INVESTIGATION" ||
       sectionLabel === "MEDICAL IMAGING" ||
-      sectionLabel === "X-RAY (RADIOGRAPHY)" ||
-      sectionLabel === "PROCEDURE"
+      sectionLabel === "X-RAY (RADIOGRAPHY)"
     ) {
       return <ReadOnlySectionTable sectionLabel={sectionLabel} tableKey={categoryStorageKey(category, sectionLabel)} />;
     }

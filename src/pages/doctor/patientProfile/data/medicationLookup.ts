@@ -588,7 +588,12 @@ export function calculateRegimenQuantity(
   return Math.max(1, Math.ceil(rawQuantity));
 }
 
-/** Qty = Dosage × Interval × Period. Syrup/Cream dispense qty → 1. */
+export function isLiquidOrVolumeDosage(dosage: string): boolean {
+  if (!dosage) return false;
+  return /\b(mls?|fl\s*oz|teaspoons?|tsp|tablespoons?|tbsp|drops?)\b/i.test(dosage);
+}
+
+/** Qty = Dosage × Interval × Period. Syrup/Cream or liquid/volume dosage dispense qty → 1. */
 export function calculateMedicationQuantity(
   dosage: string,
   intervalValue: string,
@@ -596,6 +601,7 @@ export function calculateMedicationQuantity(
   drugForm: string,
   medicationName = ""
 ): number {
+  if (isLiquidOrVolumeDosage(dosage)) return 1;
   if (isUnitQuantityForm(drugForm, medicationName)) return 1;
 
   return calculateRegimenQuantity(dosage, intervalValue, periodValue);

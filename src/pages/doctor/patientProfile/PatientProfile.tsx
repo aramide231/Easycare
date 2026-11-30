@@ -146,10 +146,22 @@ const DoctorPatientProfile = () => {
   const activeFormSections = getSubCategories(selectedHealthCategory);
 
   const isGenConsult = selectedHealthCategory === "Gen Consult";
+  const showPatientStatusController = Boolean(
+    selectedHealthCategory &&
+      [
+        "Gen Consult",
+        "Ante Natal Care",
+        "Child Birth",
+        "Immunization",
+        "Neo Natal Care",
+        "Surgical",
+      ].includes(selectedHealthCategory)
+  );
   const isSpecialistConsult = false;
   const isComingSoonCategory =
     selectedHealthCategory === "Family Planning" ||
     selectedHealthCategory === "Fertility Clinics" ||
+    selectedHealthCategory === "Post Natal Care" ||
     selectedHealthCategory === "Specialist Consult";
 
   const financeCategories = [
@@ -278,7 +290,7 @@ const DoctorPatientProfile = () => {
 
   const getGenConsultUnfilledLabels = (sectionKeys: string[]): string[] => {
     if (!genConsultSession.patientTypeId) {
-      return ["SELECT PATIENT TYPE"];
+      return ["SELECT PATIENT STATUS"];
     }
 
     if (
@@ -858,7 +870,9 @@ const DoctorPatientProfile = () => {
                       <ComingSoonPage title={selectedHealthCategory} />
                     ) : (
                       <>
-                        {isGenConsult ? <GenConsultController /> : null}
+                        {showPatientStatusController ? (
+                          <GenConsultController />
+                        ) : null}
                         <CategoryFormAccordion
                           sections={activeFormSections}
                           expandedCategories={expandedCategories}

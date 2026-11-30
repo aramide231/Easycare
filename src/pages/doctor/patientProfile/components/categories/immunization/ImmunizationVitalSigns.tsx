@@ -60,7 +60,7 @@ const immunizationVitalFields: CategoryFieldConfig[] = [
 const immunizationVitalTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "temperature", label: "TEMP" },
   { key: "bloodPressure", label: "B.P" },
   { key: "weight", label: "WEIGHT" },

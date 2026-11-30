@@ -20,7 +20,7 @@ type PairField = {
 const stageOneLabourPairFields: PairField[] = [
   {
     name: "patientType",
-    label: "Patient Type",
+    label: "Patient Status",
     type: "select",
     placeholder: "-Select option-",
   },
@@ -56,7 +56,7 @@ const stageOneLabourPairFields: PairField[] = [
 const labourTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "intensity", label: "INTENSITY OF CONTRACTIONS" },
   { key: "cervicalDilatation", label: "CERVICAL DILATATION (4HRLY)" },
   { key: "presentation", label: "PRESENTATION" },

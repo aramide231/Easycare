@@ -33,7 +33,7 @@ const moduleOptions: {
   },
   {
     id: "doctor",
-    title: "Doctor",
+    title: "Clinician",
     description: "Review the clinician module and clinical workflows.",
     icon: "mdi:doctor",
   },

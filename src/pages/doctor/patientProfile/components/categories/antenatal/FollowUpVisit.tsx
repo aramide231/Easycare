@@ -10,7 +10,7 @@ import { formFieldTextareaClass } from "../../../lib/formFieldStyles";
 const followUpTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "findings", label: "FINDINGS" },
   { key: "nextAppointmentDate", label: "NEXT APPOINTMENT" },
 ];

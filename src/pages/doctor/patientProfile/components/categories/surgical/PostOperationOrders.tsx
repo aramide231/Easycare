@@ -8,7 +8,7 @@ import Medication from "../shared/Medication";
 const ordersTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "ordersNote", label: "POST OPERATIVE ORDERS" },
   { key: "enteredBy", label: "ENTERED BY" },
 ];

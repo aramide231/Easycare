@@ -52,46 +52,121 @@ const INITIAL_MEDICATION_ROWS: Record<string, unknown>[] = [
     id: "med-seed-1",
     sn: 1,
     dateTime: "15-Feb-2026 10:25 AM",
-    patientType: "In-Patient",
-    medication: "Folic Acid 5MG",
+    patientType: "In-Px",
+    patientStatus: "In-Px",
+    medication: "PCM Tablet 250mg",
     adminRoute: "Oral",
-    dosage: "1 Tab Daily",
-    amount: "N 1,500.00",
-    lineTotal: 1500,
+    dosage: "2",
+    interval: "ONCE (Single dose)",
+    period: "3/7",
+    fullPrescription:
+      "PCM Tablet 250mg × Oral × 2 × ONCE (Single dose) × 3/7",
+    quantity: 2,
+    amount: "₦ 20.00",
+    lineTotal: 20,
+    note: "Take with warm water after meals",
+    clinicianName: "Titilayo Ogundipe",
+    doctor: "John Doe",
     remark: "Served",
     served: true,
-    dispensedBy: "Titilayo Olayinka",
-    doctor: "Dr. Chibuzor",
+    dispensedBy: "Titilayo Ogundipe",
+    remarkCreatedAtMs: Date.now() - 3600000,
   },
   {
     id: "med-seed-2",
     sn: 2,
-    dateTime: "16-Feb-2026 02:30 PM",
-    patientType: "Out-Patient",
-    medication: "Ferrous Sulphate 200MG",
+    dateTime: "15-Feb-2026 10:25 AM",
+    patientType: "In-Px",
+    patientStatus: "In-Px",
+    medication: "Dextrose Water 10%",
     adminRoute: "Oral",
-    dosage: "1 Tab BD",
-    amount: "N 2,500.00",
-    lineTotal: 2500,
-    remark: "1st Dose",
+    dosage: "2",
+    interval: "ONCE (Single dose)",
+    period: "4/7",
+    fullPrescription:
+      "Dextrose Water 10% × Oral × 2 × ONCE (Single dose) × 4/7",
+    quantity: 2,
+    amount: "₦ 20.00",
+    lineTotal: 20,
+    note: "",
+    clinicianName: "Titilayo Ogundipe",
+    doctor: "John Doe",
+    remark: "Served",
     served: true,
-    dispensedBy: "Titilayo Olayinka",
-    doctor: "Dr. Chibuzor",
+    dispensedBy: "Titilayo Ogundipe",
+    remarkCreatedAtMs: Date.now() - 3600000,
   },
   {
     id: "med-seed-3",
     sn: 3,
-    dateTime: "10-Mar-2026 09:15 AM",
-    patientType: "In-Patient",
-    medication: "Paracetamol 500MG",
+    dateTime: "15-Feb-2026 10:25 AM",
+    patientType: "In-Px",
+    patientStatus: "In-Px",
+    medication: "Vit A Tablet 250mg",
     adminRoute: "Oral",
-    dosage: "2 Tabs TDS",
-    amount: "N 1,200.00",
-    lineTotal: 1200,
+    dosage: "2",
+    interval: "ONCE (Single dose)",
+    period: "4/7",
+    fullPrescription:
+      "Vit A Tablet 250mg × Oral × 2 × ONCE (Single dose) × 4/7",
+    quantity: 2,
+    amount: "₦ 20.00",
+    lineTotal: 20,
+    note: "Administer with morning meal",
+    clinicianName: "Titilayo Ogundipe",
+    doctor: "John Doe",
     remark: "Given",
     served: true,
-    dispensedBy: "Titilayo Olayinka",
-    doctor: "Dr. Chibuzor",
+    dispensedBy: "Titilayo Ogundipe",
+    remarkCreatedAtMs: Date.now() - 3600000,
+  },
+  {
+    id: "med-seed-4",
+    sn: 4,
+    dateTime: "15-Feb-2026 10:25 AM",
+    patientType: "In-Px",
+    patientStatus: "In-Px",
+    medication: "Loratadine Tablet 250mg",
+    adminRoute: "Oral",
+    dosage: "2",
+    interval: "ONCE (Single dose)",
+    period: "4/7",
+    fullPrescription:
+      "Loratadine Tablet 250mg × Oral × 2 × ONCE (Single dose) × 4/7",
+    quantity: 2,
+    amount: "₦ 20.00",
+    lineTotal: 20,
+    note: "",
+    clinicianName: "Titilayo Ogundipe",
+    doctor: "John Doe",
+    remark: "Served",
+    served: true,
+    dispensedBy: "Titilayo Ogundipe",
+    remarkCreatedAtMs: Date.now() - 3600000,
+  },
+  {
+    id: "med-seed-5",
+    sn: 5,
+    dateTime: "15-Feb-2026 10:25 AM",
+    patientType: "In-Px",
+    patientStatus: "In-Px",
+    medication: "Vit B Tablet 250mg",
+    adminRoute: "Oral",
+    dosage: "2",
+    interval: "ONCE (Single dose)",
+    period: "4/7",
+    fullPrescription:
+      "Vit B Tablet 250mg × Oral × 2 × ONCE (Single dose) × 4/7",
+    quantity: 2,
+    amount: "₦ 20.00",
+    lineTotal: 20,
+    note: "Take once daily in the morning",
+    clinicianName: "Titilayo Ogundipe",
+    doctor: "John Doe",
+    remark: "Served",
+    served: true,
+    dispensedBy: "Titilayo Ogundipe",
+    remarkCreatedAtMs: Date.now() - 3600000,
   },
 ];
 
@@ -104,9 +179,107 @@ function buildNursingDispensesFromMedication(
       ...row,
       sn: idx + 1,
       remark: String(row.remark || "Served"),
-      dispensedBy: String(row.dispensedBy || "—"),
+      dispensedBy: String(row.dispensedBy || "Titilayo Ogundipe"),
     }));
 }
+
+const PHARMACY_DISPENSE_SEED: Record<string, unknown>[] = [
+  {
+    id: "pharm-seed-1",
+    sn: 1,
+    dateTime: "15-Feb-2026 11:30 AM",
+    patientType: "In-Patient",
+    patientStatus: "In-Patient",
+    medication: "Acetazolamide Tablet 250mg",
+    quantity: 2,
+    amount: "₦ 20.00",
+    lineTotal: 20,
+    dispensedBy: "Pharm. Emeka Obi",
+  },
+  {
+    id: "pharm-seed-2",
+    sn: 2,
+    dateTime: "16-Feb-2026 03:15 PM",
+    patientType: "Out-Patient",
+    patientStatus: "Out-Patient",
+    medication: "Ferrous Sulphate 200MG",
+    quantity: 28,
+    amount: "₦ 2,500.00",
+    lineTotal: 2500,
+    dispensedBy: "Pharm. Emeka Obi",
+  },
+  {
+    id: "pharm-seed-3",
+    sn: 3,
+    dateTime: "10-Mar-2026 10:00 AM",
+    patientType: "In-Patient",
+    patientStatus: "In-Patient",
+    medication: "Paracetamol 500MG",
+    quantity: 18,
+    amount: "₦ 1,200.00",
+    lineTotal: 1200,
+    dispensedBy: "Pharm. Amina Bello",
+  },
+];
+
+const REPORT_WRITING_SEED: Record<string, unknown>[] = [
+  {
+    sn: 1,
+    dateTime: "15-Feb-2026 10:25 AM",
+    patientType: "In-Patient",
+    patientStatus: "In-Patient",
+    shift: "Morning",
+    ward: "Children Ward (Bed 3)",
+    comment:
+      "Patient resting comfortably. Vitals stable. Medication administered as charted. Dressing intact with no active bleeding.",
+    nurse: "Titilayo Aderebi",
+    enteredBy: "Titilayo Aderebi",
+  },
+  {
+    sn: 2,
+    dateTime: "15-Feb-2026 02:30 PM",
+    patientType: "In-Patient",
+    patientStatus: "In-Patient",
+    shift: "Afternoon",
+    ward: "Children Ward (Bed 3)",
+    comment:
+      "Afternoon round completed. Tolerating oral fluids well. Voiding freely with good urine output.",
+    nurse: "Titilayo Aderebi",
+    enteredBy: "Titilayo Aderebi",
+  },
+  {
+    sn: 3,
+    dateTime: "15-Feb-2026 09:15 PM",
+    patientType: "In-Patient",
+    patientStatus: "In-Patient",
+    shift: "Night",
+    ward: "Children Ward (Bed 3)",
+    comment:
+      "Night shift observation. Patient sleeping soundly. Night medications served. No complaints of pain.",
+    nurse: "Blessing Itong",
+    enteredBy: "Blessing Itong",
+  },
+];
+
+const FEEDING_CHART_SEED: Record<string, unknown>[] = [
+  {
+    sn: 1,
+    dateTime: "15-Feb-2026 09:30 AM",
+    patientType: "In-Patient",
+    patientStatus: "In-Patient",
+    dob: "2026-02-12",
+    birthWeight: "3.2",
+    currentWeight: "3.4",
+    dayOfLife: "3 days",
+    typeOfFeeding:
+      "Direct Breast Feeding {baby feeding straight from the breast}",
+    feedingDeliveryMethod: "Oral / Suck {direct breastfeeding or bottle}",
+    diapers: "Wet x2",
+    feedVolumeDuration: "15 mins left breast, 15 mins right breast",
+    remarks: "Good latch, satisfied after feed",
+    enteredBy: "Titilayo Olayinka",
+  },
+];
 
 const INITIAL_TABLES: Record<string, Record<string, unknown>[]> = {
   "VITAL SIGNS": [...VITAL_SIGNS_SEED],
@@ -120,7 +293,11 @@ const INITIAL_TABLES: Record<string, Record<string, unknown>[]> = {
   PROCEDURE: [...PROCEDURE_SEED],
   MEDICATION: [...INITIAL_MEDICATION_ROWS],
   "VACCINE ADMINISTRATION": [...VACCINE_ADMINISTRATION_SEED],
-  "REPORT WRITING": [],
+  "REPORT WRITING": [...REPORT_WRITING_SEED],
+  "ANC:REPORT WRITING": [...REPORT_WRITING_SEED],
+  "CHILDBIRTH:REPORT WRITING": [...REPORT_WRITING_SEED],
+  "SURGICAL:REPORT WRITING": [...REPORT_WRITING_SEED],
+  "FEEDING CHART": [...FEEDING_CHART_SEED],
   "IN-TAKE CHART": [
     {
       sn: 1,
@@ -192,7 +369,7 @@ const INITIAL_TABLES: Record<string, Record<string, unknown>[]> = {
     },
   ],
   "NURSING DISPENSES": buildNursingDispensesFromMedication(INITIAL_MEDICATION_ROWS),
-  "PHARMACY DISPENSE": [],
+  "PHARMACY DISPENSE": [...PHARMACY_DISPENSE_SEED],
   "NEO NATAL:DIAGNOSIS": [],
   "NEO NATAL:INVESTIGATION": [],
   "NEO NATAL:PROCEDURE": [],
@@ -430,18 +607,22 @@ function appendTableRow(
   enteredBy: string,
   doctor: string
 ) {
-  if (tableKey === "PROCEDURE" && data.__findingsUpdate) {
+  if ((tableKey === "PROCEDURE" || tableKey.endsWith(":PROCEDURE")) && data.__findingsUpdate) {
     const rowIndex = Number(data.rowIndex);
-    const proc = tables.PROCEDURE ?? [];
+    const proc = tables[tableKey] ?? tables.PROCEDURE ?? [];
     if (rowIndex >= 0 && rowIndex < proc.length) {
       tables = {
         ...tables,
-        PROCEDURE: proc.map((row, idx) =>
+        [tableKey]: proc.map((row, idx) =>
           idx === rowIndex
             ? {
                 ...row,
                 findings: String(data.findings ?? ""),
                 findingsBy: String(data.findingsBy || enteredBy),
+                findingsCreatedAtMs:
+                  row.findingsCreatedAtMs ||
+                  Number(data.findingsCreatedAtMs) ||
+                  Date.now(),
                 hasResult: true,
               }
             : row
@@ -525,14 +706,35 @@ function appendTableRow(
     const medItems = data.medications as Record<string, unknown>[];
     const expandedRows = medItems.map((med, idx) => {
       const lineTotal = Number(med.lineTotal ?? med.sellingPrice ?? 0);
+      const fullPrescription = String(
+        med.fullPrescription ||
+          [
+            med.medication
+              ? `${med.medication}${med.strength ? ` ${med.strength}` : ""}`
+              : "",
+            med.adminRoute,
+            med.dosage,
+            med.interval,
+            med.period,
+          ]
+            .filter(Boolean)
+            .join(" × ")
+      );
+      const clinicianName = String(
+        med.clinicianName || doctor || enteredBy || "Titilayo Ogundipe"
+      );
+      const note = String(med.note ?? "");
+
       return {
         id: `med-${nowMs}-${idx}`,
         sn: currentTable.length + idx + 1,
         dateTime: formattedNow,
         createdAtMs: nowMs,
-        patientType: getGenConsultRecordPatientType(),
+        patientType: "In-Px",
+        patientStatus: "In-Px",
         enteredBy,
         doctor,
+        clinicianName,
         medication: String(med.medication ?? "—"),
         strength: String(med.strength ?? ""),
         drugForm: String(med.drugForm ?? ""),
@@ -540,9 +742,11 @@ function appendTableRow(
         dosage: String(med.dosage ?? "—"),
         interval: String(med.interval ?? ""),
         period: String(med.period ?? ""),
+        fullPrescription,
         quantity: Number(med.quantity ?? 1),
         lineTotal,
         amount: formatInvestigationAmount(String(lineTotal)),
+        note,
         remark: String(med.remark ?? ""),
         served: Boolean(med.served),
         dispensedBy: String(med.dispensedBy ?? "—"),
@@ -579,17 +783,35 @@ function appendTableRow(
   emitChange();
 }
 
+export function isMedicationRemarkLocked(row: Record<string, unknown>): boolean {
+  if (!row.remark || !row.remarkCreatedAtMs) return false;
+  const elapsed = Date.now() - Number(row.remarkCreatedAtMs);
+  return elapsed > 24 * 60 * 60 * 1000;
+}
+
 export function updateMedicationDispenseStatus(
-  rowIndex: number,
-  updates: { served?: boolean; remark?: string },
+  rowIdentifier: number | string,
+  updates: { served?: boolean; remark?: string; remarkCreatedAtMs?: number },
   dispensedByName: string
 ) {
   const currentMeds = tables.MEDICATION ?? [];
-  if (rowIndex < 0 || rowIndex >= currentMeds.length) return;
+  const targetIndex =
+    typeof rowIdentifier === "number"
+      ? rowIdentifier
+      : currentMeds.findIndex((r) => r.id === rowIdentifier);
 
+  if (targetIndex < 0 || targetIndex >= currentMeds.length) return;
+
+  const targetRow = currentMeds[targetIndex];
+  if (isMedicationRemarkLocked(targetRow)) {
+    // Locked after 24 hours of remark selection
+    return;
+  }
+
+  const nowMs = Date.now();
   const nowFormatted = formatMedicalDateTime(new Date());
   const nextMeds = currentMeds.map((row, idx) => {
-    if (idx !== rowIndex) return row;
+    if (idx !== targetIndex) return row;
     const prevServed = Boolean(row.served);
     const prevRemark = String(row.remark ?? "");
     const nextServed =
@@ -609,8 +831,13 @@ export function updateMedicationDispenseStatus(
       ...row,
       served: nextServed,
       remark: nextRemark,
-      dispensedBy: isActioned ? dispensedByName : "—",
-      dispensedAt: isActioned ? nowFormatted : row.dispensedAt,
+      dispensedBy: isActioned
+        ? row.dispensedBy && row.dispensedBy !== "—"
+          ? row.dispensedBy
+          : dispensedByName
+        : "—",
+      dispensedAt: isActioned ? row.dispensedAt || nowFormatted : row.dispensedAt,
+      remarkCreatedAtMs: row.remarkCreatedAtMs ?? (nextRemark ? nowMs : undefined),
     };
   });
 

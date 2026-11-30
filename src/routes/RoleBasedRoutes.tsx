@@ -57,7 +57,7 @@ import DoctorLogsReport from "@/pages/doctor/reports/DoctorLogsReport";
 import DoctorPostNatalReport from "@/pages/doctor/reports/PostNatalReport";
 import DoctorPreviousPatientRecords from "@/pages/doctor/previousPatientRecords/PreviousPatientRecords";
 import DoctorRegistrationReport from "@/pages/doctor/reports/RegistrationReport";
-import DoctorMakeRequest from "@/pages/nurse/makeRequest/MakeRequest";
+import DoctorMakeRequest from "@/pages/nurse/perform-action/make-request/MakeRequest";
 
 // import Diagnostics / Laboratory component from EasyCare-Aramide
 import DiagnosticsDashboard from "@/pages/diagnostics/dashboard/DiagnosticsDashboard";

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import ModalCloseButton from "@/components/ui/ModalCloseButton";
 import { calculateStayDuration } from "@/lib/dateTime";
 import type { AdmissionRecord } from "../data/mockAdmissions";
@@ -190,9 +191,18 @@ const AdmissionPreviewPanel = ({
     patient.timeOfAdmission,
   );
 
-  const handleConfirm = () => {
-    onConfirm?.();
+  const navigate = useNavigate();
+
+  const handleWriteReport = () => {
     onClose();
+    navigate(`/nurse/patient-profile/${patient.patientId}`, {
+      state: {
+        patient,
+        defaultCategory: patient.treatmentCategory || "Gen Consult",
+        autoExpand: ["REPORT WRITING"],
+        step: 1,
+      },
+    });
   };
 
   return (
@@ -306,14 +316,14 @@ const AdmissionPreviewPanel = ({
             onClick={onClose}
             className="rounded-lg border border-gray-300 bg-white px-8 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
           >
-            Cancel
+            Close
           </button>
           <button
             type="button"
-            onClick={handleConfirm}
-            className="rounded-lg bg-[#573FD1] px-10 py-2.5 text-sm font-semibold text-white hover:bg-[#4a35b0]"
+            onClick={handleWriteReport}
+            className="rounded-lg bg-[#573FD1] px-8 py-2.5 text-sm font-semibold text-white hover:bg-[#4a35b0]"
           >
-            Confirm
+            Write Report
           </button>
         </div>
       </aside>

@@ -60,10 +60,33 @@ function formatNairaDisplay(value: number): string {
   })}`;
 }
 
+function formatDrMedDocumentation(row: Record<string, unknown>): string {
+  if (typeof row.fullPrescription === "string" && row.fullPrescription.trim()) {
+    return row.fullPrescription.trim();
+  }
+  const parts = [
+    row.medication
+      ? `${String(row.medication)}${row.strength ? ` ${String(row.strength)}` : ""}`
+      : "",
+    row.adminRoute ? String(row.adminRoute) : "",
+    row.dosage ? String(row.dosage) : "",
+    row.interval ? String(row.interval) : "",
+    row.period ? String(row.period) : "",
+  ].filter(Boolean);
+
+  if (parts.length > 0) {
+    return parts.join(" × ");
+  }
+
+  return [String(row.medication ?? "—"), row.dosage ? `(${String(row.dosage)})` : ""]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /**
  * Item 23: Nursing Dispense {DETAILS}
  * Records the task done by the Nurse under MEDICATION + value picked under REMARK,
- * with columns SN | DATE | TIME | PATIENT TYPE | MEDICATION | AMOUNT | REMARK | DISPENSED BY,
+ * with columns SN | DATE | TIME | PATIENT STATUS | MEDICATION | QTY | AMOUNT | REMARK | DISPENSED BY,
  * separated into tables for each month with total amount of Med calculated.
  */
 export default function NursingDispenses() {
@@ -143,8 +166,9 @@ export default function NursingDispenses() {
                   <tr className="border-b border-gray-200 bg-gray-100 text-xs font-semibold uppercase tracking-wide text-gray-600">
                     <th className="whitespace-nowrap px-3 py-2.5">SN</th>
                     <th className="whitespace-nowrap px-3 py-2.5">DATE | TIME</th>
-                    <th className="whitespace-nowrap px-3 py-2.5">PATIENT TYPE</th>
+                    <th className="whitespace-nowrap px-3 py-2.5">PATIENT STATUS</th>
                     <th className="whitespace-nowrap px-3 py-2.5">MEDICATION</th>
+                    <th className="whitespace-nowrap px-3 py-2.5 text-center">QTY</th>
                     <th className="whitespace-nowrap px-3 py-2.5">AMOUNT</th>
                     <th className="whitespace-nowrap px-3 py-2.5">REMARK</th>
                     <th className="whitespace-nowrap px-3 py-2.5">DISPENSED BY</th>
@@ -152,12 +176,8 @@ export default function NursingDispenses() {
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {group.rows.map((row, idx) => {
-                    const medLabel = [
-                      String(row.medication ?? "—"),
-                      row.dosage ? `(${String(row.dosage)})` : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ");
+                    const fullMedDoc = formatDrMedDocumentation(row);
+                    const qtyVal = row.quantity ?? row.qty ?? 1;
                     return (
                       <tr
                         key={String(row.id ?? `${group.key}-${idx}`)}
@@ -170,10 +190,13 @@ export default function NursingDispenses() {
                           {String(row.dateTime ?? "—")}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 text-gray-800">
-                          {String(row.patientType ?? "—")}
+                          {String(row.patientStatus ?? row.patientType ?? "—")}
                         </td>
                         <td className="px-3 py-2.5 font-medium text-gray-900">
-                          {medLabel}
+                          {fullMedDoc}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-center font-semibold text-gray-800">
+                          Qty {String(qtyVal)}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2.5 font-medium text-gray-800">
                           {String(
@@ -195,7 +218,7 @@ export default function NursingDispenses() {
                 <tfoot>
                   <tr className="border-t-2 border-gray-200 bg-gray-50 font-semibold text-gray-900">
                     <td
-                      colSpan={4}
+                      colSpan={5}
                       className="px-3 py-2.5 text-right text-xs uppercase tracking-wide text-gray-600"
                     >
                       Total Medication Amount ({group.label}):

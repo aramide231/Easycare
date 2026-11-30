@@ -12,7 +12,7 @@ import NairaAmountInput from "../../category/NairaAmountInput";
 const columns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "invoiceNo", label: "INVOICE NO" },
   { key: "description", label: "DESCRIPTION" },
   { key: "amount", label: "AMOUNT" },

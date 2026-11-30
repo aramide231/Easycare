@@ -20,7 +20,7 @@ const FLUID_TYPE_OPTIONS = [
 const intakeTableColumns = [
   { key: "sn", label: "SN" },
   { key: "dateTime", label: "DATE | TIME" },
-  { key: "patientType", label: "PATIENT TYPE" },
+  { key: "patientType", label: "PATIENT STATUS" },
   { key: "fluidType", label: "TYPE OF FLUID" },
   { key: "iv", label: "IV" },
   { key: "oral", label: "ORAL" },
