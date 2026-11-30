@@ -20,7 +20,6 @@ export const subCategoryMap: Record<string, SubCategory[]> = {
     { label: "PROCEDURE" },
     { label: "MEDICATION" },
     { label: "FOLLOW-UP VISIT" },
-    { label: "REPORT WRITING" },
   ],
 
   "Child Birth": [
@@ -28,7 +27,6 @@ export const subCategoryMap: Record<string, SubCategory[]> = {
     { label: "STAGE 2: PUSHING & BIRTHING" },
     { label: "STAGE 3: DELIVERY OF PLACENTA" },
     { label: "STAGE 4: DELIVERY NOTE" },
-    { label: "REPORT WRITING" },
   ],
 
   "Family Planning": [],
@@ -62,7 +60,6 @@ export const subCategoryMap: Record<string, SubCategory[]> = {
 
   "Neo Natal Care": [
     { label: "VITAL SIGNS" },
-    { label: "FEEDING CHART" },
     { label: "DIAGNOSIS" },
     { label: "INVESTIGATION", fieldLayout: "wide-investigation" },
     { label: "MEDICAL IMAGING", fieldLayout: "wide-investigation" },
@@ -91,7 +88,6 @@ export const subCategoryMap: Record<string, SubCategory[]> = {
     { label: "PRE-OPERATION NOTE" },
     { label: "POST-OPERATION NOTE" },
     { label: "POST-OPERATION ORDERS" },
-    { label: "REPORT WRITING" },
   ],
 };
 

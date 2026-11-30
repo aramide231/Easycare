@@ -5,7 +5,7 @@ import {
   INTERVAL_OPTIONS,
   MEDICATION_LOOKUP,
   PERIOD_OPTIONS,
-  calculateMedicationLineAmount,
+  calculateMedicationAmount,
   calculateMedicationQuantity,
   formatMedicationDisplayName,
   formatMedicationNaira,
@@ -255,7 +255,7 @@ function ClinicianMedicationDetailsTable() {
                     row.medication ||
                     "—"
                 );
-                const qtyVal = row.quantity ?? row.qty ?? 1;
+                const qtyVal = Number(row.quantity ?? row.qty ?? 1);
                 const noteText = String(row.note ?? "").trim();
                 const hasNote = noteText.length > 0;
                 const clinician = String(row.clinicianName || row.doctor || row.enteredBy || fallbackClinician);
@@ -355,7 +355,10 @@ type Props = {
 
 export default function Medication({ nurse = false }: Props) {
   const { user } = useAuth();
-  const isNurse = nurse || user?.role === "nurse";
+  const isNurse =
+    nurse ||
+    user?.userRole?.toLowerCase() === "nurse" ||
+    user?.roles?.includes("nurse");
 
   const [medForm, setMedForm] = useState<MedForm>(EMPTY_FORM);
   const [quantityInput, setQuantityInput] = useState("");
@@ -386,9 +389,9 @@ export default function Medication({ nurse = false }: Props) {
       medForm.medication
     );
 
-    const calculatedAmt = calculateMedicationLineAmount(
-      calculatedQty,
-      medForm.sellingPrice
+    const calculatedAmt = calculateMedicationAmount(
+      medForm.sellingPrice,
+      calculatedQty
     );
 
     return {
@@ -504,6 +507,7 @@ export default function Medication({ nurse = false }: Props) {
       medForm.strength
     );
 
+    const sellingPrice = medForm.sellingPrice;
     const dispenseQty = effectiveQuantity;
     const lineTotal = effectiveAmount;
 
@@ -519,7 +523,7 @@ export default function Medication({ nurse = false }: Props) {
         interval: getIntervalLabel(medForm.interval),
         period: getPeriodLabel(medForm.period),
         quantity: dispenseQty,
-        sellingPrice: medForm.sellingPrice,
+        sellingPrice,
         lineTotal,
         note: medForm.note.trim(),
       },

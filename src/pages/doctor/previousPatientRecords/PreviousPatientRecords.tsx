@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { X, FileText } from "lucide-react";
 import ExportButton from "@doctor-shared/components/ExportButton";
 import LogSearchBar from "@doctor-shared/components/LogSearchBar";
@@ -17,7 +17,6 @@ import {
 const PAGE_SIZE = 50;
 
 const PreviousPatientRecords = () => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { patientId } = useParams();
   const tableRef = useRef<HTMLTableElement>(null);
@@ -54,17 +53,6 @@ const PreviousPatientRecords = () => {
   const handleSearchChange = (value: string) => {
     setSearchTerm(value);
     setCurrentPage(1);
-  };
-
-  const basePath = location.pathname.startsWith("/nurse") ? "/nurse" : "/doctor";
-
-  const handleViewRecord = (row: MedicalHistoryEntry) => {
-    navigate(`${basePath}/patient-profile/${patient.patientId}`, {
-      state: {
-        patient,
-        consultationRecord: row,
-      },
-    });
   };
 
   return (

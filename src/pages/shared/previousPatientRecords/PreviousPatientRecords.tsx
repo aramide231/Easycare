@@ -21,6 +21,7 @@ import {
 import {
   buildMockPreviousMedicalHistory,
   parseMedicalRecordDate,
+  type PreviousMedicalRecord,
 } from "./data/mockPreviousMedicalHistory";
 
 type LocationState = {
@@ -46,7 +47,8 @@ const PreviousPatientRecords = () => {
 
   const role = getActiveModuleRole(location.pathname, user?.userRole);
   const homePath = role === "nurse" ? "/nurse" : `/${role}`;
-  const [selectedRecord, setSelectedRecord] = useState<{ id: number; date: string; consultationType: string } | null>(null);
+  const [selectedRecord, setSelectedRecord] =
+    useState<PreviousMedicalRecord | null>(null);
 
   const patient = resolvePatient(
     patientId,

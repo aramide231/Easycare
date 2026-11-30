@@ -29,10 +29,14 @@ const DoctorAssignPatientToWardModal = ({
     () =>
       ASSIGNABLE_WARDS.map((ward) => {
         const isCurrentWard = patient.ward === ward.name;
-        const canAssign = !ward.isFull || isCurrentWard;
+        const isFull = ward.occupiedBeds >= ward.totalBeds;
+        const availableBeds = Math.max(0, ward.totalBeds - ward.occupiedBeds);
+        const canAssign = !isFull || isCurrentWard;
 
         return {
           ...ward,
+          isFull,
+          availableBeds,
           isCurrentWard,
           canAssign,
         };

@@ -34,7 +34,13 @@ import PreviousDentalHistory from "./categories/specialistConsult/PreviousDental
 import PreviousDentalMedication from "./categories/specialistConsult/PreviousDentalMedication";
 import FeedingChart from "./categories/neonatal/FeedingChart";
 
-export const categoryComponents: Record<string, ComponentType> = {
+export type CategoryFormProps = {
+  fieldLayout?: "wide-investigation";
+  nurse?: boolean;
+  category?: string;
+};
+
+export const categoryComponents: Record<string, ComponentType<CategoryFormProps>> = {
   "VITAL SIGNS": VitalSigns,
   "PREVIOUS MEDICAL HISTORY": PreviousMedicalHistory,
   "FAMILY MEDICAL HISTORY": FamilyMedicalHistory,

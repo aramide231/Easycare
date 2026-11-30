@@ -1,4 +1,10 @@
+import { useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import {
+  getNursingSections,
+  nursingReportKey,
+} from "@/pages/nurse/patient-profile/lib/nursingSections";
+import { categoryStorageKey } from "@/pages/doctor/patientProfile/lib/categoryStorage";
 import ModalCloseButton from "@/components/ui/ModalCloseButton";
 import { calculateStayDuration } from "@/lib/dateTime";
 import type { AdmissionRecord } from "../data/mockAdmissions";
@@ -9,14 +15,15 @@ import {
   type TreatmentTableSection,
   type TreatmentTextSection,
 } from "../data/mockTreatmentReview";
-import { getSubCategories } from "@/pages/doctor/patientProfile/config/subCategoryMap";
 import {
+  openPatientRecord,
   getSectionEntryCount,
   getSectionTableRows,
 } from "@/pages/doctor/patientProfile/hooks/useMedicalTable";
 import {
   buildPreviewSectionLines,
   sectionSupportsNumberedPreview,
+  type PreviewSectionLine,
 } from "@/pages/doctor/patientProfile/lib/previewSectionLines";
 
 type Props = {
@@ -37,7 +44,7 @@ function FieldRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TextSectionContent({ fields }: TreatmentTextSection) {
+function TextSectionContent({ fields }: Pick<TreatmentTextSection, "fields">) {
   const midpoint = Math.ceil(fields.length / 2);
   const left = fields.slice(0, midpoint);
   const right = fields.slice(midpoint);
@@ -129,19 +136,20 @@ function TreatmentSectionBlock({
 
 function LiveRecordSection({
   label,
+  tableKey,
   isFirst = false,
 }: {
   label: string;
+  tableKey: string;
   isFirst?: boolean;
 }) {
-  const rows = getSectionTableRows(label);
-  const count = getSectionEntryCount(label);
-  const lines = sectionSupportsNumberedPreview(label)
+  const rows = getSectionTableRows(tableKey);
+  const count = getSectionEntryCount(tableKey);
+  const lines: PreviewSectionLine[] = sectionSupportsNumberedPreview(label)
     ? buildPreviewSectionLines(label, rows)
-    : rows.slice(0, 8).map((row) => ({
+    : rows.map((row) => ({
         text: Object.entries(row)
           .filter(([key]) => !["sn", "id"].includes(key))
-          .slice(0, 4)
           .map(([, value]) => String(value ?? "—"))
           .join(" · "),
       }));
@@ -173,18 +181,31 @@ const AdmissionPreviewPanel = ({
   onClose,
   onConfirm,
 }: Props) => {
-  if (!open) return null;
+  const [recordPatient, setRecordPatient] = useState("");
+  useLayoutEffect(() => {
+    if (open) {
+      openPatientRecord(patient.patientId);
+      setRecordPatient(patient.patientId);
+    }
+  }, [open, patient.patientId]);
+  if (!open || recordPatient !== patient.patientId) return null;
 
   const treatmentReview = getTreatmentReview(patient.treatmentCategory);
   const treatmentLabel = getTreatmentCategoryLabel(patient.treatmentCategory);
-  const liveSections = getSubCategories(patient.treatmentCategory);
+  const liveSections = getNursingSections(patient.treatmentCategory);
+  const storageKey = (label: string) =>
+    label === "REPORT WRITING"
+      ? nursingReportKey(patient.treatmentCategory)
+      : label === "FEEDING CHART"
+        ? "NURSING::FEEDING CHART"
+        : categoryStorageKey(patient.treatmentCategory, label);
   /** Preview should show In-Patient documentation for the active treatment category only. */
   const inPatientSections = liveSections.filter((section) => {
     const label = section.label.toUpperCase();
     return !label.includes("OUT") && label !== "PHARMACY DISPENSE";
   });
   const hasLiveRecords = inPatientSections.some(
-    (section) => getSectionEntryCount(section.label) > 0,
+    (section) => getSectionEntryCount(storageKey(section.label)) > 0,
   );
   const stayDays = calculateStayDuration(
     patient.dateOfAdmission,
@@ -194,6 +215,7 @@ const AdmissionPreviewPanel = ({
   const navigate = useNavigate();
 
   const handleWriteReport = () => {
+    onConfirm?.();
     onClose();
     navigate(`/nurse/patient-profile/${patient.patientId}`, {
       state: {
@@ -292,6 +314,7 @@ const AdmissionPreviewPanel = ({
                   <LiveRecordSection
                     key={section.label}
                     label={section.label}
+                    tableKey={storageKey(section.label)}
                     isFirst={index === 0}
                   />
                 ))

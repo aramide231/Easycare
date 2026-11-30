@@ -1,15 +1,10 @@
 import { useCallback, useContext, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useAuth } from "@doctor-shared/context/useAuth";
-import { categoryDetailsTitle } from "../../../config/categoryFieldTypes";
 import { HealthCategoryContext } from "../../../lib/categoryStorage";
 import { useMedicalTable } from "../../../hooks/useMedicalTable";
 import { usePendingCategoryDraft } from "../../../hooks/usePendingCategoryDraft";
 import CategoryMedicalTable from "../../category/CategoryMedicalTable";
-import {
-  formFieldSelectClass,
-  formFieldTextareaClass,
-} from "../../../lib/formFieldStyles";
 
 const SHIFT_OPTIONS = ["Emergency", "Morning", "Afternoon", "Night"];
 
@@ -38,7 +33,10 @@ type Props = {
 export default function ReportWriting({ nurse = false, category }: Props) {
   const { user } = useAuth();
   const activeCategory = category ?? useContext(HealthCategoryContext);
-  const isNurse = nurse || user?.role === "nurse";
+  const isNurse =
+    nurse ||
+    user?.userRole?.toLowerCase() === "nurse" ||
+    user?.roles?.includes("nurse");
   const tableKey = resolveReportTableKey(activeCategory);
 
   const [comment, setComment] = useState("");

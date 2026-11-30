@@ -187,7 +187,7 @@ export default function MedicationDispenseTable() {
                         row.medication ||
                         "—"
                     );
-                    const qtyVal = row.quantity ?? row.qty ?? 1;
+                    const qtyVal = Number(row.quantity ?? row.qty ?? 1);
                     const amountVal = parseNairaNumeric(row);
                     const noteText = String(row.note ?? "").trim();
                     const hasNote = noteText.length > 0;
