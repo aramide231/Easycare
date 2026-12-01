@@ -14,6 +14,7 @@ interface ExportPopupProps {
 const FORMAT_OPTIONS = [
   { value: "xls", label: "Excel", extension: "xlsx" },
   { value: "csv", label: "CSV", extension: "csv" },
+  { value: "pdf", label: "PDF", extension: "pdf" },
 ] as const;
 
 function getExportHeading(reportTitle: string) {
@@ -128,10 +129,7 @@ const DownloadReport: React.FC<ExportPopupProps> = ({
             </div>
 
             <div className="flex flex-col items-center px-6 py-8 text-center">
-              <FileDown
-                className="h-14 w-14 text-gray-700"
-                strokeWidth={1.5}
-              />
+              <FileDown className="h-14 w-14 text-gray-700" strokeWidth={1.5} />
               <h3 className="mt-5 text-base font-bold text-gray-900">
                 {getExportHeading(reportTitle)}
               </h3>
@@ -146,7 +144,8 @@ const DownloadReport: React.FC<ExportPopupProps> = ({
                   value={format}
                   onChange={(e) =>
                     setFormat(
-                      e.target.value as (typeof FORMAT_OPTIONS)[number]["value"],
+                      e.target
+                        .value as (typeof FORMAT_OPTIONS)[number]["value"],
                     )
                   }
                   disabled={showOtp}

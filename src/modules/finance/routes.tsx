@@ -1,5 +1,4 @@
 import { IS_DEMO } from "@/config/dataSource";
-import { PatientRouteRedirect } from "@/components/patient/patientWorkspace";
 import { AdmissionsPage } from "@/pages/visits/Admissions";
 import Wards from "@/pages/visits/Wards";
 import { lazy } from "react";
@@ -17,57 +16,43 @@ const FinanceExpenditureChart = lazy(
 // Finance Management
 const FinanceAccountReview = lazy(
   () =>
-    import(
-      "@finance/pages/finance-management/account-review/AccountReview"
-    ),
+    import("@finance/pages/finance-management/account-review/AccountReview"),
 );
 const FinanceBillSummary = lazy(
-  () =>
-    import("@finance/pages/finance-management/bill-summary/BillSummary"),
+  () => import("@finance/pages/finance-management/bill-summary/BillSummary"),
 );
 const FinanceClaimsProcessor = lazy(
   () =>
-    import(
-      "@finance/pages/finance-management/claims-processor/ClaimsProcessor"
-    ),
+    import("@finance/pages/finance-management/claims-processor/ClaimsProcessor"),
 );
 const FinanceDefaultersList = lazy(
   () =>
-    import(
-      "@finance/pages/finance-management/defaulters-list/DefaultersList"
-    ),
+    import("@finance/pages/finance-management/defaulters-list/DefaultersList"),
 );
 
 // Patient Management
 const FinanceAdmission = lazy(
-  () =>
-    import("@finance/pages/patient-management/admission/Admission"),
+  () => import("@finance/pages/patient-management/admission/Admission"),
 );
 const FinanceAvailableWard = lazy(
   () =>
-    import(
-      "@finance/pages/patient-management/available-ward/AvailableWard"
-    ),
+    import("@finance/pages/patient-management/available-ward/AvailableWard"),
 );
 const FinanceDischarge = lazy(
-  () =>
-    import("@finance/pages/patient-management/discharge/Discharge"),
+  () => import("@finance/pages/patient-management/discharge/Discharge"),
 );
 
 // Perform Action
 const FinanceServiceList = lazy(
-  () =>
-    import("@finance/pages/perform-action/service-list/ServiceList"),
+  () => import("@finance/pages/perform-action/service-list/ServiceList"),
 );
 const FinanceSetReminder = lazy(
-  () =>
-    import("@finance/pages/perform-action/set-reminder/SetReminder"),
+  () => import("@finance/pages/perform-action/set-reminder/SetReminder"),
 );
 
 // Reports
 const FinanceExpenditureLogs = lazy(
-  () =>
-    import("@finance/pages/reports/expenditure-logs/ExpenditureLogs"),
+  () => import("@finance/pages/reports/expenditure-logs/ExpenditureLogs"),
 );
 const FinanceInvoiceLogs = lazy(
   () => import("@finance/pages/reports/invoice-logs/InvoiceLogs"),
@@ -80,15 +65,17 @@ const FinanceRevenueLogs = lazy(
 );
 const FinancePaymentHistoryLogs = lazy(
   () =>
-    import(
-      "@finance/pages/reports/payment-history-logs/PaymentHistoryLogs"
-    ),
+    import("@finance/pages/reports/payment-history-logs/PaymentHistoryLogs"),
 );
 const FinancePreAuthorizationLogs = lazy(
   () =>
-    import(
-      "@finance/pages/reports/pre-authorization-logs/PreAuthorizationLogs"
-    ),
+    import("@finance/pages/reports/pre-authorization-logs/PreAuthorizationLogs"),
+);
+const FinanceNotifications = lazy(
+  () => import("@finance/pages/notifications/Notifications"),
+);
+const FinancePatientProfile = lazy(
+  () => import("@finance/pages/patient-profile/PatientProfile"),
 );
 
 /**
@@ -101,10 +88,7 @@ export function FinanceRoutes() {
       {/* Dashboard / Charts */}
       <Route index element={<FinanceRevenueChart />} />
       <Route path="revenue-chart" element={<FinanceRevenueChart />} />
-      <Route
-        path="expenditure-chart"
-        element={<FinanceExpenditureChart />}
-      />
+      <Route path="expenditure-chart" element={<FinanceExpenditureChart />} />
 
       {/* Finance Management */}
       <Route path="account-review" element={<FinanceAccountReview />} />
@@ -137,10 +121,7 @@ export function FinanceRoutes() {
       <Route path="reminder" element={<FinanceSetReminder />} />
 
       {/* Reports */}
-      <Route
-        path="expenditure-logs"
-        element={<FinanceExpenditureLogs />}
-      />
+      <Route path="expenditure-logs" element={<FinanceExpenditureLogs />} />
       <Route path="invoice-logs" element={<FinanceInvoiceLogs />} />
       <Route path="receipt-logs" element={<FinanceReceiptLogs />} />
       <Route path="revenue-logs" element={<FinanceRevenueLogs />} />
@@ -153,11 +134,11 @@ export function FinanceRoutes() {
         element={<FinancePreAuthorizationLogs />}
       />
 
-      {/* Patient profile (deep link) */}
-      <Route
-        path="patient-profile/:id"
-        element={IS_DEMO ? <PatientRouteRedirect /> : <PatientRouteRedirect />}
-      />
+      {/* Notifications */}
+      <Route path="notifications" element={<FinanceNotifications />} />
+
+      {/* Patient profile (deep link from dashboard patient card) */}
+      <Route path="patient-profile/:id" element={<FinancePatientProfile />} />
     </Route>
   );
 }

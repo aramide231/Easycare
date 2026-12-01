@@ -28,6 +28,7 @@ import Registration from "@frontdesk/pages/Registration/Registration";
 import PatientRegSuccess from "@frontdesk/pages/Registration/PatientRegSuccess";
 import FlagProfile from "@frontdesk/pages/flag-profile/FlagProfile";
 import PatientProfile from "@/pages/nurse/patient-profile/PatientProfile";
+import { PatientManagementProvider } from "@/pages/nurse/shared/context/PatientManagementContext";
 
 /**
  * Frontdesk module routes — self-contained under /frontdesk.
@@ -37,16 +38,48 @@ export function FrontdeskRoutes() {
   return (
     <Route path="/frontdesk" element={<FrontdeskLayout />}>
       <Route index element={<FrontdeskDashboard />} />
-      <Route path="edit/:id" element={IS_DEMO ? <EditPatient /> : <PatientRouteRedirect suffix="/edit" />} />
+      <Route
+        path="edit/:id"
+        element={
+          IS_DEMO ? <EditPatient /> : <PatientRouteRedirect suffix="/edit" />
+        }
+      />
       <Route path="visitation-log" element={<Visitation />} />
-      <Route path="registration" element={IS_DEMO ? <Registration /> : <PatientEditor />} />
-      <Route path="patient-info-reg" element={<Navigate to="/frontdesk/registration" replace />} />
-      <Route path="patient-Insurance-reg" element={<Navigate to="/frontdesk/registration" replace />} />
-      <Route path="patient-emergency-reg" element={<Navigate to="/frontdesk/registration" replace />} />
-      <Route path="patient-reg-success" element={IS_DEMO ? <PatientRegSuccess /> : <Navigate to="/patients" replace state={null} />} />
+      <Route
+        path="registration"
+        element={IS_DEMO ? <Registration /> : <PatientEditor />}
+      />
+      <Route
+        path="patient-info-reg"
+        element={<Navigate to="/frontdesk/registration" replace />}
+      />
+      <Route
+        path="patient-Insurance-reg"
+        element={<Navigate to="/frontdesk/registration" replace />}
+      />
+      <Route
+        path="patient-emergency-reg"
+        element={<Navigate to="/frontdesk/registration" replace />}
+      />
+      <Route
+        path="patient-reg-success"
+        element={
+          IS_DEMO ? (
+            <PatientRegSuccess />
+          ) : (
+            <Navigate to="/patients" replace state={null} />
+          )
+        }
+      />
       <Route path="notifications" element={<Notifications />} />
-      <Route path="manage-access" element={IS_DEMO ? <ManageAccess /> : <PatientAccess />} />
-      <Route path="manage-card" element={IS_DEMO ? <ManageCard /> : <PatientRegistry />} />
+      <Route
+        path="manage-access"
+        element={IS_DEMO ? <ManageAccess /> : <PatientAccess />}
+      />
+      <Route
+        path="manage-card"
+        element={IS_DEMO ? <ManageCard /> : <PatientRegistry />}
+      />
       <Route path="reminder" element={<ReminderPage />} />
       <Route path="reminder/set-reminder" element={<SetReminder />} />
       <Route path="reminder/view-schedule" element={<ViewReminder />} />
@@ -57,9 +90,26 @@ export function FrontdeskRoutes() {
       <Route path="post-natal" element={<PostNatal />} />
       <Route path="immunization" element={<Immunization />} />
       <Route path="family-planning" element={<FamilyPlanning />} />
-      <Route path="registration-log" element={IS_DEMO ? <RegistrationLog /> : <PatientRegistry />} />
-      <Route path="flag-profile/:id" element={IS_DEMO ? <FlagProfile /> : <PatientRouteRedirect />} />
-      <Route path="patient-profile/:id" element={IS_DEMO ? <PatientProfile /> : <PatientRouteRedirect />} />
+      <Route
+        path="registration-log"
+        element={IS_DEMO ? <RegistrationLog /> : <PatientRegistry />}
+      />
+      <Route
+        path="flag-profile/:id"
+        element={IS_DEMO ? <FlagProfile /> : <PatientRouteRedirect />}
+      />
+      <Route
+        path="patient-profile/:id"
+        element={
+          IS_DEMO ? (
+            <PatientManagementProvider>
+              <PatientProfile />
+            </PatientManagementProvider>
+          ) : (
+            <PatientRouteRedirect />
+          )
+        }
+      />
     </Route>
   );
 }

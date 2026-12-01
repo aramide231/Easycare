@@ -17,7 +17,7 @@ export default function Calendar({ onRangeSelect }: CalendarProps) {
   const month = currentDate.getMonth();
 
   const monthName = currentDate.toLocaleString("default", { month: "long" });
-  const days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Su"];
+  const days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
   const firstDayOfMonth = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
