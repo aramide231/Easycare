@@ -41,9 +41,9 @@ const PatientProfile = () => {
   const [activeTab, setActiveTab] = useState<ProfileTab>("financial");
 
   return (
-    <div className="flex gap-6">
+    <div className="border border-200 rounded-xl p-4 flex gap-16">
       {/* ── Left: patient biodata card ──────────────────────────────── */}
-      <div className="w-[270px] shrink-0">
+      <div className="w-[250px] shrink-0">
         <PatientBiodataCard patient={patient} />
       </div>
 

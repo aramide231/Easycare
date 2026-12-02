@@ -11,7 +11,7 @@ type Props = {
   records: PaymentHistoryLogRecord[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
   onView: (record: PaymentHistoryLogRecord) => void;
 };
 

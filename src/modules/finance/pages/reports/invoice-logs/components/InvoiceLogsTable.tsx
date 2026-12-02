@@ -8,7 +8,8 @@ type Props = {
   records: InvoiceLogRecord[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
+  onView: (record: InvoiceLogRecord) => void;
 };
 
 // ─── VIEW badge ───────────────────────────────────────────────────────────────
@@ -17,9 +18,10 @@ type Props = {
  * Design spec: rounded border, green (#16a34a) border + text, white background,
  * small horizontal padding, uppercase text, text-xs, semibold.
  */
-const ViewBadge = () => (
+const ViewBadge = ({ onClick }: { onClick: () => void }) => (
   <button
     type="button"
+    onClick={onClick}
     className="rounded border border-green-600 px-3 py-0.5 text-xs font-semibold text-green-600 transition hover:bg-green-50"
   >
     VIEW
@@ -33,13 +35,11 @@ const InvoiceLogsTable = ({
   currentPage,
   pageSize,
   tableRef,
+  onView,
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[900px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[900px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">
@@ -114,9 +114,7 @@ const InvoiceLogsTable = ({
                   </td>
 
                   {/* Invoice No */}
-                  <td className="px-3 py-3.5 text-gray-900">
-                    {rec.invoiceNo}
-                  </td>
+                  <td className="px-3 py-3.5 text-gray-900">{rec.invoiceNo}</td>
 
                   {/* Treatment Guide */}
                   <td className="px-3 py-3.5 text-gray-900">
@@ -130,13 +128,11 @@ const InvoiceLogsTable = ({
 
                   {/* Invoices — VIEW badge */}
                   <td className="px-3 py-3.5">
-                    <ViewBadge />
+                    <ViewBadge onClick={() => onView(rec)} />
                   </td>
 
                   {/* Staff */}
-                  <td className="px-3 py-3.5 text-gray-800">
-                    {rec.staff}
-                  </td>
+                  <td className="px-3 py-3.5 text-gray-800">{rec.staff}</td>
                 </tr>
               );
             })

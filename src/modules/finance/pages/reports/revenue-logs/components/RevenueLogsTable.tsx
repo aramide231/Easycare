@@ -9,7 +9,7 @@ type Props = {
   records: RecentPayment[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -30,10 +30,7 @@ const RevenueLogsTable = ({
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[1200px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[1200px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">
@@ -74,9 +71,7 @@ const RevenueLogsTable = ({
                   }`}
                 >
                   {/* SN */}
-                  <td className="px-3 py-3 font-medium text-gray-900">
-                    {sn}
-                  </td>
+                  <td className="px-3 py-3 font-medium text-gray-900">{sn}</td>
 
                   {/* Patient Name — two-line */}
                   <td className="px-3 py-3">
@@ -116,9 +111,7 @@ const RevenueLogsTable = ({
                   </td>
 
                   {/* Rx Guide */}
-                  <td className="px-3 py-3 text-gray-800">
-                    {payment.rxGuide}
-                  </td>
+                  <td className="px-3 py-3 text-gray-800">{payment.rxGuide}</td>
 
                   {/* Amount Paid */}
                   <td className="px-3 py-3 font-medium text-gray-900">

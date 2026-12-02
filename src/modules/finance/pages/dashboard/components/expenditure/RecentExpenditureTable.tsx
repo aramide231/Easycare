@@ -4,12 +4,10 @@ import { usePaginatedList } from "@/hooks/usePaginatedList";
 import LogSearchBar from "@finance/shared/components/LogSearchBar";
 import TablePagination from "@finance/shared/components/TablePagination";
 import ExportButton from "@finance/shared/ExportButton";
-import { formatNaira } from "../../lib/formatCurrency";
 import {
   buildMockExpenditures,
   EXPENDITURE_PAGE_SIZE,
   type ExpenditureEntry,
-  type ExpenditureMode,
 } from "../../data/mockExpenditures";
 import type { DashboardDateRange } from "../FinanceCalendar";
 import { parseLogDateTime } from "@/lib/dateTime";
@@ -25,25 +23,7 @@ type Props = {
   yourExpensesExpanded?: boolean;
 };
 
-// Mode badge
-
-function ModeBadge({ mode }: { mode: ExpenditureMode }) {
-  const styles =
-    mode === "CASH"
-      ? "border border-green-600 bg-green-50 text-green-700"
-      : "border border-[#573FD1] bg-[#F3F0FD] text-[#573FD1]";
-
-  return (
-    <span
-      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${styles}`}
-    >
-      {mode}
-    </span>
-  );
-}
-
-// Component
-
+// ─── Component ────────────────────────────────────────────────────────────────
 const RecentExpenditureTable = ({
   selectedEntryId,
   onSelectEntry,

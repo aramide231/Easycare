@@ -288,15 +288,16 @@ const ServiceFeeForm = ({ onSectionsChange }: Props) => {
       <h3 className="mb-4 text-sm font-semibold text-gray-900">
         Fill Category Form
       </h3>
-
-      {SECTIONS.map(({ label, seeds }, index) => (
-        <ServiceFeeSection
-          key={label}
-          label={label}
-          seedLines={seeds}
-          onChange={(lines) => handleSectionChange(index, lines)}
-        />
-      ))}
+      <div className="border border-[#D4D4D4] rounded-lg py-4">
+        {SECTIONS.map(({ label, seeds }, index) => (
+          <ServiceFeeSection
+            key={label}
+            label={label}
+            seedLines={seeds}
+            onChange={(lines) => handleSectionChange(index, lines)}
+          />
+        ))}
+      </div>
     </div>
   );
 };

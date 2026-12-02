@@ -89,12 +89,13 @@ const ServiceFeeSection = ({ label, seedLines = [], onChange }: Props) => {
   };
 
   return (
-    <div className="mb-4 rounded-xl border border-[#D4D4D4]">
+    <div className="mb-4 rounded-xl">
       {/* ── Accordion header ─────────────────────────────────────────── */}
       <div className="flex items-center justify-between rounded-t-xl bg-white px-4 py-3">
-        <span className="rounded bg-[#573FD1] px-4 py-1 text-xs font-semibold uppercase tracking-wide text-white">
+        <span className="rounded-l rounded-tr bg-[#573FD1] px-4 py-1 text-xs font-semibold uppercase tracking-wide text-white text-nowrap">
           {label}
         </span>
+        <div className="self-end border border-[#573FD1] w-full" />
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
@@ -111,123 +112,130 @@ const ServiceFeeSection = ({ label, seedLines = [], onChange }: Props) => {
       </div>
 
       {open && (
-        <div className="border-t border-[#D4D4D4] px-4 pb-4 pt-4">
+        <div className="px-4 pb-4 pt-4">
           {/* SERVICE input */}
-          <div className="mb-4">
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
-              Service
-            </label>
-            <input
-              type="text"
-              value={service}
-              onChange={(e) => setService(e.target.value)}
-              placeholder="Enter service"
-              className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
-            />
-          </div>
-
-          {/* PRICE | DURATION | AMOUNT | Add */}
-          <div className="mb-4 flex items-end gap-3">
-            <div className="flex-1">
+          <div className="border border-[#D4D4D4] rounded-xl p-4">
+            <div className="mb-4">
               <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
-                Price
-              </label>
-              <input
-                type="number"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-                placeholder="Enter Price"
-                className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
-                Duration
+                Service
               </label>
               <input
                 type="text"
-                value={duration}
-                onChange={(e) => setDuration(e.target.value)}
-                placeholder="Enter duration"
+                value={service}
+                onChange={(e) => setService(e.target.value)}
+                placeholder="Enter service"
                 className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
               />
             </div>
-            <div className="flex-1">
-              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
-                Amount
-              </label>
-              <input
-                type="number"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                placeholder="Enter Amount"
-                className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handleAdd}
-              className="rounded-lg bg-[#573FD1] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
-            >
-              Add
-            </button>
-          </div>
 
-          {/* Service lines mini-table */}
-          {lines.length > 0 && (
-            <div className="overflow-x-auto rounded-lg border border-[#D4D4D4]">
-              <table className="w-full min-w-[500px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#D4D4D4] bg-gray-50">
-                    {["S/N", "Service", "Price", "Duration", "Amount", ""].map(
-                      (col) => (
+            {/* PRICE | DURATION | AMOUNT | Add */}
+            <div className="mb-4 flex items-end gap-3">
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
+                  Price
+                </label>
+                <input
+                  type="number"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="Enter Price"
+                  className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
+                  Duration
+                </label>
+                <input
+                  type="text"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="Enter duration"
+                  className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
+                  Amount
+                </label>
+                <input
+                  type="number"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="Enter Amount"
+                  className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleAdd}
+                className="rounded-lg bg-[#573FD1] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
+              >
+                Add
+              </button>
+            </div>
+
+            {/* Service lines mini-table */}
+            {lines.length > 0 && (
+              <div className="overflow-x-auto border-t border-[#D4D4D4]">
+                <table className="w-full min-w-[500px] text-left text-xs mt-4">
+                  <thead>
+                    <tr className="border-b border-[#D4D4D4] bg-gray-50">
+                      {[
+                        "S/N",
+                        "Service",
+                        "Price",
+                        "Duration",
+                        "Amount",
+                        "",
+                      ].map((col) => (
                         <th
                           key={col}
                           className="px-3 py-2 font-semibold uppercase tracking-wide text-[#A5A5A5]"
                         >
                           {col}
                         </th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((line, index) => (
-                    <tr
-                      key={line.id}
-                      className="border-b border-[#D4D4D4] last:border-b-0 hover:bg-gray-50"
-                    >
-                      <td className="px-3 py-2.5 font-medium text-gray-900">
-                        {index + 1}
-                      </td>
-                      <td className="px-3 py-2.5 text-gray-800">
-                        {line.service}
-                      </td>
-                      <td className="px-3 py-2.5 text-gray-800">
-                        {formatAmount(line.price)}
-                      </td>
-                      <td className="px-3 py-2.5 text-gray-800">
-                        {line.duration}
-                      </td>
-                      <td className="px-3 py-2.5 text-gray-800">
-                        {formatAmount(line.amount)}
-                      </td>
-                      <td className="px-3 py-2.5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(line.id)}
-                          className="rounded p-1 text-red-500 transition hover:bg-red-50 hover:text-red-700"
-                          aria-label="Remove service line"
-                        >
-                          <TrashIcon />
-                        </button>
-                      </td>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {lines.map((line, index) => (
+                      <tr
+                        key={line.id}
+                        className="border-b border-[#D4D4D4] last:border-b-0 hover:bg-gray-50"
+                      >
+                        <td className="px-3 py-2.5 font-medium text-gray-900">
+                          {index + 1}
+                        </td>
+                        <td className="px-3 py-2.5 text-gray-800">
+                          {line.service}
+                        </td>
+                        <td className="px-3 py-2.5 text-gray-800">
+                          {formatAmount(line.price)}
+                        </td>
+                        <td className="px-3 py-2.5 text-gray-800">
+                          {line.duration}
+                        </td>
+                        <td className="px-3 py-2.5 text-gray-800">
+                          {formatAmount(line.amount)}
+                        </td>
+                        <td className="px-3 py-2.5 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(line.id)}
+                            className="rounded p-1 text-red-500 transition hover:bg-red-50 hover:text-red-700"
+                            aria-label="Remove service line"
+                          >
+                            <TrashIcon />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@ type Props = {
   records: BillSummaryRecord[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────

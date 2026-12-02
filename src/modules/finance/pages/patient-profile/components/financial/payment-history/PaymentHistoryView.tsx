@@ -61,7 +61,7 @@ const PaymentHistoryView = () => {
           Payment History
         </h3>
 
-        <div className="rounded-[15px] border border-[#D4D4D4] bg-white shadow-sm">
+        <div className="rounded-md p-4 border border-[#D4D4D4] bg-white shadow-sm">
           {/* Table */}
           <PaymentHistoryTable
             records={paginatedItems}

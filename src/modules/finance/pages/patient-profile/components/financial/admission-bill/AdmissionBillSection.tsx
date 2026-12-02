@@ -33,7 +33,7 @@ const AdmissionBillSection = ({ label, lines }: Props) => {
   const total = lines.reduce((sum, l) => sum + l.amount, 0);
 
   return (
-    <div className="mb-2">
+    <div className="mb-2 border border-[#D4D4D4] px-4 py-2 rounded-xl">
       {/* ── Section header ──────────────────────────────────────────── */}
       <button
         type="button"
@@ -58,7 +58,7 @@ const AdmissionBillSection = ({ label, lines }: Props) => {
       {/* ── Sub-table ───────────────────────────────────────────────── */}
       {open && (
         <div className="overflow-x-auto pt-1">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs mb-2">
             <thead>
               <tr className="border-b border-[#D4D4D4]">
                 <th className="py-2 pr-3 font-semibold uppercase tracking-wide text-[#A5A5A5]">
@@ -78,7 +78,7 @@ const AdmissionBillSection = ({ label, lines }: Props) => {
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="border-b border-[#D4D4D4]">
               {lines.map((line, index) => (
                 <tr
                   key={line.id}
@@ -91,9 +91,7 @@ const AdmissionBillSection = ({ label, lines }: Props) => {
                   <td className="py-2.5 pr-3 text-gray-800">
                     {formatN(line.rate)}
                   </td>
-                  <td className="py-2.5 pr-3 text-gray-800">
-                    {line.duration}
-                  </td>
+                  <td className="py-2.5 pr-3 text-gray-800">{line.duration}</td>
                   <td className="py-2.5 font-medium text-gray-900">
                     {formatN(line.amount)}
                   </td>

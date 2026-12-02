@@ -23,13 +23,13 @@ const CATEGORIES: {
   label: string;
   Icon: React.ElementType;
 }[] = [
-  { key: "account-review",   label: "Account Review",   Icon: ClipboardList },
-  { key: "admission-bill",   label: "Admission Bill",   Icon: BedDouble     },
-  { key: "service-fee",      label: "Service Fee",      Icon: Wrench        },
-  { key: "claims-processor", label: "Claims Processor", Icon: FileText      },
-  { key: "receipt",          label: "Receipt",          Icon: Receipt       },
-  { key: "payment-history",  label: "Payment History",  Icon: History       },
-  { key: "invoice",          label: "Invoice",          Icon: FileCheck     },
+  { key: "account-review", label: "Account Review", Icon: ClipboardList },
+  { key: "admission-bill", label: "Admission Bill", Icon: BedDouble },
+  { key: "service-fee", label: "Service Fee", Icon: Wrench },
+  { key: "claims-processor", label: "Claims Processor", Icon: FileText },
+  { key: "receipt", label: "Receipt", Icon: Receipt },
+  { key: "payment-history", label: "Payment History", Icon: History },
+  { key: "invoice", label: "Invoice", Icon: FileCheck },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -53,7 +53,7 @@ const CategorySelector = ({ selected, onSelect }: Props) => {
         Select Category
       </h3>
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-4 gap-6">
         {CATEGORIES.map(({ key, label, Icon }) => {
           const isSelected = selected === key;
           return (
@@ -61,15 +61,15 @@ const CategorySelector = ({ selected, onSelect }: Props) => {
               key={key}
               type="button"
               onClick={() => onSelect(key)}
-              className={`flex flex-col items-center gap-2 rounded-xl border px-4 py-4 text-xs font-medium transition ${
+              className={`flex flex-col items-center gap-2 rounded-xl px-4 py-6 text-xs font-medium transition ${
                 isSelected
                   ? "border-[#573FD1] bg-[#573FD1] text-white shadow-sm"
-                  : "border-[#D4D4D4] bg-white text-gray-600 hover:border-[#573FD1] hover:text-[#573FD1]"
+                  : "border-[#D4D4D4] bg-[#573FD1]/10 text-gray-500 hover:border-[#573FD1] hover:text-[#573FD1]"
               }`}
             >
               <Icon
                 size={22}
-                className={isSelected ? "text-white" : "text-gray-500"}
+                className={isSelected ? "text-white" : "text-[#573FD1]"}
               />
               {label}
             </button>

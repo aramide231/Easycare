@@ -11,7 +11,7 @@ type Props = {
   records: PreAuthorizationLogRecord[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
 };
 
 // ─── PX-TYPE badge ────────────────────────────────────────────────────────────
@@ -25,8 +25,8 @@ type Props = {
  */
 const pxTypeBadgeStyles: Record<PreAuthPxType, string> = {
   PRIVATE: "border border-[#573FD1] text-[#573FD1]",
-  STAFF:   "border border-gray-500 text-gray-600",
-  HMO:     "border border-amber-500 text-amber-600",
+  STAFF: "border border-gray-500 text-gray-600",
+  HMO: "border border-amber-500 text-amber-600",
   COMPANY: "border border-blue-500 text-blue-600",
 };
 
@@ -52,11 +52,27 @@ const preAuthTypeStyles: Record<
   PreAuthType,
   { dot: string; text: string; bg: string }
 > = {
-  Medication:    { dot: "bg-green-500",  text: "text-green-700",  bg: "bg-green-50"  },
-  Investigation: { dot: "bg-purple-500", text: "text-purple-700", bg: "bg-purple-50" },
-  Procedure:     { dot: "bg-orange-500", text: "text-orange-700", bg: "bg-orange-50" },
-  Immunization:  { dot: "bg-purple-500", text: "text-purple-700", bg: "bg-purple-50" },
-  Consultation:  { dot: "bg-blue-500",   text: "text-blue-700",   bg: "bg-blue-50"   },
+  Medication: {
+    dot: "bg-green-500",
+    text: "text-green-700",
+    bg: "bg-green-50",
+  },
+  Investigation: {
+    dot: "bg-purple-500",
+    text: "text-purple-700",
+    bg: "bg-purple-50",
+  },
+  Procedure: {
+    dot: "bg-orange-500",
+    text: "text-orange-700",
+    bg: "bg-orange-50",
+  },
+  Immunization: {
+    dot: "bg-purple-500",
+    text: "text-purple-700",
+    bg: "bg-purple-50",
+  },
+  Consultation: { dot: "bg-blue-500", text: "text-blue-700", bg: "bg-blue-50" },
 };
 
 const PreAuthTypePill = ({ type }: { type: PreAuthType }) => {
@@ -65,7 +81,10 @@ const PreAuthTypePill = ({ type }: { type: PreAuthType }) => {
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${s.bg} ${s.text}`}
     >
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.dot}`} aria-hidden />
+      <span
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.dot}`}
+        aria-hidden
+      />
       {type}
     </span>
   );
@@ -81,10 +100,7 @@ const PreAuthorizationLogsTable = ({
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[950px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[950px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">
@@ -164,9 +180,7 @@ const PreAuthorizationLogsTable = ({
                   </td>
 
                   {/* HMO Name — plain text */}
-                  <td className="px-3 py-3.5 text-gray-900">
-                    {rec.hmoName}
-                  </td>
+                  <td className="px-3 py-3.5 text-gray-900">{rec.hmoName}</td>
 
                   {/* Pre-Auth Type — colored dot + tinted pill */}
                   <td className="px-3 py-3.5">
@@ -179,9 +193,7 @@ const PreAuthorizationLogsTable = ({
                   </td>
 
                   {/* Staff */}
-                  <td className="px-3 py-3.5 text-gray-800">
-                    {rec.staff}
-                  </td>
+                  <td className="px-3 py-3.5 text-gray-800">{rec.staff}</td>
                 </tr>
               );
             })

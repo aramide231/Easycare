@@ -7,7 +7,7 @@ type Props = {
   beds: WardBed[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
   onEdit: (id: number) => void;
   onDelete: (id: number) => void;
 };
@@ -56,10 +56,7 @@ const WardBedsTable = ({
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[700px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[700px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">

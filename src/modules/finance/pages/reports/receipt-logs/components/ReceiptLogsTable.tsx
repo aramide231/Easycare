@@ -8,8 +8,9 @@ type Props = {
   records: ReceiptLogRecord[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
   onDelete: (id: number) => void;
+  onView: (record: ReceiptLogRecord) => void;
 };
 
 // ─── VIEW badge ───────────────────────────────────────────────────────────────
@@ -18,9 +19,10 @@ type Props = {
  * Design spec: rounded border, green-600 border + text, white bg,
  * px-3 py-0.5, text-xs, font-semibold.
  */
-const ViewBadge = () => (
+const ViewBadge = ({ onClick }: { onClick: () => void }) => (
   <button
     type="button"
+    onClick={onClick}
     className="rounded border border-green-600 px-3 py-0.5 text-xs font-semibold text-green-600 transition hover:bg-green-50"
   >
     VIEW
@@ -35,13 +37,11 @@ const ReceiptLogsTable = ({
   pageSize,
   tableRef,
   onDelete,
+  onView,
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[1000px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[1000px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">
@@ -135,13 +135,11 @@ const ReceiptLogsTable = ({
 
                   {/* Receipt Entry — VIEW badge */}
                   <td className="px-3 py-3.5">
-                    <ViewBadge />
+                    <ViewBadge onClick={() => onView(rec)} />
                   </td>
 
                   {/* Staff */}
-                  <td className="px-3 py-3.5 text-gray-800">
-                    {rec.staff}
-                  </td>
+                  <td className="px-3 py-3.5 text-gray-800">{rec.staff}</td>
 
                   {/* Actions — Delete */}
                   <td className="px-3 py-3.5">

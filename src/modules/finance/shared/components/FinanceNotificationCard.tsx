@@ -1,4 +1,4 @@
-import { FaSun } from "react-icons/fa";
+import { FaBell } from "react-icons/fa";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -21,10 +21,7 @@ type Props = {
  * White background, orange border, sun icon inside an orange-100 circle,
  * bold "Notifications" title, gray count subtitle.
  */
-const FinanceNotificationCard = ({
-  notificationCount = 0,
-  onClick,
-}: Props) => {
+const FinanceNotificationCard = ({ notificationCount = 0, onClick }: Props) => {
   return (
     <div
       onClick={onClick}
@@ -34,7 +31,7 @@ const FinanceNotificationCard = ({
     >
       {/* Sun/burst icon inside orange circle */}
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100">
-        <FaSun size={20} className="text-[#FA7401]" />
+        <FaBell size={20} className="text-[#FA7401]" />
       </div>
 
       {/* Text block */}

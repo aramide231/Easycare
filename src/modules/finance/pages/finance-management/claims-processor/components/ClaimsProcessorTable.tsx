@@ -8,7 +8,7 @@ type Props = {
   records: ClaimsProcessorRecord[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -31,10 +31,7 @@ const ClaimsProcessorTable = ({
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[1000px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[1000px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">

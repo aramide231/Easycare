@@ -4,10 +4,11 @@ import type { FinancialCategory } from "../../data/patientProfileTypes";
 import { MOCK_PATIENT_PROFILE } from "../../data/patientProfileTypes";
 import CategorySelector from "./CategorySelector";
 import ServiceFeeForm, { type SectionData } from "./ServiceFeeForm";
-import AccommodationForm from "./AccommodationForm";
 import AdmissionBillModal from "./AdmissionBillModal";
 import AdmissionBillView from "./admission-bill/AdmissionBillView";
 import PaymentHistoryView from "./payment-history/PaymentHistoryView";
+import InvoiceForm from "./invoice/InvoiceForm";
+import ReceiptForm from "./receipt/ReceiptForm";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -66,28 +67,48 @@ const FinancialInformationPanel = ({
           <AdmissionBillView />
         ) : selectedCategory === "payment-history" ? (
           <PaymentHistoryView />
+        ) : selectedCategory === "invoice" ? (
+          <InvoiceForm patientName={patientName} patientId={patientId} />
+        ) : selectedCategory === "receipt" ? (
+          <ReceiptForm patientName={patientName} patientId={patientId} />
         ) : (
-          <AccommodationForm />
+          /* account-review and claims-processor — coming soon */
+          <div>
+            <p className="mb-1 text-xs font-medium text-gray-500">Step 2</p>
+            <h3 className="mb-4 text-sm font-semibold text-gray-900 capitalize">
+              {selectedCategory === "account-review"
+                ? "Account Review"
+                : "Claims Processor"}
+            </h3>
+            <div className="flex h-48 items-center justify-center rounded-lg border border-[#D4D4D4] bg-white text-sm text-gray-400">
+              {selectedCategory === "account-review"
+                ? "Account Review"
+                : "Claims Processor"}{" "}
+              coming soon
+            </div>
+          </div>
         )}
 
-        {/* ── Footer buttons ────────────────────────────────────────── */}
-        <div className="mt-6 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="rounded-lg border border-[#573FD1] bg-white px-8 py-2.5 text-sm font-semibold text-[#573FD1] transition hover:bg-[#EEECFA]"
-          >
-            Back
-          </button>
+        {/* ── Footer buttons — hidden for invoice/receipt (have own Confirm) ── */}
+        {selectedCategory !== "invoice" && selectedCategory !== "receipt" && (
+          <div className="mt-6 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="rounded-lg border border-[#573FD1] bg-white px-8 py-2.5 text-sm font-semibold text-[#573FD1] transition hover:bg-[#EEECFA]"
+            >
+              Back
+            </button>
 
-          <button
-            type="button"
-            onClick={handleConfirm}
-            className="rounded-lg bg-[#573FD1] px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
-          >
-            Confirm
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={handleConfirm}
+              className="rounded-lg bg-[#573FD1] px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
+            >
+              Confirm
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Invoice modal ───────────────────────────────────────────── */}

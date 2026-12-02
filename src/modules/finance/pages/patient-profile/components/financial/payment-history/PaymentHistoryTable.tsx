@@ -28,13 +28,13 @@ const typeBadgeStyles: Record<
   deposit: {
     dot: "bg-green-500",
     text: "text-green-600",
-    bg: "bg-green-50",
+    bg: "bg-green-100",
     label: "Deposit",
   },
   payment: {
     dot: "bg-red-500",
     text: "text-red-500",
-    bg: "bg-red-50",
+    bg: "bg-red-100",
     label: "Payment",
   },
 };
@@ -43,7 +43,7 @@ const TypeBadge = ({ type }: { type: PaymentHistoryType }) => {
   const s = typeBadgeStyles[type];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-0.5 text-xs font-semibold ${s.bg} ${s.text}`}
+      className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-semibold ${s.bg} ${s.text}`}
     >
       <span
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.dot}`}
@@ -64,7 +64,7 @@ const ViewButton = ({ onClick }: { onClick: () => void }) => (
   <button
     type="button"
     onClick={onClick}
-    className="rounded border border-green-600 px-3 py-0.5 text-xs font-semibold text-green-600 transition hover:bg-green-50"
+    className="rounded border border-green-600 px-3 py-0.5 text-xs font-semibold text-green-600 bg-green-50 transition hover:bg-green-50"
   >
     View
   </button>

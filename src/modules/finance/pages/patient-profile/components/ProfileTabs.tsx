@@ -20,9 +20,9 @@ type Props = {
  */
 const ProfileTabs = ({ activeTab, onTabChange }: Props) => {
   const tabs: { key: ProfileTab; label: string }[] = [
-    { key: "health",    label: "Health Information"  },
+    { key: "health", label: "Health Information" },
     { key: "financial", label: "Financial Information" },
-    { key: "documents", label: "Attached Documents"   },
+    { key: "documents", label: "Attached Documents" },
   ];
 
   return (
@@ -32,13 +32,13 @@ const ProfileTabs = ({ activeTab, onTabChange }: Props) => {
           {/* Connector line before all tabs except the first */}
           {i > 0 && (
             <div className="flex items-center">
-              <div className="h-px w-6 bg-gray-300" />
+              <div className="h-px w-12 bg-gray-300" />
               <div
-                className={`h-2 w-2 shrink-0 rounded-full ${
+                className={`shrink-0 ${
                   activeTab === tab.key ? "bg-[#573FD1]" : "bg-gray-300"
                 }`}
               />
-              <div className="h-px w-6 bg-gray-300" />
+              <div className="h-px w-12 bg-gray-300" />
             </div>
           )}
 

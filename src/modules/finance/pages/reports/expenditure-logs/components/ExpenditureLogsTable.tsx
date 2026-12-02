@@ -10,7 +10,7 @@ type Props = {
   records: ExpenditureEntry[];
   currentPage: number;
   pageSize: number;
-  tableRef: RefObject<HTMLTableElement | null>;
+  tableRef: RefObject<HTMLTableElement>;
 };
 
 // ─── Amount formatter ─────────────────────────────────────────────────────────
@@ -49,22 +49,19 @@ const ExpenditureLogsTable = ({
 }: Props) => {
   return (
     <div className="overflow-x-auto">
-      <table
-        ref={tableRef}
-        className="w-full min-w-[1100px] text-left text-sm"
-      >
+      <table ref={tableRef} className="w-full min-w-[1100px] text-left text-sm">
         {/* ── Header ──────────────────────────────────────────────────── */}
         <thead>
           <tr className="border-b border-[#D4D4D4]">
             {[
-              { key: "sn",      label: "SN",                width: "w-10" },
-              { key: "name",    label: "Recipient Name",    width: "" },
-              { key: "date",    label: "Date",              width: "" },
-              { key: "amount",  label: "Amount Paid (N)",   width: "" },
-              { key: "narr",    label: "Narration",         width: "" },
-              { key: "method",  label: "Payment Method",    width: "" },
-              { key: "staff",   label: "Staff Name",        width: "" },
-              { key: "action",  label: "Action",            width: "text-center" },
+              { key: "sn", label: "SN", width: "w-10" },
+              { key: "name", label: "Recipient Name", width: "" },
+              { key: "date", label: "Date", width: "" },
+              { key: "amount", label: "Amount Paid (N)", width: "" },
+              { key: "narr", label: "Narration", width: "" },
+              { key: "method", label: "Payment Method", width: "" },
+              { key: "staff", label: "Staff Name", width: "" },
+              { key: "action", label: "Action", width: "text-center" },
             ].map(({ key, label, width }) => (
               <th
                 key={key}
