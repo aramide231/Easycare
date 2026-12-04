@@ -5,6 +5,7 @@ export const ROLE_HOME_PATHS: Record<string, string> = {
   admin: "/admin",
   hmo: "/hmo/dashboard",
   finance: "/finance",
+  administrative: "/administrative",
   pharmacy: "/pharmacy",
   diagnostics: "/diagnostics",
   laboratory: "/diagnostics",
@@ -62,6 +63,7 @@ export function getActiveModuleRole(
   if (pathname.startsWith("/frontdesk")) return "frontdesk";
   if (pathname.startsWith("/hmo")) return "hmo";
   if (pathname.startsWith("/finance")) return "finance";
+  if (pathname.startsWith("/administrative")) return "administrative";
   if (pathname.startsWith("/pharmacy")) return "pharmacy";
   if (pathname.startsWith("/diagnostics-and-radiologist"))
     return "diagnostics-and-radiologist";

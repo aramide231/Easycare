@@ -26,6 +26,7 @@ const ProfileMenu = () => {
     doctor: "Doctor",
     nurse: "Nurse",
     admin: "Administrator",
+    administrative: "Administrative",
     pharmacist: "Pharmacist",
     pharmacy: "Pharmacist",
     lab: "Lab Technician",
@@ -42,12 +43,16 @@ const ProfileMenu = () => {
   const roleLabel =
     roleDisplayNames[activeRole.toLowerCase()] ??
     (user?.userRole && user.userRole.length > 0
-      ? roleDisplayNames[user.userRole.toLowerCase()] ??
-        user.userRole.charAt(0).toUpperCase() + user.userRole.slice(1)
+      ? (roleDisplayNames[user.userRole.toLowerCase()] ??
+        user.userRole.charAt(0).toUpperCase() + user.userRole.slice(1))
       : "Staff member");
 
-  const registrationDate = staff?.created_at ? formatOrdinalDate(new Date(staff.created_at)) : "Not recorded";
-  const lastLoginDate = staff?.last_login_at ? formatOrdinalDate(new Date(staff.last_login_at)) : "Not recorded";
+  const registrationDate = staff?.created_at
+    ? formatOrdinalDate(new Date(staff.created_at))
+    : "Not recorded";
+  const lastLoginDate = staff?.last_login_at
+    ? formatOrdinalDate(new Date(staff.last_login_at))
+    : "Not recorded";
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -164,17 +169,31 @@ const ProfileMenu = () => {
             </button>
           </div>
 
-          {user?.permissions?.includes("patients.view") && <button
-            type="button"
-            onClick={() => { setOpen(false); navigate("/patients"); }}
-            className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]"
-          >Patient records</button>}
+          {user?.permissions?.includes("patients.view") && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate("/patients");
+              }}
+              className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]"
+            >
+              Patient records
+            </button>
+          )}
 
-          {user?.permissions?.includes("staff.manage") && <button
-            type="button"
-            onClick={() => { setOpen(false); navigate("/admin/users"); }}
-            className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]"
-          >Staff administration</button>}
+          {user?.permissions?.includes("staff.manage") && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate("/admin/users");
+              }}
+              className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]"
+            >
+              Staff administration
+            </button>
+          )}
 
           {/* Logout */}
           <button
@@ -195,8 +214,6 @@ const ProfileMenu = () => {
     </div>
   );
 };
-
-
 
 export default function MergedComponent() {
   return IS_DEMO ? <PreviewComponent /> : <ProfileMenu />;

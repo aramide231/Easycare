@@ -6,6 +6,7 @@ export type PreviewModule =
   | "doctor"
   | "hmo"
   | "finance"
+  | "administrative"
   | "pharmacy"
   | "diagnostics"
   | "diagnostics-and-radiologist";
@@ -51,6 +52,13 @@ const moduleOptions: {
     description:
       "Review cashier billing, revenue, expenditure and payment workflows.",
     icon: "mdi:cash-register",
+  },
+  {
+    id: "administrative",
+    title: "Administrative",
+    description:
+      "Review staff management, services setup, and comprehensive reporting.",
+    icon: "mdi:cog",
   },
   {
     id: "pharmacy",

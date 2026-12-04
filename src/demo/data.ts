@@ -16,6 +16,7 @@ export const demoRoles = [
   { code: "finance", label: "Finance", id: 8 },
   { code: "diagnostics-and-radiologist", label: "Diagnostics", id: 7 },
   { code: "admin", label: "Administrator", id: 1 },
+  { code: "administrative", label: "Administrative", id: 9 },
 ] as const;
 
 const demoPermissions = [

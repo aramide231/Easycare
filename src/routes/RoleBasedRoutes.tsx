@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { FrontdeskRoutes, FrontdeskLayout } from "@/modules/frontdesk";
 import { HmoRoutes } from "@/modules/hmo";
 import { FinanceRoutes } from "@/modules/finance";
+import { AdministrativeRoutes } from "@/modules/administrative";
 import { PharmacyRoutes } from "@/modules/pharmacy";
 import { DiagnosticsRadiologistRoutes } from "@/pages/diagnostics-and-radiologist/routes";
 import NurseLayout from "../layouts/NurseLayout";
@@ -207,6 +208,9 @@ const RoleBasedRoutes = () => {
 
         {/* Finance (Cashier) — available for preview without login */}
         {FinanceRoutes()}
+
+        {/* Administrative — available for preview without login */}
+        {AdministrativeRoutes()}
 
         {/* Pharmacy — available for preview without login */}
         {PharmacyRoutes()}

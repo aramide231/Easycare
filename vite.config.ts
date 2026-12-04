@@ -36,6 +36,9 @@ export default defineConfig(({ mode }) => {
         "@finance": fileURLToPath(
           new URL("./src/modules/finance", import.meta.url),
         ),
+        "@administrative": fileURLToPath(
+          new URL("./src/modules/administrative", import.meta.url),
+        ),
       },
     },
   };
