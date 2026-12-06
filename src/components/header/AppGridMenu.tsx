@@ -11,8 +11,11 @@ import {
   Newspaper,
   Sparkles,
   Users,
+  UserCog,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getActiveModuleRole } from "@/lib/authRoutes";
 
 export const AppGridIcon = () => (
   <svg
@@ -40,6 +43,8 @@ type AppItem = {
   label: string;
   subtitle?: string;
   icon: ElementType;
+  adminOnly?: boolean;
+  path?: string;
 };
 
 const APP_ITEMS: AppItem[] = [
@@ -69,11 +74,27 @@ const APP_ITEMS: AppItem[] = [
   { id: "news", label: "News", icon: Newspaper },
   { id: "faq", label: "FAQ", icon: HelpCircle },
   { id: "logs", label: "Logs", icon: FolderOpen },
+  {
+    id: "user-account",
+    label: "User Account",
+    icon: UserCog,
+    adminOnly: true,
+    path: "/administrative/user-account",
+  },
 ];
 
 const AppGridMenu = () => {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const activeRole = getActiveModuleRole(location.pathname, undefined);
+  const isAdministrative = activeRole.toLowerCase() === "administrative";
+
+  const visibleItems = APP_ITEMS.filter(
+    (item) => !item.adminOnly || isAdministrative,
+  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -87,7 +108,11 @@ const AppGridMenu = () => {
 
   const handleAppClick = (item: AppItem) => {
     setOpen(false);
-    toast.info(`${item.label} will be available soon.`);
+    if (item.path) {
+      navigate(item.path);
+    } else {
+      toast.info(`${item.label} will be available soon.`);
+    }
   };
 
   return (
@@ -108,7 +133,7 @@ const AppGridMenu = () => {
       {open && (
         <div className="absolute right-0 top-full z-50 mt-2 w-[min(100vw-2rem,20rem)] rounded-2xl border border-gray-200 bg-white p-4 shadow-xl">
           <div className="grid grid-cols-3 gap-x-2 gap-y-4">
-            {APP_ITEMS.map((item) => {
+            {visibleItems.map((item) => {
               const Icon = item.icon;
               return (
                 <button

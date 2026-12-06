@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { MOCK_STAFF_RECORDS } from "../data/mockStaffRecords";
-import type { StaffRecord } from "../data/mockStaffRecords";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -26,8 +25,7 @@ export function useStaffs() {
       const term = searchTerm.toLowerCase();
       filtered = filtered.filter(
         (record) =>
-          record.name.toLowerCase().includes(term) ||
-          record.tel.includes(term),
+          record.name.toLowerCase().includes(term) || record.tel.includes(term),
       );
     }
 

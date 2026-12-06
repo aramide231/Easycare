@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Search } from "lucide-react";
 import TablePagination from "@/pages/nurse/shared/components/TablePagination";
 import { getTotalPages } from "@/pages/nurse/shared/lib/pagination";
@@ -106,10 +106,7 @@ const PatientLogsTable = ({
             strokeWidth={2}
             aria-hidden
           />
-          <span
-            className="mx-3 h-4 w-px shrink-0 bg-[#D4D4D4]"
-            aria-hidden
-          />
+          <span className="mx-3 h-4 w-px shrink-0 bg-[#D4D4D4]" aria-hidden />
           <input
             type="search"
             value={searchTerm}
@@ -156,9 +153,7 @@ const PatientLogsTable = ({
                     key={patient.id}
                     onClick={() => onSelectPatient(patient)}
                     className={`cursor-pointer border-b border-[#D4D4D4] last:border-0 transition-colors ${
-                      isSelected
-                        ? "bg-purple-50"
-                        : "bg-white hover:bg-gray-50"
+                      isSelected ? "bg-purple-50" : "bg-white hover:bg-gray-50"
                     }`}
                   >
                     {/* S/N */}
@@ -168,7 +163,9 @@ const PatientLogsTable = ({
 
                     {/* REG. NAME */}
                     <td className="px-4 py-3">
-                      <p className="font-medium text-gray-900">{patient.name}</p>
+                      <p className="font-medium text-gray-900">
+                        {patient.name}
+                      </p>
                       <p className="mt-0.5 text-xs text-gray-500">
                         {patient.regNo}
                       </p>

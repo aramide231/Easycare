@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import type { ReportsDateRange } from "@finance/shared/components/ReportsDateFilter";
 import { MOCK_DEPARTMENT_RECORDS } from "../data/mockDepartmentRecords";
-import type { DepartmentRecord } from "../data/mockDepartmentRecords";
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -66,3 +65,7 @@ export function useDepartments() {
     setCurrentPage,
   };
 }
+
+// Re-export so DepartmentDateFilter can import the range type from this hook
+// instead of reaching into the finance module.
+export type DepartmentDateRange = ReportsDateRange;

@@ -11,7 +11,6 @@ import {
   HeartPulse,
   Stethoscope,
   Syringe,
-  UserCog,
   FileText,
   ClipboardList,
   UserPlus,

@@ -60,16 +60,6 @@ const LAST_NAMES = [
   "Yusuf",
 ];
 
-const PHONES = [
-  "09060025311",
-  "07077825322",
-  "08160655311",
-  "07060655345",
-  "07034567890",
-  "08023456789",
-  "09045678901",
-];
-
 // Fixed date/time matching the design screenshot
 const LOGIN_DATE = "12-Feb-2025";
 const LOGIN_TIME = "11:15 AM";

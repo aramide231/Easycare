@@ -195,6 +195,19 @@ const ProfileMenu = () => {
             </button>
           )}
 
+          {activeRole === "administrative" && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                navigate("/administrative/user-account");
+              }}
+              className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]"
+            >
+              User Account
+            </button>
+          )}
+
           {/* Logout */}
           <button
             type="button"

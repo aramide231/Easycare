@@ -17,6 +17,8 @@ const breadcrumbPatterns = [
   // Perform Action
   /^\/administrative\/setup-services$/,
   /^\/administrative\/set-reminder$/,
+  // User Account
+  /^\/administrative\/user-account$/,
   // Reports
   /^\/administrative\/ante-natal-logs$/,
   /^\/administrative\/child-birth-logs$/,
@@ -52,6 +54,8 @@ const pageLabels: Record<string, string> = {
   // Perform Action
   "setup-services": "Setup Services",
   "set-reminder": "Set Reminder",
+  // User Account
+  "user-account": "User Account",
   // Reports
   "ante-natal-logs": "Ante Natal Logs",
   "child-birth-logs": "Child Birth Logs",
@@ -135,10 +139,10 @@ const Topbar = () => {
 
     if (section) {
       return (
-        <div className="flex h-10 min-w-0 items-center gap-2 text-base tracking-[-0.32px]">
-          <span className="text-[#A5A5A5]">{section}</span>
+        <div className="flex h-10 min-w-0 items-center gap-2 text-sm tracking-[-0.32px]">
+          <span className="text-[#A5A5A5] text-sm truncate">{section}</span>
           <span className="text-[#A5A5A5]">&gt;</span>
-          <span className="font-normal text-black">{pageLabel}</span>
+          <span className="font-normal text-black text-sm">{pageLabel}</span>
         </div>
       );
     }

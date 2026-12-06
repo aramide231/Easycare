@@ -17,15 +17,11 @@ const StaffSearchBar = ({
   return (
     <div
       className={cn(
-        "relative flex w-full items-center sm:max-w-sm",
+        "relative flex w-full max-w-md flex-1 items-center",
         className,
       )}
     >
-      <Search
-        className="absolute left-3 text-gray-400"
-        size={18}
-        aria-hidden
-      />
+      <Search className="absolute left-3 text-gray-400" size={18} aria-hidden />
       <input
         type="text"
         value={value}

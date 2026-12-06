@@ -43,6 +43,11 @@ const AdminSetReminder = lazy(
   () => import("@administrative/pages/perform-action/set-reminder/SetReminder"),
 );
 
+// User Account
+const AdminUserAccount = lazy(
+  () => import("@administrative/pages/user-account/UserAccount"),
+);
+
 // Reports
 const AdminAnteNatalLogs = lazy(
   () => import("@administrative/pages/reports/ante-natal-logs/AnteNatalLogs"),
@@ -139,6 +144,9 @@ export function AdministrativeRoutes() {
       {/* Perform Action */}
       <Route path="setup-services" element={<AdminSetupServices />} />
       <Route path="set-reminder" element={<AdminSetReminder />} />
+
+      {/* User Account */}
+      <Route path="user-account" element={<AdminUserAccount />} />
 
       {/* Reports */}
       <Route path="ante-natal-logs" element={<AdminAnteNatalLogs />} />
