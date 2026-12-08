@@ -1,0 +1,107 @@
+import { ApiError, apiFetch } from "@/api/client/apClient";
+import type { PatientPage } from "@/api/patients";
+
+export interface StockStore { id: number; version: number; name: string; kind: "main" | "dispensary" | "department"; department_id: number | null }
+export interface StockDrug { id: number; version: number; name: string }
+export interface StockBatch { id: number; drug_id: number; batch_number: string; expires_on: string }
+export interface StockSupplier { id: number; version: number; name: string }
+export interface SupplierInput { code: string; name: string; contact_name: string | null; phone: string | null; address: string | null; reason: string; current_password: string }
+export interface StockBalance { store_id: number; batch_id: number; drug_name: string; batch_number: string; expires_on: string; quantity: string; version: number }
+export interface StockMovement { id: number; batch_id: number; store_id: number; kind: string; quantity: string; recorded_at: string }
+export type StockKind = "receipt" | "opening" | "transfer" | "requisition" | "adjustment_in" | "adjustment_out" | "damage" | "expiry";
+export type StockAction = "submit" | "approve" | "reject" | "cancel";
+export interface StockLine { batch_id: number; drug_version: number; quantity: string; unit_cost?: string; source_balance_version?: number }
+export interface StockDraft {
+  kind: StockKind; reason: string; reference: string; items: StockLine[];
+  source_store_id?: number; source_store_version?: number; destination_store_id?: number; destination_store_version?: number;
+  supplier_id?: number; supplier_version?: number; invoice_number?: string; currency?: string;
+}
+export interface StockOperation extends StockDraft {
+  id: number; version: number; status: "draft" | "submitted" | "posted" | "rejected" | "cancelled";
+  prepared_by: number; last_changed_at: string;
+}
+export interface Authorization {
+  id: number; version: number; drug_id: number; remaining_issue_quantity: string;
+  snapshot: { drug: { name: string; version: number } }; last_action: string; last_record_id: number;
+}
+export interface Dispense { id: number; batch_id: number; store_id: number; quantity: string; recorded_at: string }
+export type ReturnDisposition = "usable" | "damaged" | "expired";
+export interface MedicationReturn { id: number; dispense_id: number; actor_id: number; quantity: string; disposition: ReturnDisposition; recorded_at: string; decision: "approved" | "rejected" | null }
+export type ReturnAction = "return-request" | "return-approve" | "return-reject";
+type ReturnSignature = { version: number; encounter_version: number; dispense_id: number; reason: string; current_password: string };
+export type ReturnInput = ReturnSignature & (
+  { quantity: string; disposition: ReturnDisposition; usable_confirmed: boolean } | { return_id: number }
+);
+export type DispenseInput = Omit<ReturnSignature, "dispense_id"> & {
+  quantity: string; batch_id: number; store_id: number; store_version: number; drug_version: number; balance_version: number;
+};
+
+const invalidReceipt = () => new ApiError("The server did not confirm this save. Retry the same submission.", 200, "invalid_response");
+
+export async function pharmacyRows<T>(path: string, signal: AbortSignal): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1; ; page++) {
+    const result = await apiFetch<PatientPage<T> & { current_page?: number; last_page?: number }>(
+      path + (path.includes("?") ? "&" : "?") + "per_page=100&page=" + page, { signal },
+    );
+    const current = result?.meta?.current_page ?? result?.current_page;
+    const last = result?.meta?.last_page ?? result?.last_page;
+    if (current !== page || !Number.isSafeInteger(last) || !last || !Array.isArray(result.data)) {
+      throw new ApiError("Unable to confirm the saved records.", 200, "invalid_response");
+    }
+    rows.push(...result.data);
+    if (page >= last) return rows;
+  }
+}
+
+export async function saveStockDraft(draft: StockDraft, key: string, previous?: StockOperation) {
+  const response = await apiFetch<{ data: StockOperation }>("/stock/operations" + (previous ? "/" + previous.id : ""), {
+    method: previous ? "PATCH" : "POST", data: previous ? { ...draft, version: previous.version } : draft,
+    headers: { "Idempotency-Key": key },
+  });
+  const row = response?.data;
+  if (!row || !Number.isSafeInteger(row.id) || row.id < 1 || row.status !== "draft" || row.kind !== draft.kind
+    || row.reference !== draft.reference.trim() || row.version !== (previous ? previous.version + 1 : 1)
+    || (previous && row.id !== previous.id)) throw invalidReceipt();
+  return row;
+}
+
+export async function createStockSupplier(input: SupplierInput, key: string) {
+  const { data } = await apiFetch<{ data: StockSupplier & { catalog: string; code: string } }>("/stock/catalog/suppliers", {
+    method: "POST", data: input, headers: { "Idempotency-Key": key },
+  });
+  if (!data || !Number.isSafeInteger(data.id) || data.id < 1 || data.catalog !== "suppliers" || data.version !== 1
+    || data.code.toUpperCase() !== input.code.toUpperCase()) throw invalidReceipt();
+  return data;
+}
+
+export async function decideStock(row: StockOperation, action: StockAction, reason: string, password: string, key: string) {
+  const response = await apiFetch<{ data: StockOperation }>("/stock/operations/" + row.id + "/" + action, {
+    method: "POST", data: { version: row.version, reason, ...(action === "submit" ? {} : { current_password: password }) },
+    headers: { "Idempotency-Key": key },
+  });
+  const expected = { submit: "submitted", approve: "posted", reject: "rejected", cancel: "cancelled" }[action];
+  if (response?.data?.id !== row.id || response.data.kind !== row.kind || response.data.status !== expected
+    || response.data.version !== row.version + (action === "approve" ? 2 : 1)) throw invalidReceipt();
+  return response.data;
+}
+
+export async function recordMedicationReturn(id: number, action: ReturnAction, input: ReturnInput, key: string) {
+  return medicationCommand(id, action, input, key);
+}
+
+export async function dispenseMedication(id: number, input: DispenseInput, key: string) {
+  return medicationCommand(id, "dispense", input, key);
+}
+
+async function medicationCommand(id: number, action: ReturnAction | "dispense", input: ReturnInput | DispenseInput, key: string) {
+  const result = await apiFetch<{ data: Authorization }>("/medications/" + id + "/" + action, {
+    method: "POST", data: input, headers: { "Idempotency-Key": key },
+  });
+  const record = result?.data;
+  if (record?.id !== id || record.version !== input.version + 1 || record.last_action !== action
+    || !Number.isSafeInteger(record.last_record_id) || record.last_record_id < 1) throw invalidReceipt();
+  return record;
+}
+
+export const stockQuantityPattern = "[0-9]+([.][0-9]{1,6})?";

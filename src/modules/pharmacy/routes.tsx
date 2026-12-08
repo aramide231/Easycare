@@ -3,6 +3,7 @@ import { Route } from "react-router-dom";
 
 import PharmacyLayout from "@pharmacy/layouts/PharmacyLayout";
 import ComingSoonPage from "@/components/ui/ComingSoonPage";
+import { IS_DEMO } from "@/config/dataSource";
 
 const PharmacyDashboard = lazy(
   () => import("@pharmacy/pages/dashboard/PharmacyDashboard"),
@@ -25,6 +26,10 @@ const PurchaseLogs = lazy(
 const ReminderPage = lazy(
   () => import("@pharmacy/vendor/reminder/ReminderPage"),
 );
+const Inventory = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockInventory }) => ({ default: StockInventory })));
+const Documents = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockDocuments }) => ({ default: StockDocuments })));
+const Returns = lazy(() => import("@pharmacy/pages/components/MedicationReturns"));
+const SavedPurchases = lazy(() => import("@pharmacy/pages/purchases/SavedPurchases"));
 
 /**
  * Pharmacy module routes — self-contained under /pharmacy.
@@ -34,15 +39,15 @@ export function PharmacyRoutes() {
     <Route path="/pharmacy" element={<PharmacyLayout />}>
       <Route index element={<PharmacyDashboard />} />
       <Route path="notifications" element={<PharmacyNotifications />} />
-      <Route path="main-store" element={<MainStore />} />
-      <Route path="purchases" element={<Purchases />} />
-      <Route path="dispense-store" element={<DispenseStore />} />
-      <Route path="med-tracking" element={<MedTracking />} />
+      <Route path="main-store" element={IS_DEMO ? <MainStore /> : <Inventory title="Main Store" kind="main" />} />
+      <Route path="purchases" element={IS_DEMO ? <Purchases /> : <SavedPurchases />} />
+      <Route path="dispense-store" element={IS_DEMO ? <DispenseStore /> : <Inventory title="Dispense Store" kind="dispensary" />} />
+      <Route path="med-tracking" element={IS_DEMO ? <MedTracking /> : <Returns issuesOnly allowDispense />} />
       <Route
         path="store-request"
-        element={<ComingSoonPage title="Store Request" />}
+        element={IS_DEMO ? <ComingSoonPage title="Store Request" /> : <Documents title="Store Request" fixedKind="requisition" />}
       />
-      <Route path="return-med" element={<ReturnMed />} />
+      <Route path="return-med" element={IS_DEMO ? <ReturnMed /> : <Returns />} />
       <Route path="set-reminder" element={<ReminderPage />} />
       <Route
         path="admission-logs"
@@ -52,23 +57,24 @@ export function PharmacyRoutes() {
         path="discharge-logs"
         element={<ComingSoonPage title="Discharge Logs" />}
       />
-      <Route path="purchase-logs" element={<PurchaseLogs />} />
+      <Route path="purchase-logs" element={IS_DEMO ? <PurchaseLogs /> : <Documents title="Purchase Logs" fixedKind="receipt" postedOnly />} />
       <Route
         path="dispensed-med-logs"
-        element={<ComingSoonPage title="Dispensed Med. Logs" />}
+        element={IS_DEMO ? <ComingSoonPage title="Dispensed Med. Logs" /> : <Returns issuesOnly />}
       />
-      <Route path="inventory" element={<ComingSoonPage title="Inventory" />} />
+      <Route path="inventory" element={IS_DEMO ? <ComingSoonPage title="Inventory" /> : <Inventory title="Inventory" />} />
+      {!IS_DEMO && <Route path="stock-documents" element={<Documents title="Stock Documents" />} />}
       <Route
         path="main-store-logs"
-        element={<ComingSoonPage title="Main Store Logs" />}
+        element={IS_DEMO ? <ComingSoonPage title="Main Store Logs" /> : <Inventory title="Main Store Logs" kind="main" movements />}
       />
       <Route
         path="request-logs"
-        element={<ComingSoonPage title="Request Logs" />}
+        element={IS_DEMO ? <ComingSoonPage title="Request Logs" /> : <Documents title="Request Logs" fixedKind="requisition" />}
       />
       <Route
         path="return-logs"
-        element={<ComingSoonPage title="Return Logs" />}
+        element={IS_DEMO ? <ComingSoonPage title="Return Logs" /> : <Returns ledger />}
       />
       <Route
         path="patient-profile/:id"

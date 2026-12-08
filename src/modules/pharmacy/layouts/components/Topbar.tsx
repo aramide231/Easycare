@@ -1,4 +1,5 @@
 import { useLocation, Link } from "react-router-dom";
+import { IS_DEMO } from "@/config/dataSource";
 import { Search } from "lucide-react";
 import AppGridMenu from "@/components/header/AppGridMenu";
 import ProfileMenu from "@/components/header/ProfileMenu";
@@ -170,7 +171,7 @@ export default function PharmacyTopbar() {
         <Clock />
         <AppGridMenu />
         <ProfileMenu />
-        {location.pathname === "/pharmacy/main-store" ? (
+        {location.pathname === "/pharmacy/main-store" ? IS_DEMO ? (
           <button
             type="button"
             onClick={runMainStoreAdd}
@@ -178,7 +179,7 @@ export default function PharmacyTopbar() {
           >
             + Add
           </button>
-        ) : null}
+        ) : <Link to="/pharmacy/stock-documents" className="rounded-md bg-[#573FD1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4a35b8]">Stock Documents</Link> : null}
       </div>
     </header>
   );
