@@ -50,6 +50,25 @@ test("patient history excludes draft responses and rejects unrelated visit metad
   globalThis.fetch = async (url) => { assert.match(url, /patients\/4\/history\?.*include_superseded=1/); return Response.json(page([signed({ encounter: { id: 9 } })])); };
   assert.equal((await api.patientHistory(4, { include_superseded: 1 })).data.length, 1);
 });
+test("nursing reports read only the selected section and confirm server-recorded context", async () => {
+  session();
+  const payload = { section: "nursing_report", content: "Synthetic shift report", fields: { shift: "Night", treatment_category: "Surgical" } };
+  const input = { kind: "entry", encounter_version: 1, payload };
+  const saved = record({ kind: "entry", payload: { ...payload, fields: { ...payload.fields, ward: "Ward A · Bed 3", patient_status: "In-Patient" } } });
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/encounters/9/clinical");
+    assert.deepEqual(JSON.parse(options.body), input);
+    return Response.json({ data: saved });
+  };
+  assert.equal((await api.clinicalCommand(9, 4, "entry", "store", null, input, "nursing-report-001", 1)).data.payload.fields.ward, "Ward A · Bed 3");
+  globalThis.fetch = async () => Response.json({ data: { ...saved, payload: { ...payload, fields: { ...saved.payload.fields, shift: "Morning" } } } });
+  await assert.rejects(api.clinicalCommand(9, 4, "entry", "store", null, input, "nursing-report-001", 1), { code: "invalid_response" });
+  globalThis.fetch = async (url) => {
+    assert.equal(new URL(url, "http://localhost").searchParams.get("section"), "nursing_report");
+    return Response.json(page([{ ...saved, payload: { section: "note" } }]));
+  };
+  await assert.rejects(api.listClinical(9, 4, "entry", { section: "nursing_report" }), { code: "invalid_response" });
+});
 test("private revisions reject snapshots belonging to another patient or record", async () => {
   session();
   for (const snapshot of [record({ patient_id: 5 }), record({ encounter_id: 8 }), record({ id: 11 }), record({ kind: "entry" })]) {

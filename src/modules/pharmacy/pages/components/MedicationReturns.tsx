@@ -6,12 +6,14 @@ import {
   dispenseMedication, pharmacyRows, recordMedicationReturn, stockQuantityPattern,
   type Authorization, type Dispense, type DispenseInput, type MedicationReturn, type ReturnAction, type ReturnDisposition, type ReturnInput,
   type StockBalance, type StockDrug, type StockStore,
+  type MedicationAdministration,
 } from "@/api/pharmacy";
-import { getVisit, type Visit } from "@/api/visits";
+import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { useAuth } from "@/context/AuthContext";
 import { usePatientLoad } from "@/components/patient/patientWorkspace";
 import { useCommand } from "@/components/visits/visitWorkspace";
 import { actionButton, CommandState, field, PharmacyCard, PharmacyLoad, PharmacyTable, tableCell } from "./PharmacyRecords";
+import AdministrationForm from "./AdministrationForm";
 
 function ReturnForm({ visit, authorization, dispenses, review, onSaved }: {
   visit: Visit; authorization: Authorization; dispenses: Dispense[];
@@ -100,7 +102,9 @@ function DispenseForm({ visit, authorization, onSaved }: { visit: Visit; authori
   </form>;
 }
 
-export default function MedicationReturns({ ledger = false, issuesOnly = false, allowDispense = false }: { ledger?: boolean; issuesOnly?: boolean; allowDispense?: boolean }) {
+export default function MedicationReturns({ ledger = false, issuesOnly = false, allowDispense = false, nursing = false }: {
+  ledger?: boolean; issuesOnly?: boolean; allowDispense?: boolean; nursing?: boolean;
+}) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
   const canView = ["patients.view", "encounters.view", "prescriptions.view", "medications.view"].every((permission) => permissions.includes(permission));
@@ -108,6 +112,7 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
   const [visitId, setVisitId] = useState<number | null>(null);
   const [authorizationId, setAuthorizationId] = useState<number | null>(null);
   const [review, setReview] = useState<{ row: MedicationReturn; action: "return-approve" | "return-reject" }>();
+  const [correction, setCorrection] = useState<MedicationAdministration>();
   const [notice, setNotice] = useState("");
   const [reset, setReset] = useState(0);
   const visit = usePatientLoad("pharmacy-visit-" + visitId, (signal) => getVisit(visitId!, signal), canView && visitId !== null);
@@ -115,22 +120,25 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
     (signal) => pharmacyRows<Pick<Authorization, "id" | "drug_id">>("/medications?encounter_id=" + visitId, signal), !!visit.data);
   const records = usePatientLoad("pharmacy-return-records-" + authorizationId, async (signal) => {
     const path = "/medications/" + authorizationId;
-    const [authorization, dispenses, returns] = await Promise.all([
+    const [authorization, dispenses, returns, administrations] = await Promise.all([
       apiFetch<{ data: Authorization }>(path, { signal }),
       pharmacyRows<Dispense>(path + "/dispenses", signal),
-      issuesOnly ? Promise.resolve([]) : pharmacyRows<MedicationReturn>(path + "/returns", signal),
+      issuesOnly || nursing ? Promise.resolve([]) : pharmacyRows<MedicationReturn>(path + "/returns", signal),
+      nursing ? pharmacyRows<MedicationAdministration>(path + "/administrations", signal) : Promise.resolve([]),
     ]);
     if (authorization.data.id !== authorizationId) throw new Error("The medication record could not be confirmed.");
-    return { authorization: authorization.data, dispenses, returns };
+    return { authorization: authorization.data, dispenses, returns, administrations };
   }, !!visit.data && !!orders.data?.some(({ id }) => id === authorizationId));
   const active = visit.data?.data.status === "open" || visit.data?.data.status === "in_progress";
-  const saved = () => { setReview(undefined); setReset((value) => value + 1); setNotice(issuesOnly ? "Dispense saved." : "Return saved."); records.reload(); visit.reload(); };
+  const saved = () => { setReview(undefined); setCorrection(undefined); setReset((value) => value + 1); setNotice(nursing ? "Administration saved." : issuesOnly ? "Dispense saved." : "Return saved."); records.reload(); visit.reload(); };
+  const canAdminister = !!user?.roles?.includes("nurse") && permissions.includes("medications.administer");
+  const canCorrect = !!user?.roles?.includes("nurse") && permissions.includes("medications.correct");
 
   return <div className="space-y-6 pb-8">
-    <PharmacyCard title={issuesOnly ? "Dispensed Medication" : ledger ? "Return Logs" : "Return Medication"}>
+    <PharmacyCard title={nursing ? "Medication Administration" : issuesOnly ? "Dispensed Medication" : ledger ? "Return Logs" : "Return Medication"}>
       {!canView ? <p role="alert">Your account needs access to medication and visit records.</p> : <>
         <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
-          event.preventDefault(); setAuthorizationId(null); setReview(undefined); setNotice(""); setVisitId(patientId(visitInput));
+          event.preventDefault(); setAuthorizationId(null); setReview(undefined); setCorrection(undefined); setNotice(""); setVisitId(patientId(visitInput));
         }}>
           <label>Visit ID<input className={field} inputMode="numeric" required pattern="[1-9][0-9]*" value={visitInput} onChange={(event) => setVisitInput(event.target.value)} /></label>
           <button className={actionButton}>Open visit</button>
@@ -138,7 +146,7 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
         </form>
         <PharmacyLoad {...visit} /><PharmacyLoad {...orders} /><PharmacyLoad {...records} />
         {visit.data && <p>{visit.data.data.patient.first_name} {visit.data.data.patient.last_name} · {visit.data.data.patient.mrn}</p>}
-        {orders.data && <label className="block max-w-md">Medication authorization<select className={field} value={authorizationId ?? ""} onChange={(event) => { setReview(undefined); setNotice(""); setAuthorizationId(patientId(event.target.value)); }}>
+        {orders.data && <label className="block max-w-md">Medication authorization<select className={field} value={authorizationId ?? ""} onChange={(event) => { setReview(undefined); setCorrection(undefined); setNotice(""); setAuthorizationId(patientId(event.target.value)); }}>
           <option value="">{orders.data.length ? "Choose an authorization" : "No signed authorizations"}</option>
           {orders.data.map(({ id, drug_id }) => <option key={id} value={id}>Authorization #{id} · Catalog drug #{drug_id}</option>)}
         </select></label>}
@@ -146,13 +154,21 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
         {records.data && <p className="font-semibold">{records.data.authorization.snapshot.drug.name}</p>}
         {records.data && visit.data && active && allowDispense && permissions.includes("medications.dispense") && permissions.includes("stock.view") &&
           <DispenseForm key={authorizationId + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} onSaved={saved} />}
-        {records.data && visit.data && active && !ledger && !issuesOnly && (review || permissions.includes("medications.returns.request") && records.data.dispenses.length > 0) &&
+        {records.data && visit.data && active && nursing && records.data.dispenses.length > 0 && (correction ? canCorrect : canAdminister) &&
+          <AdministrationForm key={authorizationId + ":" + (correction?.id ?? "") + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} original={correction} onSaved={saved} />}
+        {correction && <button type="button" className="text-[#573FD1] underline" onClick={() => setCorrection(undefined)}>Back to administrations</button>}
+        {records.data && visit.data && active && !nursing && !ledger && !issuesOnly && (review || permissions.includes("medications.returns.request") && records.data.dispenses.length > 0) &&
           <ReturnForm key={authorizationId + ":" + (review?.row.id ?? "") + ":" + (review?.action ?? "") + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} review={review} onSaved={saved} />}
         {records.data && !active && <p>This visit is read-only.</p>}
         {records.data && !issuesOnly && !records.data.dispenses.length && <p>No dispenses for this authorization.</p>}
       </>}
     </PharmacyCard>
-    {records.data && (issuesOnly ? <PharmacyCard title="Dispensed Medication Details"><PharmacyTable columns={["Dispense", "Batch", "Store", "Quantity", "Recorded"]}>
+    {records.data && (nursing ? <PharmacyCard title="Administration Details"><PharmacyTable columns={["Administration", "Original dispense", "Quantity", "Observed (Lagos)", "Reason", "Status", "Action"]}>
+      {records.data.administrations.length ? records.data.administrations.map((row) => <tr key={row.id}>
+        {[row.id, row.dispense_id, row.quantity, hospitalTime(row.observed_at), row.reason, row.superseded ? "Corrected" : "Signed"].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}
+        <td className={tableCell}>{active && canCorrect && !row.superseded && Number(row.actor_id) === user?.id && <button type="button" className="text-[#573FD1] underline" onClick={() => setCorrection(row)}>Correct</button>}</td>
+      </tr>) : null}
+    </PharmacyTable></PharmacyCard> : issuesOnly ? <PharmacyCard title="Dispensed Medication Details"><PharmacyTable columns={["Dispense", "Batch", "Store", "Quantity", "Recorded"]}>
       {records.data.dispenses.length ? records.data.dispenses.map((row) => <tr key={row.id}>{[row.id, row.batch_id, row.store_id, row.quantity, row.recorded_at].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}</tr>) : null}
     </PharmacyTable></PharmacyCard> : <PharmacyCard title="Returned Medication Details"><PharmacyTable columns={["Return", "Original dispense", "Quantity", "Disposition", "Status", "Action"]}>
       {records.data.returns.length ? records.data.returns.map((row) => <tr key={row.id}>

@@ -7,7 +7,7 @@ globalThis.window = { localStorage: storage, sessionStorage: storage };
 const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
-const { pharmacyRows, saveStockDraft, decideStock, recordMedicationReturn, dispenseMedication } = loadSource("src/api/pharmacy.ts");
+const { pharmacyRows, saveStockDraft, decideStock, recordMedicationReturn, dispenseMedication, signAdministration } = loadSource("src/api/pharmacy.ts");
 
 function session() {
   useAuthStore.getState().setUser({ id: 4, is_active: true, roles: [], permissions: [] }, Date.now() + 60000);
@@ -26,6 +26,18 @@ test("stock lists consume both Laravel pagination forms and preserve store scope
     return Response.json(page === 1 ? { data: [1], ...meta } : { data: [2], meta });
   };
   assert.deepEqual(await pharmacyRows("/stock/balances?store_id=4", new AbortController().signal), [1, 2]);
+});
+test("nursing administration and correction use the original dispense, observed time and saved version", async () => {
+  session();
+  const input = { dispense_id: 10, version: 4, encounter_version: 2, quantity: "1.25", observed_at: "2026-12-08T10:00:00+01:00", reason: "Observed administration", current_password: "test-password" };
+  for (const [action, body] of [["administer", input], ["correct", { ...input, administration_id: 20 }]]) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, "/api/v1/medications/3/" + action);
+      assert.deepEqual(JSON.parse(options.body), body);
+      return Response.json({ data: { id: 3, version: 5, last_action: action, last_record_id: 21 } });
+    };
+    assert.equal((await signAdministration(3, body, "administer-test-key")).last_record_id, 21);
+  }
 });
 
 test("receipt draft keeps exact quantities and supplier and catalog versions through approval", async () => {

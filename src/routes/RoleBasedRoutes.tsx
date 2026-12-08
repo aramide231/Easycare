@@ -38,6 +38,8 @@ import NurseDispensedDrugsReport from "@/pages/nurse/reports/dispensed-drugs/Dis
 import NurseMakeRequest from "@/pages/nurse/perform-action/make-request/MakeRequest";
 import NurseSetReminder from "@/pages/nurse/perform-action/set-reminder/SetReminder";
 import NurseReportWriting from "@/pages/nurse/reports/report-writing/ReportWriting";
+import SavedNursingReports from "@/pages/nurse/reports/report-writing/SavedNursingReports";
+import MedicationRecords from "@pharmacy/pages/components/MedicationReturns";
 import NurseRequisition from "@/pages/nurse/reports/requisition/Requisition";
 import PreviousPatientRecords from "@/pages/shared/previousPatientRecords/PreviousPatientRecords";
 
@@ -309,22 +311,22 @@ const RoleBasedRoutes = () => {
           />
           <Route
             path="dispensed-drugs"
-            element={<NurseDispensedDrugsReport />}
+            element={IS_DEMO ? <NurseDispensedDrugsReport /> : <MedicationRecords nursing />}
           />
-          <Route path="report-writing" element={<NurseReportWriting />} />
+          <Route path="report-writing" element={IS_DEMO ? <NurseReportWriting /> : <SavedNursingReports />} />
           <Route path="requisition" element={<NurseRequisition />} />
           <Route
             path="patient-profile/:id"
             element={
-              <PatientRecordScope>
+              IS_DEMO ? <PatientRecordScope>
                 <NursePatientProfile />
-              </PatientRecordScope>
+              </PatientRecordScope> : <PatientRouteRedirect />
             }
           />
-          <Route path="flag-profile/:id" element={<NurseFlagProfile />} />
+          <Route path="flag-profile/:id" element={IS_DEMO ? <NurseFlagProfile /> : <PatientRouteRedirect />} />
           <Route
             path="previous-patient-records/:patientId"
-            element={<NursePreviousRecords />}
+            element={IS_DEMO ? <NursePreviousRecords /> : <PatientRouteRedirect suffix="/history" />}
           />
         </Route>
 
@@ -461,7 +463,7 @@ const RoleBasedRoutes = () => {
           />
           <Route
             path="report-writing"
-            element={<ComingSoonPage title="Report Writing" />}
+            element={IS_DEMO ? <ComingSoonPage title="Report Writing" /> : <SavedNursingReports />}
           />
           <Route
             path="requisition"

@@ -19,15 +19,17 @@ type ScreenProps = {
   ward: string;
   rows: Row[];
   showHeading?: boolean;
+  submitLabel?: string;
+  shiftOptions?: string[];
   onReportChange: (value: string) => void;
   onShiftChange: (value: string) => void;
   onSubmit: () => void;
 };
 
 export function ReportWritingScreen({
-  report, shift, ward, rows, showHeading = true, onReportChange, onShiftChange, onSubmit,
+  report, shift, ward, rows, showHeading = true, submitLabel = "Submit", shiftOptions = shifts, onReportChange, onShiftChange, onSubmit,
 }: ScreenProps) {
-  const valid = Boolean(report.trim()) && shifts.includes(shift);
+  const valid = Boolean(report.trim()) && shiftOptions.includes(shift);
   return (
     <div className="min-w-0 w-full bg-white text-black">
       {showHeading && <h2 className="mb-2 border-b border-[#71349a] pb-1 text-lg font-bold leading-6">Report Writing</h2>}
@@ -38,6 +40,7 @@ export function ReportWritingScreen({
           className="block h-[120px] min-h-[120px] w-full resize-y rounded-[14px] border border-[#916daa] bg-white px-3 py-3 text-xs leading-5 outline-none placeholder:text-[10px] placeholder:text-[#9a80ab] focus:ring-1 focus:ring-[#916daa]"
           placeholder="enter report(s) here"
           value={report}
+          maxLength={20000}
           onChange={(event) => onReportChange(event.target.value)}
         />
         <div className="mt-2 grid grid-cols-2 items-end gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1fr)]">
@@ -48,7 +51,7 @@ export function ReportWritingScreen({
                 className="h-8 w-full appearance-none rounded-[3px] border border-[#999] bg-white pl-3 pr-7 text-[11px] text-black outline-none focus:border-[#71349a]"
               >
                 <option value="">Select shift</option>
-                {shifts.map((value) => <option key={value}>{value}</option>)}
+                {shiftOptions.map((value) => <option key={value}>{value}</option>)}
               </select>
               <ChevronDown aria-hidden className="pointer-events-none absolute right-3 top-2.5 h-3 w-3" strokeWidth={1.25} />
             </span>
@@ -61,7 +64,7 @@ export function ReportWritingScreen({
           </label>
           <button type="submit" disabled={!valid}
             className="col-span-2 row-start-2 mx-auto h-9 w-36 rounded-[5px] bg-[#71349a] text-xl font-medium leading-9 text-white transition hover:bg-[#602982] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#71349a] disabled:cursor-not-allowed sm:col-span-1 sm:col-start-2"
-          >Submit</button>
+          >{submitLabel}</button>
         </div>
         {(report.trim() || shift) && !valid && <p role="alert" className="mt-2 text-xs text-amber-700">Enter a report and select a shift before confirming.</p>}
       </form>

@@ -27,6 +27,7 @@ export interface Authorization {
 export interface Dispense { id: number; batch_id: number; store_id: number; quantity: string; recorded_at: string }
 export type ReturnDisposition = "usable" | "damaged" | "expired";
 export interface MedicationReturn { id: number; dispense_id: number; actor_id: number; quantity: string; disposition: ReturnDisposition; recorded_at: string; decision: "approved" | "rejected" | null }
+export interface MedicationAdministration { id: number; dispense_id: number; actor_id: number; quantity: string; observed_at: string; reason: string; corrects_id: number | null; superseded: boolean }
 export type ReturnAction = "return-request" | "return-approve" | "return-reject";
 type ReturnSignature = { version: number; encounter_version: number; dispense_id: number; reason: string; current_password: string };
 export type ReturnInput = ReturnSignature & (
@@ -35,6 +36,7 @@ export type ReturnInput = ReturnSignature & (
 export type DispenseInput = Omit<ReturnSignature, "dispense_id"> & {
   quantity: string; batch_id: number; store_id: number; store_version: number; drug_version: number; balance_version: number;
 };
+export type AdministrationInput = ReturnSignature & { quantity: string; observed_at: string; administration_id?: number };
 
 const invalidReceipt = () => new ApiError("The server did not confirm this save. Retry the same submission.", 200, "invalid_response");
 
@@ -94,7 +96,11 @@ export async function dispenseMedication(id: number, input: DispenseInput, key: 
   return medicationCommand(id, "dispense", input, key);
 }
 
-async function medicationCommand(id: number, action: ReturnAction | "dispense", input: ReturnInput | DispenseInput, key: string) {
+export async function signAdministration(id: number, input: AdministrationInput, key: string) {
+  return medicationCommand(id, input.administration_id === undefined ? "administer" : "correct", input, key);
+}
+
+async function medicationCommand(id: number, action: ReturnAction | "dispense" | "administer" | "correct", input: ReturnInput | DispenseInput | AdministrationInput, key: string) {
   const result = await apiFetch<{ data: Authorization }>("/medications/" + id + "/" + action, {
     method: "POST", data: input, headers: { "Idempotency-Key": key },
   });
