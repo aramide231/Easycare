@@ -8,7 +8,8 @@ const originalFetch = globalThis.fetch;
 const { useAuthStore: store } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken, SessionChangedError } = loadSource("src/api/client/apClient.ts");
 const { WriteAttempt } = loadSource("src/api/client/writeAttempt.ts");
-const { patientId, getPatient, getPatientAccess, listPatients, savePatient, patientCommand, checkPatientDuplicates } = loadSource("src/api/patients.ts");
+const { patientId, getPatient, getPatientAccess, listPatients, savePatient, patientCommand, checkPatientDuplicates,
+  reservePatientNumber, registrationInsurancePlans } = loadSource("src/api/patients.ts");
 const { isModuleAllowed, getActiveModuleRole } = loadSource("src/lib/authRoutes.ts");
 function session(id = 1) {
   store.getState().setUser({ id, department: null, is_active: true, roles: [{ code: "frontdesk" }], permissions: ["patients.view", "patients.create"] }, Date.now() + 60000);
@@ -81,6 +82,60 @@ test("registration cannot confirm an unrelated number or a malformed successful 
     globalThis.fetch = async () => Response.json(body);
     await assert.rejects(savePatient(null, { mrn: "SYNTHETIC" }, "synthetic-key-000001"), (error) => error.code === "invalid_response");
   }
+});
+test("number reservations replay the same key before registration uses a separate key", async () => {
+  session();
+  const category = { id: 2, number_prefix: "WLK", numbering_mode: "reservation_required" };
+  const reservation = { category_id: 2, mrn: "WLK-100", number_reservation_token: "a".repeat(64), numbering_mode: "reserved", read_only: true };
+  const reserveAttempt = new WriteAttempt();
+  const reserveKey = reserveAttempt.key();
+  let calls = 0;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/patients/number-reservations");
+    assert.equal(options.headers.get("Idempotency-Key"), reserveKey);
+    assert.deepEqual(JSON.parse(options.body), { category_id: 2 });
+    if (++calls === 1) throw new TypeError("Lost connection");
+    return Response.json({ data: reservation });
+  };
+  await assert.rejects(reservePatientNumber(category, reserveAttempt.key()), (error) => error.code === "network_error");
+  assert.equal(calls, 1);
+  assert.deepEqual(await reservePatientNumber(category, reserveAttempt.key()), reservation);
+  for (const invalid of [{ category_id: 3 }, { mrn: "PVT-100" }, { read_only: false }, { number_reservation_token: "invalid" }]) {
+    globalThis.fetch = async () => Response.json({ data: { ...reservation, ...invalid } });
+    await assert.rejects(reservePatientNumber(category, reserveKey), (error) => error.code === "invalid_response");
+  }
+  const registrationKey = new WriteAttempt().key();
+  assert.notEqual(registrationKey, reserveKey);
+  const data = { category_id: 2, mrn: reservation.mrn, number_reservation_token: reservation.number_reservation_token };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/patients");
+    assert.equal(options.headers.get("Idempotency-Key"), registrationKey);
+    assert.deepEqual(JSON.parse(options.body), data);
+    return Response.json({ data: { id: 7, version: 1, mrn: reservation.mrn, category: { id: 2 } } }, { status: 201 });
+  };
+  assert.equal((await savePatient(null, data, registrationKey)).data.id, 7);
+});
+test("HMO registration shows active plans across pages and saves the plan and member number", async () => {
+  session();
+  const catalog = {
+    providers: [[{ id: 1, name: "Provider", is_active: true }, { id: 2, name: "Inactive", is_active: false }]],
+    plans: [[{ id: 3, name: "Inactive plan", provider_id: 1, is_active: false }, { id: 4, name: "Unavailable plan", provider_id: 2, is_active: true }],
+      [{ id: 5, name: "Basic", provider_id: 1, is_active: true }]],
+  };
+  globalThis.fetch = async (url) => {
+    const { pathname, searchParams } = new URL(url, "http://localhost");
+    const pages = catalog[pathname.split("/").at(-1)];
+    const page = Number(searchParams.get("page"));
+    return Response.json({ data: pages[page - 1], current_page: page, last_page: pages.length });
+  };
+  const [plan] = await registrationInsurancePlans(new AbortController().signal);
+  assert.deepEqual(plan, { id: 5, label: "Provider — Basic" });
+  const data = { mrn: "HMO-001", category_id: 3, insurance: { plan_id: plan.id, member_number: "MEMBER-001" } };
+  globalThis.fetch = async (_url, options) => {
+    assert.deepEqual(JSON.parse(options.body), data);
+    return Response.json({ data: { id: 7, version: 1, mrn: data.mrn, category: { id: 3 } } }, { status: 201 });
+  };
+  assert.equal((await savePatient(null, data, "synthetic-key-000001")).data.id, 7);
 });
 test("edits must confirm the same patient and exactly the next version", async () => {
   session();

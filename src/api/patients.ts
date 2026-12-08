@@ -1,6 +1,17 @@
 import { ApiError, apiFetch } from "@/api/client/apClient";
 
 export interface PatientCategory { id: number; code: string; name: string; }
+export interface RegistrationCategory extends PatientCategory {
+  numbering_mode?: "reservation_required" | "staff_entered";
+  number_prefix?: string | null;
+}
+export interface PatientNumberReservation {
+  category_id: number;
+  mrn: string;
+  number_reservation_token: string;
+  numbering_mode: "reserved";
+  read_only: true;
+}
 export interface PatientContact { id?: number; name: string; relationship: string; phone: string; priority?: number; }
 export interface PatientSummary {
   id: number; mrn: string; first_name: string; middle_name: string | null; last_name: string;
@@ -19,6 +30,8 @@ export interface PatientInput {
   marital_status: string | null; religion: string | null; occupation: string | null;
   state_of_origin: string | null; address: string | null; contacts: PatientContact[];
   mrn?: string; category_id?: number; version?: number; acknowledged_duplicate_ids?: number[];
+  number_reservation_token?: string;
+  insurance?: { plan_id: number; member_number: string };
 }
 export interface PatientPage<T = PatientSummary> {
   data: T[]; meta: { current_page: number; last_page: number; total: number };
@@ -59,7 +72,48 @@ const idPath = (id: number) => {
   if (patientId(id) === null) throw new ApiError("Choose a valid patient record ID.", 422, "invalid_patient_id");
   return "/patients/" + id;
 };
-export const patientOptions = (signal?: AbortSignal) => apiFetch<{ data: { categories: PatientCategory[] } }>("/patients/options", { signal });
+export const patientOptions = (signal?: AbortSignal) => apiFetch<{ data: { categories: RegistrationCategory[] } }>("/patients/options", { signal });
+
+export async function reservePatientNumber(category: RegistrationCategory, key: string) {
+  const response = await apiFetch<{ data: PatientNumberReservation }>("/patients/number-reservations", {
+    method: "POST", data: { category_id: category.id }, headers: { "Idempotency-Key": key },
+  });
+  const reservation = response?.data;
+  const [prefix, digits, extra] = typeof reservation?.mrn === "string" ? reservation.mrn.split("-") : [];
+  if (!reservation || reservation.category_id !== category.id || reservation.numbering_mode !== "reserved"
+    || reservation.read_only !== true || !prefix || prefix !== category.number_prefix || extra !== undefined
+    || !/^[0-9]{2,18}$/.test(digits ?? "") || !/[1-9]/.test(digits)
+    || typeof reservation.number_reservation_token !== "string" || !/^[a-f0-9]{64}$/.test(reservation.number_reservation_token)) throw invalid();
+  return reservation;
+}
+
+interface InsuranceCatalogEntry { id: number; name: string; is_active: boolean; }
+interface InsurancePlan extends InsuranceCatalogEntry { provider_id: number; }
+
+async function registrationCatalog<T extends InsuranceCatalogEntry>(kind: "providers" | "plans", signal: AbortSignal) {
+  const entries: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await apiFetch<{ data: T[]; current_page: number; last_page: number }>(
+      `/hmo/${kind}?per_page=100&page=${page}`, { signal },
+    );
+    if (!Array.isArray(response?.data) || response.current_page !== page || !patientId(response.last_page)) {
+      throw new ApiError("Unable to load insurance plans.", 200, "invalid_response");
+    }
+    entries.push(...response.data.filter((row) => row.is_active && patientId(row.id) !== null));
+    if (page >= response.last_page) return entries;
+  }
+}
+
+export async function registrationInsurancePlans(signal: AbortSignal) {
+  const [providers, plans] = await Promise.all([
+    registrationCatalog<InsuranceCatalogEntry>("providers", signal),
+    registrationCatalog<InsurancePlan>("plans", signal),
+  ]);
+  const providerNames = new Map(providers.map(({ id, name }) => [id, name]));
+  return plans.filter(({ provider_id }) => providerNames.has(provider_id))
+    .map(({ id, name, provider_id }) => ({ id, label: `${providerNames.get(provider_id)} — ${name}` }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
 export const listPatients = (filters: PatientFilters = {}, signal?: AbortSignal) => {
   const query = new URLSearchParams({ per_page: "20", sort: "last_name" });
   for (const [key, value] of Object.entries(filters)) if (value !== undefined && value !== "") query.set(key, String(value));
@@ -81,7 +135,8 @@ export async function savePatient(id: number | null, data: PatientInput, key: st
     method: id === null ? "POST" : "PATCH", data, headers: { "Idempotency-Key": key },
   });
   if (!patientId(result?.data?.id) || result.data.version !== (id === null ? 1 : (data.version ?? 0) + 1)
-    || (id !== null && result.data.id !== id) || (id === null && result.data.mrn !== data.mrn?.trim().toUpperCase())) throw invalid();
+    || (id !== null && result.data.id !== id) || (id === null && (result.data.mrn !== data.mrn?.trim().toUpperCase()
+      || (data.category_id !== undefined && result.data.category?.id !== data.category_id)))) throw invalid();
   return result;
 }
 export const getPatientFlags = (id: number, page: number, signal?: AbortSignal) => apiFetch<PatientPage<PatientFlag>>(idPath(id) + "/flags?page=" + page, { signal });

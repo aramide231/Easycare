@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ApiError } from "@/api/client/apClient";
 import { WriteAttempt, isUncertainWrite, writeErrorMessage } from "@/api/client/writeAttempt";
-import { checkPatientDuplicates, getPatient, patientId, patientName, patientOptions, savePatient, type PatientInput, type PatientRecord, type PatientSummary } from "@/api/patients";
+import { checkPatientDuplicates, getPatient, patientId, patientName, patientOptions, registrationInsurancePlans, reservePatientNumber, savePatient, type PatientInput, type PatientNumberReservation, type PatientRecord, type PatientSummary } from "@/api/patients";
+import { IS_DEMO } from "@/config/dataSource";
 import { useAuth } from "@/context/AuthContext";
 import { PatientLoadState, PatientPermission, patientControl, patientPrimary, patientSecondary, usePatientLoad } from "@/components/patient/patientWorkspace";
 
@@ -19,6 +20,7 @@ function inputFor(patient?: PatientRecord): PatientInput {
 
 function PatientEditorForm({ record }: { record?: PatientRecord }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [draft, setDraft] = useState<PatientInput>(() => inputFor(record));
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -28,25 +30,72 @@ function PatientEditorForm({ record }: { record?: PatientRecord }) {
   const [review, setReview] = useState<{ patients: PatientSummary[]; hasMore: boolean } | null>(null);
   const [acknowledged, setAcknowledged] = useState<number[]>([]);
   const [saved, setSaved] = useState<PatientRecord | null>(null);
+  const [reservation, setReservation] = useState<PatientNumberReservation | null>(null);
+  const [reserving, setReserving] = useState(false);
+  const [retryReservation, setRetryReservation] = useState(false);
+  const [planId, setPlanId] = useState<number | null>(null);
+  const [memberNumber, setMemberNumber] = useState("");
   const attempt = useRef(new WriteAttempt());
+  const reservationAttempt = useRef(new WriteAttempt());
   const pending = useRef<PatientInput | null>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const options = usePatientLoad("editor-categories", patientOptions, !record);
+  const category = options.data?.data.categories.find(({ id }) => id === draft.category_id);
+  const automatic = category?.numbering_mode === "reservation_required";
+  const hmo = !record && !IS_DEMO && category?.code === "hmo";
+  const canLoadPlans = hmo && !!user?.permissions?.includes("hmo.catalog.view");
+  const plans = usePatientLoad("registration-insurance-plans", registrationInsurancePlans, canLoadPlans);
+  const selectedPlan = plans.data?.some(({ id }) => id === planId);
+  const incompleteInsurance = hmo && (planId !== null || !!memberNumber.trim()) && (!selectedPlan || !memberNumber.trim());
+  const registrationReady = !!category && (!automatic || reservation !== null) && !incompleteInsurance;
+  const reviewPending = !!review && (review.hasMore || acknowledged.length !== review.patients.length);
+  const resetReview = () => {
+    attempt.current.reset(); setReview(null); setAcknowledged([]); setErrors({}); setError("");
+  };
   const change = <K extends keyof PatientInput>(key: K, value: PatientInput[K]) => {
     if (uncertain || busy) return;
-    attempt.current.reset(); setReview(null); setAcknowledged([]); setErrors({}); setError("");
+    resetReview();
     setDraft((old) => ({ ...old, [key]: value }));
+  };
+  const resetRegistrationDetails = () => {
+    setReservation(null);
+    setRetryReservation(false);
+    reservationAttempt.current.reset();
+    setPlanId(null);
+    setMemberNumber("");
+  };
+  const changeCategory = (id: number | undefined) => {
+    resetReview();
+    resetRegistrationDetails();
+    setDraft((old) => ({ ...old, category_id: id }));
+  };
+  const reserve = async () => {
+    if (!category || !automatic || reserving || busy || uncertain || reservation) return;
+    setReserving(true); setError(""); setErrors({});
+    try {
+      const confirmed = await reservePatientNumber(category, reservationAttempt.current.key());
+      if (mounted.current) { setReservation(confirmed); setRetryReservation(false); }
+    } catch (cause) {
+      if (!mounted.current) return;
+      setError(isUncertainWrite(cause) ? "Number reservation unconfirmed. Try again." : writeErrorMessage(cause));
+      setRetryReservation(isUncertainWrite(cause));
+    } finally { if (mounted.current) setReserving(false); }
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy || blocked) return;
+    if (busy || reserving || blocked || (!uncertain && ((!record && !registrationReady) || reviewPending))) return;
     setBusy(true); setError(""); setErrors({});
     let writing = uncertain;
     try {
       let body = pending.current;
       if (!uncertain) {
         body = { ...draft, ...(record ? { version: record.version } : {}), contacts: draft.contacts.map(({ name, relationship, phone }) => ({ name, relationship, phone })) };
+        if (automatic && reservation) {
+          body.mrn = reservation.mrn;
+          body.number_reservation_token = reservation.number_reservation_token;
+        }
+        if (hmo && selectedPlan && planId !== null && memberNumber.trim()) body.insurance = { plan_id: planId, member_number: memberNumber.trim() };
         const duplicates = await checkPatientDuplicates(body, record?.id);
         if (!mounted.current) return;
         const ids = duplicates.data.map((patient) => patient.id).sort((a, b) => a - b);
@@ -62,14 +111,18 @@ function PatientEditorForm({ record }: { record?: PatientRecord }) {
       if (!mounted.current) return;
       attempt.current.reset(); pending.current = null; setUncertain(false);
       if (record) navigate("/patients/" + response.data.id, { replace: true, state: null });
-      else { setDraft({ ...blank, contacts: [] }); setReview(null); setSaved(response.data); }
+      else {
+        resetRegistrationDetails();
+        setDraft({ ...blank, contacts: [] }); setReview(null); setSaved(response.data);
+      }
     } catch (cause) {
       if (!mounted.current) return;
       setError(writeErrorMessage(cause));
       setErrors(cause instanceof ApiError ? cause.errors ?? {} : {});
       setUncertain((old) => old || writing && isUncertainWrite(cause));
-      if (cause instanceof ApiError && ["version_conflict", "idempotency_outdated", "idempotency_expired", "idempotency_conflict"].includes(cause.code ?? "")) setBlocked(true);
+      if (cause instanceof ApiError && ["version_conflict", "idempotency_outdated", "idempotency_expired", "idempotency_conflict", "number_reservation_consumed"].includes(cause.code ?? "")) setBlocked(true);
       if (cause instanceof ApiError && cause.code === "duplicate_review_required") { setReview(null); setAcknowledged([]); }
+      if (!uncertain && cause instanceof ApiError && cause.code === "hmo_catalog_inactive") { setPlanId(null); plans.reload(); }
     } finally { if (mounted.current) setBusy(false); }
   };
   if (saved) return <section className="mx-auto max-w-2xl rounded-2xl border bg-white p-8 text-center">
@@ -80,7 +133,7 @@ function PatientEditorForm({ record }: { record?: PatientRecord }) {
   </section>;
   return <section className="mx-auto max-w-4xl space-y-5">
     <Link className="text-sm text-[#573FD1] underline" to={record ? "/patients/" + record.id : "/patients"}>Back to {record ? "patient profile" : "patients"}</Link>
-    <div><h1 className="text-3xl font-bold">{record ? "Edit patient" : "Register patient"}</h1><p className="mt-2 text-sm text-slate-600">{record ? "Update the saved demographics and emergency contacts." : "Enter the hospital card number and patient details to create a saved profile."}</p></div>
+    <div><h1 className="text-3xl font-bold">{record ? "Edit patient" : "Register patient"}</h1><p className="mt-2 text-sm text-slate-600">{record ? "Update the saved demographics and emergency contacts." : "Enter the patient’s details and choose a category."}</p></div>
     {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"><p>{error}</p>{Object.entries(errors).map(([field, messages]) => <p key={field} className="mt-1 text-sm">{field.replace(/_/g, " ")}: {messages.join(" ")}</p>)}</div>}
     {uncertain && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4">The save may have completed. Retry this unchanged submission to confirm it. Leaving this page discards the retry key; check the saved records before registering again.</p>}
     {blocked && <p role="alert" className="rounded-lg border p-4">Reload and review the latest saved record before making another change. <button className="underline" onClick={() => window.location.reload()}>Reload latest record</button></p>}
@@ -94,11 +147,19 @@ function PatientEditorForm({ record }: { record?: PatientRecord }) {
           <label className="text-sm font-medium sm:col-span-2">Home address<textarea name="address" maxLength={2000} rows={3} className={patientControl} value={draft.address ?? ""} onChange={(e) => change("address", e.target.value || null)} /></label>
         </div><p className="mt-3 text-xs text-slate-500">Use country codes for phone numbers, for example +2348012345678. Leave unknown details blank.</p>
       </fieldset>
-      {!record && <fieldset disabled={busy || uncertain || blocked} className="rounded-xl border bg-white p-5"><legend className="px-2 text-lg font-semibold">Card and category</legend>
+      {!record && <fieldset disabled={busy || reserving || uncertain || blocked} className="rounded-xl border bg-white p-5"><legend className="px-2 text-lg font-semibold">Card and category</legend>
         <PatientLoadState {...options} /><div className="grid gap-4 sm:grid-cols-2">
-          <label className="text-sm font-medium">Hospital / card number *<input name="mrn" required maxLength={64} pattern="[A-Za-z0-9][A-Za-z0-9/._\-]*" className={patientControl} value={draft.mrn ?? ""} onChange={(e) => change("mrn", e.target.value)} /></label>
-          <label className="text-sm font-medium">Patient category *<select name="category_id" required className={patientControl} value={draft.category_id ?? ""} onChange={(e) => change("category_id", Number(e.target.value))}><option value="">Choose a category</option>{options.data?.data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-        </div><p className="mt-3 text-xs text-slate-500">Choose the category for this record. Insurance policies and patient photos are not collected on this form.</p></fieldset>}
+          <div><label className="text-sm font-medium">Hospital / card number *<input name="mrn" required={!automatic} readOnly={automatic} maxLength={64} pattern={String.raw`[A-Za-z0-9][A-Za-z0-9\/._\-]*`} className={patientControl} value={automatic ? reservation?.mrn ?? "" : draft.mrn ?? ""} onChange={(e) => change("mrn", e.target.value)} /></label>
+            {automatic && !reservation && <button type="button" className={patientSecondary + " mt-2"} onClick={() => void reserve()}>{reserving ? "Reserving…" : retryReservation ? "Retry reservation" : "Reserve card number"}</button>}</div>
+          <label className="text-sm font-medium">Patient category *<select name="category_id" required className={patientControl} value={draft.category_id ?? ""} onChange={(e) => changeCategory(patientId(e.target.value) ?? undefined)}><option value="">Choose a category</option>{options.data?.data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+          {canLoadPlans && <>
+            <label className="text-sm font-medium">HMO plan<select name="insurance.plan_id" className={patientControl} value={planId ?? ""} disabled={!plans.data?.length} required={!!memberNumber.trim()} onChange={(e) => { resetReview(); setPlanId(patientId(e.target.value)); }}><option value="">Choose a plan</option>{plans.data?.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select></label>
+            <label className="text-sm font-medium">HMO member number<input name="insurance.member_number" className={patientControl} value={memberNumber} maxLength={128} required={planId !== null} disabled={!plans.data?.length && !memberNumber} onChange={(e) => { resetReview(); setMemberNumber(e.target.value); }} /></label>
+          </>}
+        </div>
+        {canLoadPlans && <><PatientLoadState {...plans} />{plans.data?.length === 0 && <p className="mt-3 text-xs text-slate-500">No active HMO plans.</p>}{!!plans.data?.length && <p className="mt-3 text-xs text-slate-500">Insurance is optional. HMO staff verify it later.</p>}</>}
+        {hmo && !canLoadPlans && <p className="mt-3 text-xs text-slate-500">Ask HMO staff to add insurance.</p>}
+      </fieldset>}
       <fieldset disabled={busy || uncertain || blocked} className="rounded-xl border bg-white p-5"><legend className="px-2 text-lg font-semibold">Emergency / next-of-kin contacts</legend>
         {draft.contacts.length === 0 && <p className="mb-4 text-sm text-slate-500">No contacts added.</p>}
         {draft.contacts.map((contact, index) => <div key={index} className="mb-4 grid items-end gap-3 rounded-lg border p-4 sm:grid-cols-3">
@@ -111,7 +172,7 @@ function PatientEditorForm({ record }: { record?: PatientRecord }) {
         {review.patients.map((patient) => <label key={patient.id} className="mb-3 flex items-start gap-3 rounded-lg bg-white p-3 text-sm"><input type="checkbox" className="mt-1" checked={acknowledged.includes(patient.id)} onChange={(e) => setAcknowledged((ids) => e.target.checked ? [...ids, patient.id] : ids.filter((id) => id !== patient.id))} /><span>I reviewed {patientName(patient)} · {patient.mrn} · {patient.date_of_birth ?? "Birth date not recorded"} and confirm this is a separate record. <Link className="text-[#573FD1] underline" target="_blank" rel="noreferrer" to={"/patients/" + patient.id}>Open record</Link></span></label>)}
         {review.hasMore && <p role="alert">More than twenty possible matches were found. Correct or narrow the identifying details before saving.</p>}
       </fieldset>}
-      <div className="flex flex-wrap gap-3"><button className={patientPrimary} disabled={busy || blocked || !record && !options.data || !!review && (review.hasMore || acknowledged.length !== review.patients.length)}>{busy ? "Checking and saving..." : uncertain ? "Retry same submission" : review ? "Save after duplicate review" : record ? "Save patient changes" : "Register patient"}</button>
+      <div className="flex flex-wrap gap-3"><button className={patientPrimary} disabled={busy || reserving || blocked || (!uncertain && ((!record && !registrationReady) || reviewPending))}>{busy ? "Checking and saving..." : uncertain ? "Retry same submission" : review ? "Save after duplicate review" : record ? "Save patient changes" : "Register patient"}</button>
         <Link className={patientSecondary} to={record ? "/patients/" + record.id : "/patients"}>{uncertain ? "Leave and check saved records" : "Cancel"}</Link></div>
     </form>
   </section>;
