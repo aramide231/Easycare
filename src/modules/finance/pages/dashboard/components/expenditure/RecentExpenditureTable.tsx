@@ -110,7 +110,7 @@ const RecentExpenditureTable = ({
             Recent Payments
           </h2>
 
-          <div className="flex flex-1 items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {/* Search */}
             <LogSearchBar
               placeholder="Search with recipient name, amount or Narration"
@@ -122,47 +122,50 @@ const RecentExpenditureTable = ({
               className="flex-1"
             />
 
-            {/* Date range button (only when totalExpenditureExpanded) */}
-            {totalExpenditureExpanded && (dateRange || !dateRange) && (
-              <button
-                type="button"
-                className="flex shrink-0 items-center gap-2 rounded-lg border border-[#573FD1] bg-[#573FD1] px-4 py-2.5 text-xs font-semibold text-white shadow-sm"
-              >
-                <Calendar size={14} />
-                {formatDateRangeLabel()}
-              </button>
-            )}
+            {/* Buttons pinned to the right edge */}
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              {/* Date range button (only when totalExpenditureExpanded) */}
+              {totalExpenditureExpanded && (dateRange || !dateRange) && (
+                <button
+                  type="button"
+                  className="flex shrink-0 items-center gap-2 rounded-lg border border-[#573FD1] bg-[#573FD1] px-4 py-2.5 text-xs font-semibold text-white shadow-sm"
+                >
+                  <Calendar size={14} />
+                  {formatDateRangeLabel()}
+                </button>
+              )}
 
-            {/* Today button (only when yourExpensesExpanded) */}
-            {yourExpensesExpanded && (
-              <button
-                type="button"
-                className="flex shrink-0 items-center gap-2 rounded-lg border border-[#573FD1] bg-[#573FD1] px-4 py-2.5 text-xs font-semibold text-white shadow-sm"
-              >
-                <Calendar size={14} />
-                Today
-              </button>
-            )}
+              {/* Today button (only when yourExpensesExpanded) */}
+              {yourExpensesExpanded && (
+                <button
+                  type="button"
+                  className="flex shrink-0 items-center gap-2 rounded-lg border border-[#573FD1] bg-[#573FD1] px-4 py-2.5 text-xs font-semibold text-white shadow-sm"
+                >
+                  <Calendar size={14} />
+                  Today
+                </button>
+              )}
 
-            {/* Export button (only when any card is expanded) */}
-            {isAnyExpanded && (
-              <ExportButton
-                reportTitle="Expenditure Report"
-                tableRef={tableRef}
-              />
-            )}
+              {/* Export button (only when any card is expanded) */}
+              {isAnyExpanded && (
+                <ExportButton
+                  reportTitle="Expenditure Report"
+                  tableRef={tableRef}
+                />
+              )}
 
-            {/* New Expenditure button (only when NOT expanded) */}
-            {!isAnyExpanded && (
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                className="flex shrink-0 items-center gap-2 rounded-xl bg-[#573FD1] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4730b8]"
-              >
-                <Plus size={16} strokeWidth={2.5} />
-                New Expenditure
-              </button>
-            )}
+              {/* New Expenditure button (only when NOT expanded) */}
+              {!isAnyExpanded && (
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  className="flex shrink-0 items-center gap-2 rounded-xl bg-[#573FD1] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4730b8]"
+                >
+                  <Plus size={16} strokeWidth={2.5} />
+                  New Expenditure
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -181,7 +184,6 @@ const RecentExpenditureTable = ({
                 <th className="px-3 py-2">NARRATION</th>
                 <th className="px-3 py-2">PAYMENT METHOD</th>
                 <th className="px-3 py-2">STAFF NAME</th>
-                <th className="px-3 py-2 text-center">ACTION</th>
               </tr>
             </thead>
             <tbody>
@@ -235,35 +237,12 @@ const RecentExpenditureTable = ({
 
                     {/* Staff Name */}
                     <td className="px-3 py-3.5 text-gray-900">{entry.staff}</td>
-
-                    {/* Action */}
-                    <td className="px-3 py-3.5 text-center">
-                      <button
-                        type="button"
-                        className="rounded p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
-                        aria-label="Delete entry"
-                      >
-                        <svg
-                          className="h-4 w-4"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
-                      </button>
-                    </td>
                   </tr>
                 ))
               ) : (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={7}
                     className="py-10 text-center text-sm text-gray-400"
                   >
                     No expenditure records found.
