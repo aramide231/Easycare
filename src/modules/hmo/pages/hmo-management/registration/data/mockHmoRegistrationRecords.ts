@@ -110,12 +110,15 @@ export function buildMockHmoRegistrationRecords(): HmoRegistrationRecord[] {
 }
 
 export const HMO_ORGANISATION_OPTIONS = [
-  "Leadway Health",
-  "AIICO Multishield",
-  "AXA Mansard Health",
-  "Hygeia HMO",
-  "Reliance HMO",
-  "Total Health Trust",
+  "HMO",
+  "Company",
+  "NHIS",
+  // "Leadway Health",
+  // "AIICO Multishield",
+  // "AXA Mansard Health",
+  // "Hygeia HMO",
+  // "Reliance HMO",
+  // "Total Health Trust",
 ];
 
 export const PRE_AUTH_OPTIONS = ["YES", "NO"] as const;

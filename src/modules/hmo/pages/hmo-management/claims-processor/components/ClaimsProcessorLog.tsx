@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import { getCurrentMonthRange } from "@/lib/dateTime";
-import ExportButton from "@hmo/shared/ExportButton";
-import DateRangeFilter, {
-  type DateRangeValue,
-} from "@/components/ui/DateRangeFilter";
+import ExportButton from "@hmo/shared/HmoExportButton";
+import HmoReportsDateFilter, {
+  type HmoDateRange,
+} from "@hmo/shared/components/HmoReportsDateFilter";
 import { HMO_PAGE_SIZE } from "@hmo/pages/shared/lib/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import LogSearchBar from "@hmo/shared/components/LogSearchBar";
@@ -14,19 +14,33 @@ import { getTreatmentGuideClass } from "@hmo/pages/shared/lib/treatmentGuideStyl
 import {
   buildMockClaimsProcessorRecords,
   parseClaimDate,
+  type ClaimsProcessorRecord,
 } from "../data/mockClaimsProcessorRecords";
+import ClaimsViewPanel from "./ClaimsViewPanel";
 
 const ClaimsProcessorLog = () => {
   const tableRef = useRef<HTMLTableElement>(null);
   const allRecords = useMemo(() => buildMockClaimsProcessorRecords(), []);
 
   const [search, setSearch] = useState("");
-  const [dateRange, setDateRange] = useState<DateRangeValue>(() =>
+  const [dateRange, setDateRange] = useState<HmoDateRange | null>(() =>
     getCurrentMonthRange(),
+  );
+  const [viewRecord, setViewRecord] = useState<ClaimsProcessorRecord | null>(
+    null,
   );
 
   const filteredRecords = useMemo(() => {
     const q = search.toLowerCase().trim();
+    if (!dateRange)
+      return allRecords.filter((record) => {
+        return (
+          !q ||
+          record.name.toLowerCase().includes(q) ||
+          record.patientId.toLowerCase().includes(q) ||
+          record.phoneNumber.includes(q)
+        );
+      });
     const { startDate, endDate } = dateRange;
     const rangeStart = new Date(startDate);
     rangeStart.setHours(0, 0, 0, 0);
@@ -66,13 +80,12 @@ const ClaimsProcessorLog = () => {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <DateRangeFilter
+          <HmoReportsDateFilter
             value={dateRange}
             onChange={(range) => {
               setDateRange(range);
               setCurrentPage(1);
             }}
-            align="right"
           />
 
           <ExportButton reportTitle="Claims Processor" tableRef={tableRef} />
@@ -133,6 +146,7 @@ const ClaimsProcessorLog = () => {
                     <td className="px-4 py-3 text-center">
                       <button
                         type="button"
+                        onClick={() => setViewRecord(record)}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#573FD1]/30 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-[#573FD1] transition hover:bg-indigo-100"
                       >
                         <Eye size={14} />
@@ -161,6 +175,14 @@ const ClaimsProcessorLog = () => {
           onPageChange={setCurrentPage}
         />
       </div>
+
+      {viewRecord && (
+        <ClaimsViewPanel
+          record={viewRecord}
+          open={Boolean(viewRecord)}
+          onClose={() => setViewRecord(null)}
+        />
+      )}
     </div>
   );
 };

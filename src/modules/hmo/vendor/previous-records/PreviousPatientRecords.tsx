@@ -4,19 +4,16 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Expand, Undo2 } from "lucide-react";
 
 import clientimage from "@hmo/assets/image/haywhy.jpg";
-import ExportButton from "@hmo/shared/ExportButton";
-import DateRangeFilter, {
-  type DateRangeValue,
-} from "@/components/ui/DateRangeFilter";
+import HmoExportButton from "@hmo/shared/HmoExportButton";
+import HmoReportsDateFilter, {
+  type HmoDateRange,
+} from "@hmo/shared/components/HmoReportsDateFilter";
 import { PAGE_SIZE } from "@/constant/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import { useAuth } from "@/context/AuthContext";
 import LogSearchBar from "@hmo/shared/components/LogSearchBar";
 import TablePagination from "@hmo/shared/components/TablePagination";
-import {
-  buildMockPatients,
-  type Patient,
-} from "@hmo/vendor/data/mockPatients";
+import { buildMockPatients, type Patient } from "@hmo/vendor/data/mockPatients";
 import {
   buildMockPreviousMedicalHistory,
   parseMedicalRecordDate,
@@ -32,7 +29,8 @@ function resolvePatient(patientId: string | undefined, statePatient?: Patient) {
   if (statePatient) return statePatient;
   if (!patientId) return DEFAULT_PATIENT;
   return (
-    buildMockPatients().find((p) => p.patientId === patientId) ?? DEFAULT_PATIENT
+    buildMockPatients().find((p) => p.patientId === patientId) ??
+    DEFAULT_PATIENT
   );
 }
 
@@ -57,7 +55,9 @@ const PreviousPatientRecords = () => {
   );
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [dateRange, setDateRange] = useState<DateRangeValue>(() => getCurrentMonthRange());
+  const [dateRange, setDateRange] = useState<HmoDateRange>(() =>
+    getCurrentMonthRange(),
+  );
 
   const filteredRecords = useMemo(() => {
     const q = searchTerm.toLowerCase().trim();
@@ -129,24 +129,29 @@ const PreviousPatientRecords = () => {
           <hr className="my-3 border-gray-200" />
 
           <div className="space-y-2 text-sm">
-            <h3 className="font-semibold text-[#573FD1]">Prev. Vital Signs :</h3>
+            <h3 className="font-semibold text-[#573FD1]">
+              Prev. Vital Signs :
+            </h3>
             <p>
               <strong>Blood Pressure :</strong> {patient.bloodPressure}{" "}
               <span className="italic">mmHg</span>
             </p>
             <p>
-              <strong>Heart Rate :</strong> 75 <span className="italic">bpm</span>
+              <strong>Heart Rate :</strong> 75{" "}
+              <span className="italic">bpm</span>
             </p>
             <p>
-              <strong>Weight :</strong> 85 <span className="font-semibold">kg</span>{" "}
-              │ <strong>Height :</strong> 170cm
+              <strong>Weight :</strong> 85{" "}
+              <span className="font-semibold">kg</span> │{" "}
+              <strong>Height :</strong> 170cm
             </p>
           </div>
 
           <div className="mt-3 space-y-2 text-sm">
             <h3 className="font-semibold text-blue-600">Contact :</h3>
             <p>
-              <strong>Gender :</strong> {patient.gender === "M" ? "Male" : "Female"}
+              <strong>Gender :</strong>{" "}
+              {patient.gender === "M" ? "Male" : "Female"}
             </p>
             <p>
               <strong>Address :</strong> Lagos, Nigeria
@@ -189,13 +194,12 @@ const PreviousPatientRecords = () => {
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <DateRangeFilter
+            <HmoReportsDateFilter
               value={dateRange}
               onChange={(range) => {
                 setDateRange(range);
                 setCurrentPage(1);
               }}
-              align="right"
             />
 
             <ExportButton

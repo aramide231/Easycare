@@ -28,7 +28,7 @@ const HmoRegistrationTabs = ({ activeTab, onChange }: Props) => (
           : "border-[#A5A5A5] bg-white font-normal text-[#A5A5A5]"
       }`}
     >
-      Updated HMO Tariff(s)
+      HMO Uploaded Tariff(s)
     </button>
   </div>
 );

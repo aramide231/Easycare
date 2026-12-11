@@ -64,6 +64,16 @@ export const PERFORM_ACTION: NavItem[] = [
 
 export const REPORTS: NavItem[] = [
   {
+    label: "Admission Logs",
+    icon: Hospital,
+    link: "/hmo/admission-logs",
+  },
+  {
+    label: "Admission Bill Logs",
+    icon: ReceiptIcon,
+    link: "/hmo/admission-bill-logs",
+  },
+  {
     label: "Ante Natal Logs",
     icon: PregnantWomanIcon,
     link: "/hmo/ante-natal-logs",

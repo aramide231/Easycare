@@ -36,6 +36,8 @@ type Props = {
   onSubmit: (record: HmoRegistrationRecord) => void;
 };
 
+const requiredMark = <span className="ml-0.5 text-[#FC3131]">*</span>;
+
 const fieldClass =
   "h-11 w-full rounded-lg border-[0.5px] border-black bg-[#FAFAFA] px-4 text-[15px] text-black outline-none placeholder:italic placeholder:text-[#808080] focus:border-[#573FD1]";
 
@@ -59,8 +61,28 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
   };
 
   const handleConfirm = () => {
-    if (!form.name.trim() || !form.code.trim()) {
-      toast.error("HMO name and code are required.");
+    const requiredFields: Array<[keyof HmoRegistrationFormValues, string]> = [
+      ["name", "HMO Name"],
+      ["code", "HMO Code"],
+      ["organisationName", "HMO Organisation Type"],
+      ["officeAddress", "HMO Office Address"],
+      ["mobileNumber", "HMO Mobile Number"],
+      ["email", "HMO Email Address"],
+      ["tariffFileName", "Upload HMO Tariff"],
+    ];
+
+    const missing = requiredFields.filter(([key]) => !form[key].trim());
+    if (missing.length > 0) {
+      toast.error(
+        `${missing.map(([, label]) => label).join(", ")} ${
+          missing.length === 1 ? "is" : "are"
+        } required.`,
+      );
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      toast.error("Enter a valid HMO email address.");
       return;
     }
 
@@ -98,7 +120,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
         <div className="grid gap-6 lg:grid-cols-2">
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Name
+              HMO Name{requiredMark}
             </span>
             <input
               type="text"
@@ -111,7 +133,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
 
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Code
+              HMO Code{requiredMark}
             </span>
             <input
               type="text"
@@ -130,7 +152,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
         <div className="grid gap-6 lg:grid-cols-2">
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Organisation Name
+              HMO Organisation Type{requiredMark}
             </span>
             <div className="relative">
               <select
@@ -178,7 +200,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
         <div className="grid gap-6 lg:grid-cols-2">
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Office Address
+              HMO Office Address{requiredMark}
             </span>
             <input
               type="text"
@@ -191,7 +213,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
 
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Mobile Number
+              HMO Mobile Number{requiredMark}
             </span>
             <div className="flex h-11 items-center gap-2 rounded-lg border-[0.5px] border-black bg-[#FAFAFA] px-4">
               <span className="text-base text-[#A5A5A5]">+234</span>
@@ -210,7 +232,10 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
         <div className="grid gap-6 lg:grid-cols-2">
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Contact Number
+              HMO Alternate Number
+              <span className="ml-1.5 text-xs italic text-[#626262]">
+                (optional)
+              </span>
             </span>
             <input
               type="text"
@@ -223,7 +248,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
 
           <label className="block space-y-1.5">
             <span className="text-[15px] tracking-[-0.3px] text-black">
-              HMO Email Address
+              HMO Email Address{requiredMark}
             </span>
             <input
               type="email"
@@ -237,7 +262,7 @@ const HmoRegistrationForm = ({ onSubmit }: Props) => {
 
         <label className="block space-y-1.5">
           <span className="text-[15px] tracking-[-0.3px] text-black">
-            Upload HMO Tariff
+            Upload HMO Tariff{requiredMark}
           </span>
           <button
             type="button"

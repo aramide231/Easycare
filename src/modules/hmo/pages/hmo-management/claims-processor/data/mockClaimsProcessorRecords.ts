@@ -14,17 +14,14 @@ export type ClaimsProcessorRecord = {
   time: string;
 };
 
-type SeedRow = Omit<
-  ClaimsProcessorRecord,
-  "patientId" | "claimDate" | "time"
->;
+type SeedRow = Omit<ClaimsProcessorRecord, "patientId" | "claimDate" | "time">;
 
 const SEED: SeedRow[] = [
   {
     id: 1,
     name: "Abiola Adebayo",
     phoneNumber: "09012345678",
-    gender: "M",
+    gender: "Male",
     age: 31,
     patientType: "HMO",
     treatmentGuide: "FEE FOR SERVICE",
@@ -33,7 +30,7 @@ const SEED: SeedRow[] = [
     id: 2,
     name: "Chinonso Eze",
     phoneNumber: "08023456789",
-    gender: "M",
+    gender: "Male",
     age: 28,
     patientType: "COMPANY",
     treatmentGuide: "CAPITATED",
@@ -42,7 +39,7 @@ const SEED: SeedRow[] = [
     id: 3,
     name: "Damilola Ogunleye",
     phoneNumber: "07034567890",
-    gender: "F",
+    gender: "Female",
     age: 35,
     patientType: "HMO",
     treatmentGuide: "PRIVATE",
@@ -51,7 +48,7 @@ const SEED: SeedRow[] = [
     id: 4,
     name: "Emeka Nwankwo",
     phoneNumber: "08145678901",
-    gender: "M",
+    gender: "Male",
     age: 42,
     patientType: "NHIS",
     treatmentGuide: "FEE FOR SERVICE",
@@ -60,7 +57,7 @@ const SEED: SeedRow[] = [
     id: 5,
     name: "Ifeoma Okeke",
     phoneNumber: "09056789012",
-    gender: "F",
+    gender: "Female",
     age: 29,
     patientType: "HMO",
     treatmentGuide: "CAPITATED",
@@ -69,7 +66,7 @@ const SEED: SeedRow[] = [
     id: 6,
     name: "Toluwa Afolabi",
     phoneNumber: "08067890123",
-    gender: "M",
+    gender: "Male",
     age: 33,
     patientType: "PRIVATE",
     treatmentGuide: "PRIVATE",
@@ -78,7 +75,7 @@ const SEED: SeedRow[] = [
     id: 7,
     name: "Grace Okonkwo",
     phoneNumber: "07078901234",
-    gender: "F",
+    gender: "Female",
     age: 26,
     patientType: "HMO",
     treatmentGuide: "FEE FOR SERVICE",
@@ -87,7 +84,7 @@ const SEED: SeedRow[] = [
     id: 8,
     name: "Bayo Hammed",
     phoneNumber: "08189012345",
-    gender: "M",
+    gender: "Male",
     age: 38,
     patientType: "COMPANY",
     treatmentGuide: "CAPITATED",
@@ -96,7 +93,7 @@ const SEED: SeedRow[] = [
     id: 9,
     name: "Titilayo Olayinka",
     phoneNumber: "09090123456",
-    gender: "F",
+    gender: "Female",
     age: 45,
     patientType: "HMO",
     treatmentGuide: "FEE FOR SERVICE",
@@ -105,7 +102,7 @@ const SEED: SeedRow[] = [
     id: 10,
     name: "Kunle Adeyemi",
     phoneNumber: "08001234567",
-    gender: "M",
+    gender: "Male",
     age: 52,
     patientType: "STAFF",
     treatmentGuide: "PRIVATE",

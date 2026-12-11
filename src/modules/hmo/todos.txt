@@ -1,0 +1,362 @@
+============>>>>>> HMO MODULE<<<<<<================
+⭕(Backend data)🚫(Pending)❌(Cancled)✅(Done)
+
+==>> For every module on this project, the "EasyCare" button on sidebar should take the user back to the Dashboard. It's more like refreshing their task and starting all over again.✅
+==>> For every module on this project, there is a notification alert tone for every 'notification'sent from another module.⭕
+
+===>> TopBar <<=== >> Unify all module's topbar to be the same.✅
+>> Some are relatively small, while some has a long width size.🚫
+
+
+=== Dashboard ====
+>> On Dashboard, the 3 cards do not look the same with other modules, in terms of sizing. Use the Clinician's box size, it is well boxed.✅
+>> The icons on Card 1&2 aren't for OutPx & InPx, they belong to FrontDesk module.✅
+>> On the Dashboard, onclick on In Patient card, it should display the the list of admitted Px {Admission screen}✅
+>> On Dashboard>> Under the 3 cards>>Patient Log>> Remove the delete icon at the end✅
+>> The topbar should remain fixed all through and not hide when another screen is being accessed.✅
+
+====== Notification ======
+>> Count Notification as they enter.⭕
+>> Under "Action" remove the Delete icon at the end, and change to a button that says, "View Claims".✅
+----- View Claims is a button that opens a patient's treatment "Claims", it should lead them straight to the Claims under their Financial Information page🚫
+>> Sender's name should be captured as Clinician name, because it is the Clinician's documentation they are receiving as a notification.⭕🚫
+-- 🚫After processing patient documentation page, Save entries & Update made.
+-- All "Confirmed" claims should be stored on Bill Summary {find Bill Summary explaination below}.🚫
+
+====== HMO Registration (Side Bar) ======
+>> On the HMO Regisration Form, the 3rd column should be "HMO Organization Type" not "name" & the dropdown should be:
+- HMO
+- Company
+- NHIS✅
+>> HMO Alternate Number {Optional}, not HMO Contact Number✅
+>> Update it to HMO Registration Details, just under the form.✅
+>> Expand the width of the container HMO Details, it's small
+>> By the side is "HMO Uploaded Tariff(s)" not HMO Updated Tariff.✅
+>> The HMO List dropdown is not suppose to not carry a number at the front, allow S/N be on the back of the text.⭕
+>> The containers that has Update should only be active for an Admin User to make changes, other persons can only see the content list.⭕
+>> Make all fields compulsory on the Registration.✅
+
+======= Account Review on (Side Bar) =============
+>> On Account Review >> a general tabularized bill of all Px displayed as documentations are been done on the clinician's or biller side ⭕
+>> The order of display (name) should be shown as Dr's documentation are been submitted {timestamp},  & not alphabetical order⭕✅
+>> "Accumulated Bill" is fine & not Accumulated Total Bill.✅
+>> Invoices>> on-click View centre display a POS sized modal box consisting of the px invoice details, with an option to Exit (@ the edge) | Update |Save & Print✅
+--- add Receipt to the table as it is missing & not included✅
+>> Receipt>> on-click View centre display a POS sized modal box consisting of the px receipt details, with an option to Exit (@ the edge) | Update |Save & Print✅
+>> On the modal for the Invoice & Receipt, The Hospital's info and patient info will be the header and easycare info would be the footer.✅
+>> For Claims, on-click "View" centre display a landscape A4 sized modal box consisting of the px claims details, with an option to Exit (@ the edge) | Confirm |Confirm & Print✅
+>> Make the Delete icon at the extreme end, active for only the User "Admin"⭕
+>> Sender's name, should be captured (either the Doctor's name or a biller's name)⭕
+>> The calculation for Outstanding Bill is Amount Paid minus Accumulated Bill. Recheck those figures & display the correct numbers.⭕
+
+
+====== Bill Summary ======
+⭕Explaination:- Bill summary gives us the captured record of all registered patients, and embedded each patient into their orgz name as a list.
+It further tells us the number of times a px visit the hospital and uses their priviledges.
+Every "Confirm, "Update" clicked on other screen pages are Saved and becomes permanent stored on the Bill Summary page⭕
+- Frequency means, the counts of patients visited to access care using that particular HMO.
+>> Change column "Claims" to "List" and the buttons underneath to remain "View".✅
+>> Remove "Treatment Guide" from the column list at the front screen and take to behind [new screen].⭕
+>> 🚫⭕Under Bill Summary>> Add Bill Summary at the front of the dropdown, add S/N at the back of the values and expand the width.
+
+====== The New Screen Workflow ======
+>>>>> A + workflow for Bill Summary. [On the Screen]
+>>>>>>>>>>>>> At the top of the screen is a dropdown. A User can select between whether the px is an Out-Px or In-Px
+	Bill Summary (Patient Type) ----------------						Calendar | Export
+				    		  V	Out Patient / In Patient
+				    ----------------	
+
+S/N	Name		Date|Time	Status		Treatment Guide	     		Amount								Claims
+1.  Adebayo Feranmi	datetimestamp	Out-Patient	as registered	     total amount on claims			View [on-click View centre display a landscape A4 sized modal box consisting of the px claims details, with an option to Exit (@ the edge) Close | Print].
+2.  Adebayo Feranmi	datetimestamp	Out-Patient	as registered	     total amount on claims			View [same as above]
+3.  Adebayo Feranmi	datetimestamp	Out-Patient	as registered	     total amount on claims			View [same as above]
+..
+..
+99. Zainab Feranmi	datetimestamp	Out-Patient	as registered	     total amount on claims	View [same as above]
+
+								[A B C D E .........V W X Y Z]
+	
+When OPD is selected, display all patients who accessed care as an Out-Px patient, no matter their number of visits in a week or month.
+When IPD is selected, display all patients who accessed care as an In-Px patient, no matter their number of visits in a week or month.
+----- For Pagination, {use the alphabet pagination type} {A B C D E .........V W X Y Z}.
+OR
+Use Filter Button, place it before the Calendar & Export🚫⭕
+
+
+======== Claims Processor (Side Bar) ======
+🚫⭕>> On its column "Action" Onclick View>> take user to the patient's Claims on their profile on [Financial Info>> Claims, if Active on the same day.
+-- Where active Claims aren't processed from 12:01 to {11:59AM}, hide all records where documentations are found by {11:59AM}.
+To eanble new documentation for the following day.🚫⭕
+>> Spell out on tablerow Gender "Male" & not "M"✅
+>> Onclick "View" under tablerow "Action", display from right - left a side modal box of the patient's claims is displayed, showing the following;
+- The Healthcare Facility Details first at the top, using the same container design for Px details {on Admission Info>> Review}
+Facility Details includes the following;
+	- Facility Name: St James Hospital {capture hospital name}									- Phone Number: +234 012 3456 789
+	- Address: 202, Lagos, Nigeria {capture address from records}								- Email Address: stjames@gmail.com {capture hospital mail address}
+	- Admission Date: capture admission date, if present, use 00:00:0000 if no records found	- Discharge Date: capture discharge date, if present, use 00:00:0000 if no records found✅
+
+- The Patient's Details should be the second, [Patient Details], it is the {same with the design on Admission Info>> Review}, you can use it.
+- Also Add  from {Complaints - Other Services} where records are found.
+- The 2 bottom buttons should be "Confirm | Confirm & Print+{icon}.
+	"Confirm" validates the records entry
+	"Confirm & Print+{icon}", also validates the records and prompt to print claims in A4 potraits size.✅
+
+========== + Debtors (Side Bar) ========
+>> Copy and Add Debtors Screen from "Finance Module"🚫⭕
+
+
+======== Admission (Side Bar) ========
+>> Remove the 3 dotted lines on the extreme end of each Px, bacause the page is only meant to show them info about what's happening to the patient on admission and not for them take any action✅🚫⭕
+
+======== Available Ward (Side Bar) ===========
+>> Correct wordings to Available Ward(s)✅
+>> Bring the search box closer to "Available Wards"✅
+>> Allow only user Admin be able to effect changes in price amount, so you can either hide or de-activate the "Update" button⭕
+
+======= Discharge (Side Bar) =============
+>> Remove the 3 dotted lines on the extreme end of each Px, bacause the page is only meant to show them info about discharged patient on admission and not for them take any action✅🚫⭕
+
+======= Service List (Side Bar) ========
+>> Service List search box should be better in shape and width expanded.✅
+
+
+====== Report (Side Bar) ======
+show list under report in alphabetical order⭕
+>> Pre-Authorization Logs is not same with what's on the Figma page, check it out to follow design.🚫
+>> Let all screen's Calendar & Export buttons be rectangular in shape.✅
+>> Child Birth Logs Gender, "Female" not just "F", same applies to Baby Gender.✅
+>> Add "Admission Logs" to the list of report too, just copy the Admission screen and add the Calendar and Export buttons to it.✅
+Unify Calendar and Export buttons to follow suite all screens.✅
+>> Add OR FORMULATE "Admission Bill Logs" screen to Report list.✅
+
+	Admission Bill | searchbox | 					| Calendar | 	 | Export |
+Tables rows & columns are;
+S/N	Name		Gender		Px Type		Age	Invoice		Receipt		No of Days	Adm. By 	Dsch By		Action
+1.	John Doe	Male		HMO		22	View		View		5 days		Adams Seyi	Easy Care	View
+2.	Jane Doe	Female		Private		23	View		View		3 days		Easy Care	Adams Seyi	View✅
+									
+✅This is where all records relating to Admissions bills are saved and recalled from, after being duly processed & submitted.
+-- Including the records of Invoices & Receipts payments done throughout admission visit.
+-- All Invoices & Receipts are seen calculated together and treated as 1.
+-- Days - capture info from Discharge
+-- Admitted By - capture the doctors name
+-- Discharged By - capture the doctor's name too.
+===>>> Onclick "View", display on a modal box the patient's final submission of their Admission Bill. And a "Print{icon}" button at the bottom.
+		-- On top is the The "Healthcare Facility Details" in its container
+		-- The next is the "Patient's Details" in another container (see Admission Info modal for design sample)
+		-- Followed by an uneditable records of the patient details Admission.
+		-- At the bottom is a "Cancel & Print+{icon}" button.✅
+
+
+
+==========>>>> Financial Information Screen on (Patient Profile) <<<<<<==========
+
+--- topbar search box is missing, allow search-box be static✅
+--- Box up Flag Profile as a visible button and make the numbers appear at the front too.⭕✅
+
+==== Account Review ====
+>> The order of display (name) should be shown as Dr's documentation were been submitted {timestamp},  & not alphabetical order.⭕
+>> Use the same Account Review screen, and let it function same way {the same tabularized bill mgt of all}, but FOR INDIVIDUALS, since its Individual's Profile page.✅
+
+=== Admission Bill ===
+>> Make Amount under "Others Services" active for money/amount edit. Allow only numbers, not text.⭕
+>> Remove the check-box on Feeding.⭕
+
+=== Claims Processor === (----- change to "Claims" and not "Claims Processor")
+-- A patient's Claim is only active for display and processing for just 24 hours of captured documentations.
+-- When Claims are processed, datas moves to different dept where it is being approved for
+-- Where Claims aren't processed, clear all fields where documentations are found by {11:59AM}. To eanble new entries.
+>> Presenting Complaints, Diagnosis
+
+===>> See the Figma page {Nursing module} for the Claims Design {it's there already}
+- Presenting complaints is fine
+- Diagnosis is fine, but capture and seperate each diagnosis entered for the same day in columns
+e.g  Malaria r/o sepsis  was entered at 8:33am and Hypertension was entered again 5:50pm
+	display  inside the box: Diagnosis
+		_________________________
+		malaria r/o sepsis,
+		hypertension,
+		{other diagnosis pops below, if present and sone on the same day but at different time-frame}
+		_________________________
+---- Do the same too for In-patients, whilst on admission and their documentations are been made.
+---- Expand box size as entries becomes "longtext", to fit-in all information for display.
+
+
+======= CLAIMS ACTIONs & THEIR MEANING ======
+All new entries made from documentations are in their "PENDING" state by default. And Actions to be taken are only 3.
+Now if a User clicks on:
+=== Action 1 =====>>> PEND = data(s) remains in its actual state;
+
+=== Action 2 =====>>> APPROVE = let data move to the appropraite dept when selected;
+i.  Approvals on (Investigations moves the data to Laboratory Dept)
+ii. Approvals on (Medical Imaging moves the data to Scan {Radiology})
+iii. Approvals on (X-Ray goes moves the data to X-Ray {Radiology})
+iv. Approvals on (Procedure, only activates & make tables with procedure be enabled for entry. If Procedure is not approved from the patients Claims, do not display & allow the Procedure on the Nur/Dr or All module active for a User to make input
+v.  Approvals on (Immunization, only activates & make tables with immunization be enabled for input.
+If Immunization is not approved from the patients Claims, do not display & allow the Immunization display on the Nur/Dr or All module active for a User to make input.
+For Immunization entries to display, the User (Nurse/Clinician/Cashier) must have made use of the Immunization Catg and selected Imm types from sub-catg Vaccine Administration.
+vi. Others Services can be billed by the cashier, and its displays.
+
+=== Action 3 =====>>> DECLINE = does not let data move to any dept when selected; similar to PEND.
+
+===== APPROVALS MADE ON PATIENT CLAIMS ======
+
+=== APPROVALS MADE UNDER INV ===
+- after hmo or cashier user approves, display the data to the Lab dept
+
+=== APPROVALS MADE UNDER MEDICAL IMAGING ===
+- after hmo or cashier user approves, display the data to the Medical Imaging dept
+
+=== APPROVALS MADE UNDER X-RAY ===
+- after hmo or cashier user approves, display the data to the X-Ray dept
+
+=== APPROVALS MADE UNDER MEDICATION ===
+- after hmo or cashier user approves, display the data to the Pharmacy dept
+
+=== APPROVALS UNDER VACCINE ADMINISTATION ===
+- after hmo or cashier user approves, display the data to the Pharmacy dept
+
+
+=== Pre-Authorization Code (PA. Code) ===
+	The box is open for users to make their entries on the Claims. Each datas from Consultation to Other Services has a PA Box with them.
+Save the PA Code enetered into the box, such that even if recalled at any point, it still displays & can be retrieved for audit purposes.
+
+== At the bottom end of the Claims, there are boxes that captures the following;
+>>> Accumulated Bill {Right Aligned under the total amount of all amount}
+
+- Clinician {capture the doctor's name} OR Nurse {capture the nurse's name}
+- Date Processed {timestamp date&time }
+- Processed By {capture the biller's name}
+- Last Update By {caputure another biller's name that made changes on the Claims}
+
+===>>> The "CONFIRM BUTTON" <<<====
+The confirm button makes every actions on the patient's Claims valid & saved, at each intervals the button is clicked.
+After the Confirm button has been clicked; log the PA Code digits on the screen to appear on (Report) P. Auth Code Logs.
+
+
+
+======>>>>>>>> SERVICE FEE (Financial Information) <<<<<<======
+-- service fee is an extra charge created or added by the cashier to a patient's bill to cover a service rendered.
+-- when Catg "service fee" is used for a patient, the data bills selected becomes an invoice raised, after been processed it becomes a receipt
+-- both In-patients & Out-Patient can "Service Fee" be used for.
+
+>> From Accomodation to Other Services can be billed by a User.
+>> The User can bill a patient either from a single or multiple sub-catg on service bil.
+>> When the box is clicked, display few on the list in alphabetical order & allow User search but Pull uploaded list/records from the dbase.⭕
+>> Use a figure seperator for Price, when digits are entered.⭕
+>> Automatically display "Amount" when Duration is entered & use ',' as seperator
+>> This applies to Accommodation, Consultation, Feeding, Investigation, Medical Imaging, X-Ray, Procedure, Medication, Other Services. (Change from Service to the name + Type)
+>> For Immunization>> Copy & Paste the Immunization screen & logic on Health Information>> Catg>> Immunization>> Sub-catg>> Vaccine Administration(only), leaving out the rest of the sub-catg.
+>> For Investigation, change "Service" to Investigation Type and the "Duration" to "Frequency". When the INV search-box is clicked, display few on the list in alphabetical order & allow User search but Pull uploaded list/records from the dbase.
+----<< Frequency refers to the numbers of times a patient carries out or be charged for the test.
+>> For "Medication" change "Service" to Medication, also copy/paste the screen & logic on Health Information>> sub-catg Medication.
+>> For Registration, change "Service" to "Registration Type", once the selection is made, display the uploaded Price.
+- change all tabs with "Service" to "tagname + Type"
+- Remove Duration from the listed columns, under Registration, because "Registration" is per head.
+
+===>> Onclick "Confirm" makes all data entries valid & record sent.
+
+
+======>>>>> What happens after a patient is billed for their services, using the "Service Fee" catg? <<<<<<===================
+
+- the system recognizes where entries are made from all the sub-catg  & pushes & prepares them as "Claims"
+- On the patient's Claims screen, "Complaints & Diagnosis" are left out/hidden because the request didn't come from the Clinician's Module.
+- With the same Claims build-up structured design, PA Code, Action & the rest are also present for all services that are been billed for.
+== At the bottom end of the Claims, there are boxes that captures the following;
+- Accumulated Bill {Right Aligned under the total amount of all amount}
+- Biller {capture the biller's name}
+- Date Processed {timestamp date&time }
+- Processed By {capture the biller's name}
+- Last Update By {caputure another biller's name that made changes on the Claims}
+
+===>> USE CLINICIAN, if documentations is from the doctors side
+===>> USE NURSE, if documentations are from the Nurses {esp. for Immunization}
+===>> USE BILLER, if documentations are from the Cashier side
+
+
+====== INVOICE ======
+-- invoice purpose is to list all the services a patient received and tells how much money owed and how much to pay.
+>> Reduce the width-size of the invoice column boxes. To appear just like a POS paper-size shape
+It is an Itemized charges (e.g., consultation fees, medication, lab tests, scan, xray, imm etc. admission, bed space other services), total amount due, and payment instructions.
+>> Disable columns Unique Id - Date| Time (keeps counting) is stored and cannot be edited.
+>> Change "Group ID" to "Code ID"
+>> PAYMENT DESCRIPTION(S) - reduce the width, now when one of the values is been selected, display the add.values under each of the 1st. Allow new fields entry for both and be saved when submitted.
+---- Until the selections are made, that is when the "Save" button can be enabled.
+	----- Descriptions showing accordingly
+	     ----- Total Amount, adding up also, (Total Amount shows Outstanding Balance 0.00 | Credit Balance 0.00)
+		 ----- Amount Paid is shown
+---- ADD a dropdown  to the list "PAYMENT METHODS":
+values;
+Bank Transfer
+Cash
+Cheque
+POS
+-- as the next, under the Amount Paid
+		   ------- Invoice Number is auto generated in the column's box, (written like this; INV-20260512-01) in ascending orders as they are been processed
+			---- capture the cashier's full name. attach in baracket (anotherstaffname) if redone/re-submitted by another staff
+>> The button "Confirm" is Okay.
+>> The "Confirm" button underneath the container can be changed to Save & Print+(icon)
+
+
+====== RECEIPTS ======
+-- Receipt is to affirm that a patient has paid for the services rendered are yet to be rendered & money has been received. More like a (Proof of Payment)
+It is to confirm that the User has received patient's money, and it adds up to the Revenue Chart on the Dashboard. When rightly carried out.
+>> Reduce the width-size of the receipt's column boxes. To appear just like a POS paper-size shape
+>> Disable columns Unique Id - Date| Time (keeps counting) is stored and cannot be edited.
+>> Change "Group ID" to "Code ID"
+>> PAYMENT DESCRIPTION(S) - reduce the width, now when one of the values is been selected, display the add.values under each of the 1st. Allow new fields entry for both and be saved when submitted.
+---- Until the selections are made, that is when the "Save" button can be enabled.
+	----- Descriptions showing accordingly
+	     ----- Total Amount, adding up also, (Total Amount shows Outstanding Balance 0.00 | Credit Balance 0.00)
+		 ----- Amount Paid is shown
+---- ADD a dropdown  to the list "PAYMENT METHODS":
+values;
+Bank Transfer
+Cash
+Cheque
+POS
+-- as the next, under the Amount Paid
+	------- Invoice Number - capture from the generated data on the Invoice page. (written like this; INV-20260512-01) in ascending orders as they are been processed
+	   ----- Receipt Number should be included, (written like this; RCT-20260512-01) in ascending orders as they are been processed 
+	      ------ capture the cashier's full name. attach in baracket (anotherstaffname) if redone/re-submitted by another staff
+>> The button "Confirm" is Okay.
+>> The "Confirm" button underneath the container can be changed to Save & Print+(icon)
+
+
+======>>> PAYMENT HISTORY <<<======
+>> Under Action, Onclick "View", on the modal box display;
+-- Deposit for {name of patient} to Available Balance
+-- Payee Details, doesn't need the Role, Staff Name & Phone number only
+-- Payer Details is fine
+-- change to "Payment Type" not Transaction Type & identify the type, only One Pmyt type can be shown.
+-- Transaction Receipt No - should be captured from Receipt column box.
+-- Date & Time is fine
+-- Print is only supposed to print-out the modal, not the entire screen + background.
+
+
+==========>>>>> WHAT HEALTH INFO CATG SHOULD BE COUNTED AS & CAPTURED FOR CLAIMS <<<<<==============
+ = records entry found under the following Catgs & Sub Catg are captured active for claims
+1 - ANTENATAL
+	Complaints, Diagnosis, Investigation, Medical Imaging, X-Ray, Procedure, Medication
+2 - IMMUNIZATION
+	Vaccine Administration, Medication
+3 - GENERAL CONSULTATION
+	Complaints, Diagnosis, Investigation, Medical Imaging, X-Ray, Procedure, Medication
+4 - NEO NATAL
+	Diagnosis, Investigation, Medical Imaging, X-Ray, Procedure, Medication
+5 - SURGICAL
+	Post Operation Orders but captured & Display as Medication
+6 - SERVICE FEE
+	Registration, Accommodation, Consultation, Feeding, Investigation, Medical Imaging, X-Ray, Procedure, Medication, Other Services
+-- If multiple Catgs are used to treat a patient before 11:59pm of the same day, combine all entries in sub-catgs & validate them as a single Claims.
+-- A patient's "Claim" is only active from a start time of 12:01am - end time of 11:59pm. Any claims not processed within that timeframe is regarded as "defunct" {no longer existing}.
+	The Claims records is then moved to "Claims Processor" & Report respectively, where they can be re-validated & submitted.
+
+
+====>> WHAT HAPPENS WHEN A PATIENT DOES NOT CARRY OUT THEIR TEST ON THE SAME DAY THE DOCTOR TREATED <<===== 
+- the User clicks "Claims Processor",
+- search for the patient's name or use the Calendar to query date {backdate}
+- Clicks on the "View" button, and the page is displayed from the right to left.
+- User checks the records, and add PA Code if neccessary, Approve or Reject records on Claims right on the modal box
+- Use the Confirm button at the bottom, to validate the records for visibility on other dept
+- OR, Use the Confirm & Print{icon} button if user needs a hardcopy of the patient's Claims.

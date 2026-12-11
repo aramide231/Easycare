@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
 import { HMO_PAGE_SIZE } from "@hmo/pages/shared/lib/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import LogSearchBar from "@hmo/shared/components/LogSearchBar";
@@ -93,67 +92,58 @@ const PatientsLog = ({
               <th className="px-3 py-2">Time of Request</th>
               <th className="px-3 py-2">Patient Type</th>
               <th className="px-3 py-2">Clinician&apos;s Name</th>
-              <th className="px-3 py-2 text-center"> </th>
             </tr>
           </thead>
           <tbody>
             {paginatedItems.length > 0 ? (
               paginatedItems.map((patient, index) => (
-              <tr
-                key={patient.id}
-                onClick={() => onSelectPatient(patient)}
-                className={`cursor-pointer border-b border-[#D4D4D4] transition hover:bg-gray-50 ${
-                  selectedPatientId === patient.id ? "bg-[#EEECFA]/60" : ""
-                }`}
-              >
-                <td className="px-3 py-3 font-medium text-gray-900">
-                  {(currentPage - 1) * pageSize + index + 1}
-                </td>
-                <td className="px-3 py-3">
-                  <span
-                    className={`rounded-lg border px-2 py-1 text-xs font-medium ${getIncomingTagClass(patient.incoming)}`}
-                  >
-                    {patient.incoming}
-                  </span>
-                </td>
-                <td className="px-3 py-3">
-                  <div className="font-medium text-gray-900">{patient.name}</div>
-                  <div className="text-xs text-gray-500">
-                    {patient.patientId} | {patient.phoneNumber}
-                  </div>
-                </td>
-                <td className="px-3 py-3">
-                  <div>{patient.requestDate}</div>
-                  <div className="text-xs text-gray-500">
-                    {patient.requestTime}
-                  </div>
-                </td>
-                <td className="px-3 py-3">
-                  <span
-                    className={`rounded-lg border px-2 py-1 text-xs font-medium ${getPatientTypeClass(patient.patientType)}`}
-                  >
-                    {patient.patientType}
-                  </span>
-                </td>
-                <td className="px-3 py-3 text-gray-800">
-                  {patient.clinicianName}
-                </td>
-                <td className="px-3 py-3 text-center">
-                  <button
-                    type="button"
-                    onClick={(event) => event.stopPropagation()}
-                    className="inline-flex rounded-md p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-500"
-                    aria-label="Remove patient log entry"
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </td>
-              </tr>
+                <tr
+                  key={patient.id}
+                  onClick={() => onSelectPatient(patient)}
+                  className={`cursor-pointer border-b border-[#D4D4D4] transition hover:bg-gray-50 ${
+                    selectedPatientId === patient.id ? "bg-[#EEECFA]/60" : ""
+                  }`}
+                >
+                  <td className="px-3 py-3 font-medium text-gray-900">
+                    {(currentPage - 1) * pageSize + index + 1}
+                  </td>
+                  <td className="px-3 py-3">
+                    <span
+                      className={`rounded-lg border px-2 py-1 text-xs font-medium ${getIncomingTagClass(patient.incoming)}`}
+                    >
+                      {patient.incoming}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3">
+                    <div className="font-medium text-gray-900">
+                      {patient.name}
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      {patient.patientId} | {patient.phoneNumber}
+                    </div>
+                  </td>
+                  <td className="px-3 py-3">
+                    <div>{patient.requestDate}</div>
+                    <div className="text-xs text-gray-500">
+                      {patient.requestTime}
+                    </div>
+                  </td>
+                  <td className="px-3 py-3">
+                    <span
+                      className={`rounded-lg border px-2 py-1 text-xs font-medium ${getPatientTypeClass(patient.patientType)}`}
+                    >
+                      {patient.patientType}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 text-gray-800">
+                    {patient.clinicianName}
+                  </td>
+                </tr>
               ))
             ) : (
               <tr>
                 <td
-                  colSpan={7}
+                  colSpan={6}
                   className="px-4 py-10 text-center text-sm text-gray-500"
                 >
                   No patients found.

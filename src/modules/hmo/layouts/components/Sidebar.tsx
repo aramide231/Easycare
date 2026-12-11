@@ -50,13 +50,11 @@ export default function Sidebar() {
   const isNavActive = (path: string) => {
     if (path === "/hmo") {
       return (
-        location.pathname === "/hmo" ||
-        location.pathname === "/hmo/dashboard"
+        location.pathname === "/hmo" || location.pathname === "/hmo/dashboard"
       );
     }
     return (
-      location.pathname === path ||
-      location.pathname.startsWith(`${path}/`)
+      location.pathname === path || location.pathname.startsWith(`${path}/`)
     );
   };
 
@@ -81,6 +79,8 @@ export default function Sidebar() {
     }
 
     const reportPaths = [
+      "/hmo/admission-logs",
+      "/hmo/admission-bill-logs",
       "/hmo/ante-natal-logs",
       "/hmo/child-birth-logs",
       "/hmo/discharged-logs",

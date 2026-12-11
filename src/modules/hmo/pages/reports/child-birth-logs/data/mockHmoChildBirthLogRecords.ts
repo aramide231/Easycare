@@ -6,12 +6,12 @@ export type HmoChildBirthLogRecord = {
   name: string;
   patientId: string;
   phoneNumber: string;
-  gender: "M" | "F";
+  gender: "Male" | "Female";
   age: number;
   patientType: "COMPANY" | "PRIVATE" | "HMO";
   deliveryDate: string;
   time: string;
-  babyGender: "M" | "F";
+  babyGender: "Male" | "Female";
   attendantDoctor: string;
   attendantNurse: string;
 };
@@ -47,12 +47,12 @@ export function buildMockHmoChildBirthLogRecords(): HmoChildBirthLogRecord[] {
       name: `${firstName} ${lastName}`,
       patientId: formatPatientId(id),
       phoneNumber: `090${String(10000000 + id).slice(-8)}`,
-      gender: "F",
+      gender: "Female",
       age: 24 + (id % 12),
       patientType: PATIENT_TYPES[id % PATIENT_TYPES.length],
       deliveryDate: date,
       time,
-      babyGender: id % 2 === 0 ? "M" : "F",
+      babyGender: id % 2 === 0 ? "Male" : "Female",
       attendantDoctor: DOCTORS[id % DOCTORS.length],
       attendantNurse: NURSES[id % NURSES.length],
     });

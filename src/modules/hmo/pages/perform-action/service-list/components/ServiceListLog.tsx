@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import { ClipboardList, Plus, Search } from "lucide-react";
+import { ClipboardList, Plus } from "lucide-react";
 import { toast } from "react-toastify";
 import { HMO_PAGE_SIZE } from "@hmo/pages/shared/lib/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
+import LogSearchBar from "@hmo/shared/components/LogSearchBar";
 import TablePagination from "@hmo/shared/components/TablePagination";
 import ServiceFormModal from "./ServiceFormModal";
 import {
@@ -21,13 +22,14 @@ const deleteBtnClass =
 
 const ServiceListLog = () => {
   const tableRef = useRef<HTMLTableElement>(null);
-  const [records, setRecords] = useState(() => buildMockHmoServiceListRecords());
+  const [records, setRecords] = useState(() =>
+    buildMockHmoServiceListRecords(),
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(1);
   const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
-  const [editingRecord, setEditingRecord] = useState<HmoServiceListRecord | null>(
-    null,
-  );
+  const [editingRecord, setEditingRecord] =
+    useState<HmoServiceListRecord | null>(null);
 
   const filteredRecords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -79,7 +81,8 @@ const ServiceListLog = () => {
       return;
     }
 
-    const nextId = records.reduce((max, record) => Math.max(max, record.id), 0) + 1;
+    const nextId =
+      records.reduce((max, record) => Math.max(max, record.id), 0) + 1;
     const newRecord: HmoServiceListRecord = {
       id: nextId,
       serviceName: payload.serviceName,
@@ -115,22 +118,14 @@ const ServiceListLog = () => {
               Service List
             </h1>
 
-            <div className="relative w-full max-w-[386px]">
-              <div className="flex h-8 items-center gap-2 rounded-lg border-[0.5px] border-[#8E8E93] px-3">
-                <Search className="h-5 w-5 shrink-0 text-[#808080]" />
-                <span className="h-3.5 w-px shrink-0 bg-[#D4D4D4]" aria-hidden />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(event) => {
-                    setSearchQuery(event.target.value);
-                    setCurrentPage(1);
-                  }}
-                  placeholder="Search with service name, category...."
-                  className="min-w-0 flex-1 border-0 bg-transparent text-sm font-light tracking-[-0.28px] text-black placeholder:text-[#808080] focus:outline-none"
-                />
-              </div>
-            </div>
+            <LogSearchBar
+              placeholder="Search with service name, category...."
+              value={searchQuery}
+              onChange={(value) => {
+                setSearchQuery(value);
+                setCurrentPage(1);
+              }}
+            />
           </div>
 
           <div className="flex shrink-0 items-center gap-4">

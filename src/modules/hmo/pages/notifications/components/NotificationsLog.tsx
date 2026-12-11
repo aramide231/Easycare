@@ -1,17 +1,14 @@
 import { useMemo, useState } from "react";
-import { Trash2 } from "lucide-react";
 import { HMO_PAGE_SIZE } from "@hmo/pages/shared/lib/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import LogSearchBar from "@hmo/shared/components/LogSearchBar";
 import TablePagination from "@hmo/shared/components/TablePagination";
 import { getIncomingTagClass } from "@hmo/pages/shared/lib/incomingTagStyles";
 import { getPatientTypeClass } from "@hmo/pages/shared/lib/patientTypeStyles";
-import {
-  buildMockHmoNotificationRecords,
-} from "../data/mockNotificationRecords";
+import { buildMockHmoNotificationRecords } from "../data/mockNotificationRecords";
 
 const NotificationsLog = () => {
-  const [records, setRecords] = useState(() => buildMockHmoNotificationRecords());
+  const records = useMemo(() => buildMockHmoNotificationRecords(), []);
   const [search, setSearch] = useState("");
 
   const filteredRecords = useMemo(() => {
@@ -28,10 +25,6 @@ const NotificationsLog = () => {
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems, pageSize } =
     usePaginatedList(filteredRecords, HMO_PAGE_SIZE);
-
-  const handleDelete = (id: number) => {
-    setRecords((prev) => prev.filter((record) => record.id !== id));
-  };
 
   return (
     <div className="rounded-[15px] border border-[#D4D4D4] bg-white p-6 shadow-sm">
@@ -80,7 +73,9 @@ const NotificationsLog = () => {
                     </span>
                   </td>
                   <td className="px-3 py-3">
-                    <div className="font-medium text-gray-900">{record.name}</div>
+                    <div className="font-medium text-gray-900">
+                      {record.name}
+                    </div>
                     <div className="text-xs text-gray-500">
                       {record.patientId} | {record.phoneNumber}
                     </div>
@@ -104,11 +99,9 @@ const NotificationsLog = () => {
                   <td className="px-3 py-3 text-center">
                     <button
                       type="button"
-                      onClick={() => handleDelete(record.id)}
-                      className="inline-flex rounded-md p-1 text-gray-400 transition hover:bg-red-50 hover:text-red-500"
-                      aria-label="Delete notification"
+                      className="rounded-md border border-green-500 bg-green-100 px-3 py-1.5 text-xs font-semibold text-green-700 transition hover:bg-green-200"
                     >
-                      <Trash2 size={16} />
+                      View Claims
                     </button>
                   </td>
                 </tr>
