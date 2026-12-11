@@ -245,14 +245,14 @@ After the Confirm button has been clicked; log the PA Code digits on the screen 
 >> When the box is clicked, display few on the list in alphabetical order & allow User search but Pull uploaded list/records from the dbase.⭕
 >> Use a figure seperator for Price, when digits are entered.⭕
 >> Automatically display "Amount" when Duration is entered & use ',' as seperator
->> This applies to Accommodation, Consultation, Feeding, Investigation, Medical Imaging, X-Ray, Procedure, Medication, Other Services. (Change from Service to the name + Type)
->> For Immunization>> Copy & Paste the Immunization screen & logic on Health Information>> Catg>> Immunization>> Sub-catg>> Vaccine Administration(only), leaving out the rest of the sub-catg.
->> For Investigation, change "Service" to Investigation Type and the "Duration" to "Frequency". When the INV search-box is clicked, display few on the list in alphabetical order & allow User search but Pull uploaded list/records from the dbase.
-----<< Frequency refers to the numbers of times a patient carries out or be charged for the test.
+>> This applies to Accommodation, Consultation, Feeding, Investigation, Medical Imaging, X-Ray, Procedure, Medication, Other Services. (Change from Service to the name + Type)✅
+>> For Immunization>> Copy & Paste the Immunization screen & logic on Health Information>> Catg>> Immunization>> Sub-catg>> Vaccine Administration(only), leaving out the rest of the sub-catg.⭕
+>> For Investigation, change "Service" to Investigation Type and the "Duration" to "Frequency". When the INV search-box is clicked, display few on the list in alphabetical order & allow User search but Pull uploaded list/records from the dbase.⭕
+⭕----<< Frequency refers to the numbers of times a patient carries out or be charged for the test.
 >> For "Medication" change "Service" to Medication, also copy/paste the screen & logic on Health Information>> sub-catg Medication.
 >> For Registration, change "Service" to "Registration Type", once the selection is made, display the uploaded Price.
 - change all tabs with "Service" to "tagname + Type"
-- Remove Duration from the listed columns, under Registration, because "Registration" is per head.
+- Remove Duration from the listed columns, under Registration, because "Registration" is per head.⭕
 
 ===>> Onclick "Confirm" makes all data entries valid & record sent.
 

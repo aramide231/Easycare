@@ -59,18 +59,24 @@ const ServiceFeeSection = ({ label, seedLines = [], onChange }: Props) => {
   const [service, setService] = useState("");
   const [price, setPrice] = useState("");
   const [duration, setDuration] = useState("");
-  const [amount, setAmount] = useState("");
+
+  // Auto-calculate: amount = price × days (derived, never stored separately)
+  const computedAmount =
+    price !== "" && duration !== ""
+      ? (Number(price) || 0) * (Number(duration) || 0)
+      : 0;
 
   const handleAdd = () => {
     if (!service.trim()) return;
+    const days = Number(duration) || 0;
     const updated = [
       ...lines,
       {
         id: nextId,
         service: service.trim(),
         price: Number(price) || 0,
-        duration: duration.trim() || "—",
-        amount: Number(amount) || 0,
+        duration: days > 0 ? `${days} day${days !== 1 ? "s" : ""}` : "—",
+        amount: computedAmount,
       },
     ];
     setLines(updated);
@@ -79,7 +85,6 @@ const ServiceFeeSection = ({ label, seedLines = [], onChange }: Props) => {
     setService("");
     setPrice("");
     setDuration("");
-    setAmount("");
   };
 
   const handleDelete = (id: number) => {
@@ -144,13 +149,14 @@ const ServiceFeeSection = ({ label, seedLines = [], onChange }: Props) => {
               </div>
               <div className="flex-1">
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-700">
-                  Duration
+                  Duration (days)
                 </label>
                 <input
-                  type="text"
+                  type="number"
+                  min="0"
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
-                  placeholder="Enter duration"
+                  placeholder="No. of days"
                   className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
                 />
               </div>
@@ -159,11 +165,11 @@ const ServiceFeeSection = ({ label, seedLines = [], onChange }: Props) => {
                   Amount
                 </label>
                 <input
-                  type="number"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="Enter Amount"
-                  className="w-full rounded-lg border border-[#D4D4D4] px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-1 focus:ring-[#573FD1]"
+                  type="text"
+                  readOnly
+                  value={computedAmount > 0 ? formatAmount(computedAmount) : ""}
+                  placeholder="Auto-calculated"
+                  className="w-full rounded-lg border border-[#D4D4D4] bg-gray-50 px-3 py-2.5 text-sm text-gray-700 placeholder:text-gray-400 cursor-default select-none"
                 />
               </div>
               <button
