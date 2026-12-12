@@ -38,18 +38,19 @@ const AccountReviewLog = () => {
   );
 
   const filteredRecords = useMemo(() => {
-    if (!dateRange) return allRecords;
     const q = search.toLowerCase().trim();
-    const rangeStart = new Date(dateRange.startDate);
-    rangeStart.setHours(0, 0, 0, 0);
-    const rangeEnd = new Date(dateRange.endDate);
-    rangeEnd.setHours(23, 59, 59, 999);
+    const rangeStart = dateRange && new Date(dateRange.startDate);
+    rangeStart?.setHours(0, 0, 0, 0);
+    const rangeEnd = dateRange && new Date(dateRange.endDate);
+    rangeEnd?.setHours(23, 59, 59, 999);
 
     return records.filter((record) => {
-      const recordDate = parsePatientLastSeen(record.date);
-      if (!recordDate) return false;
-
-      const inRange = recordDate >= rangeStart && recordDate <= rangeEnd;
+      if (rangeStart && rangeEnd) {
+        const recordDate = parsePatientLastSeen(record.date);
+        if (!recordDate || !(recordDate >= rangeStart && recordDate <= rangeEnd)) {
+          return false;
+        }
+      }
       const matchesSearch =
         !q ||
         record.name.toLowerCase().includes(q) ||
@@ -60,7 +61,7 @@ const AccountReviewLog = () => {
         formatAccountAmount(record.outstanding).includes(q) ||
         record.senderName.toLowerCase().includes(q);
 
-      return inRange && matchesSearch;
+      return matchesSearch;
     });
   }, [records, search, dateRange]);
 

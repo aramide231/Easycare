@@ -366,4 +366,3 @@ const HmoReportsDateFilter = ({ value, onChange }: Props) => {
 };
 
 export default HmoReportsDateFilter;
-export type { HmoDateRange };

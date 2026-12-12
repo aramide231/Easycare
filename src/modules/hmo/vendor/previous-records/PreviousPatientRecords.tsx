@@ -55,26 +55,29 @@ const PreviousPatientRecords = () => {
   );
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [dateRange, setDateRange] = useState<HmoDateRange>(() =>
+  const [dateRange, setDateRange] = useState<HmoDateRange | null>(() =>
     getCurrentMonthRange(),
   );
 
   const filteredRecords = useMemo(() => {
     const q = searchTerm.toLowerCase().trim();
-    const { startDate, endDate } = dateRange;
-    const rangeStart = new Date(startDate);
-    rangeStart.setHours(0, 0, 0, 0);
-    const rangeEnd = new Date(endDate);
-    rangeEnd.setHours(23, 59, 59, 999);
+    const rangeStart = dateRange && new Date(dateRange.startDate);
+    rangeStart?.setHours(0, 0, 0, 0);
+    const rangeEnd = dateRange && new Date(dateRange.endDate);
+    rangeEnd?.setHours(23, 59, 59, 999);
 
     return allRecords.filter((record) => {
-      const recordDate = parseMedicalRecordDate(record.date);
-      const inRange = recordDate >= rangeStart && recordDate <= rangeEnd;
+      if (rangeStart && rangeEnd) {
+        const recordDate = parseMedicalRecordDate(record.date);
+        if (!(recordDate >= rangeStart && recordDate <= rangeEnd)) {
+          return false;
+        }
+      }
       const matchesSearch =
         !q ||
         record.consultationType.toLowerCase().includes(q) ||
         record.date.toLowerCase().includes(q);
-      return inRange && matchesSearch;
+      return matchesSearch;
     });
   }, [allRecords, searchTerm, dateRange]);
 
@@ -202,7 +205,7 @@ const PreviousPatientRecords = () => {
               }}
             />
 
-            <ExportButton
+            <HmoExportButton
               reportTitle="Prev. Medical History"
               tableRef={tableRef}
             />
