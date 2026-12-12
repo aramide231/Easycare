@@ -36,23 +36,24 @@ const InvoiceLogsLog = () => {
         {/* ── Header ─────────────────────────────────────────────────── */}
         <div className="mb-5 flex flex-col gap-3 border-b border-[#D4D4D4] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="shrink-0 text-base font-semibold text-gray-900">
-            Search Accounts
+            Search Invoice
           </h2>
 
-          <div className="flex flex-1 items-center gap-2">
+          <div className="flex flex-1 items-center justify-between">
             <LogSearchBar
               placeholder="Search with recipient name, ID or Amount"
               value={search}
               onChange={handleSearch}
               className="flex-1"
             />
+            <div className="flex gap-4">
+              <InvoiceLogsDateFilter
+                value={dateRange}
+                onChange={handleDateRangeChange}
+              />
 
-            <InvoiceLogsDateFilter
-              value={dateRange}
-              onChange={handleDateRangeChange}
-            />
-
-            <ExportButton reportTitle="Invoice Logs" tableRef={tableRef} />
+              <ExportButton reportTitle="Invoice Logs" tableRef={tableRef} />
+            </div>
           </div>
         </div>
 

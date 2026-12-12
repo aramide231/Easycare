@@ -9,6 +9,7 @@ import {
 import PatientBiodataCard from "./components/PatientBiodataCard";
 import ProfileTabs, { type ProfileTab } from "./components/ProfileTabs";
 import FinancialInformationPanel from "./components/financial/FinancialInformationPanel";
+import AttachedDocumentsTab from "@/components/patient/AttachedDocumentsTab";
 
 // ─── Placeholder panels for non-financial tabs ────────────────────────────────
 
@@ -67,7 +68,12 @@ const PatientProfile = () => {
         )}
 
         {activeTab === "documents" && (
-          <ComingSoonPanel label="Attached Documents" />
+          <AttachedDocumentsTab
+            patientName={patient.displayName}
+            patientId={patient.patientId}
+            phoneNumber={patient.personal.phoneNumber}
+            title="Attached Documents"
+          />
         )}
       </div>
     </div>

@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import { MOCK_ACCOUNT_RECORDS } from "../data/mockAccountRecords";
+import type { AccountRecord } from "../data/mockAccountRecords";
+import { listStaff, type ManagedStaff } from "@/api/staff";
+import { usePatientLoad } from "@/components/patient/patientWorkspace";
 import AccountSearchBar from "./AccountSearchBar";
 import AccountDepartmentFilter from "./AccountDepartmentFilter";
 import AccountDateFilter, { type ReportsDateRange } from "./AccountDateFilter";
@@ -8,7 +10,31 @@ import AccountTable from "./AccountTable";
 import AccountPagination from "./AccountPagination";
 
 const PAGE_SIZE = 9;
-const DISPLAY_TOTAL_PAGES = 70;
+const dayInLagos = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" });
+const displayDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric" });
+const displayTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", hour12: true });
+
+async function loadRegisteredStaff(signal: AbortSignal) {
+  const staff: ManagedStaff[] = [];
+  for (let page = 1; ; page++) {
+    const result = await listStaff("", page, signal);
+    if (result.meta.current_page !== page || !Number.isSafeInteger(result.meta.last_page)) throw new Error("Unable to load accounts.");
+    staff.push(...result.data);
+    if (page >= result.meta.last_page) return staff;
+  }
+}
+
+function localDay(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+function accountRecord(staff: ManagedStaff): AccountRecord {
+  const created = new Date(staff.created_at);
+  return { id: String(staff.id), date: displayDate.format(created), time: displayTime.format(created),
+    surname: staff.last_name, firstName: staff.first_name, email: staff.email ?? "", gender: "",
+    department: staff.department?.name ?? "Unassigned", role: staff.roles.map(({ name }) => name).join(", "),
+    state: "", country: "", phone: "", username: staff.username };
+}
 
 export default function RegisteredAccountList() {
   const tableRef = useRef<HTMLTableElement>(null);
@@ -16,38 +42,40 @@ export default function RegisteredAccountList() {
   const [department, setDepartment] = useState("All Departments");
   const [dateRange, setDateRange] = useState<ReportsDateRange | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const staff = usePatientLoad("onboarding-registered-staff", loadRegisteredStaff);
+  const departments = ["All Departments", ...new Set(staff.data?.map(({ department }) => department?.name ?? "Unassigned"))];
 
   // Filtering
 
   const filteredRecords = useMemo(() => {
-    let records = MOCK_ACCOUNT_RECORDS;
+    let records = staff.data ?? [];
 
     if (department !== "All Departments") {
-      records = records.filter((r) => r.department === department);
+      records = records.filter((r) => (r.department?.name ?? "Unassigned") === department);
     }
 
     if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase();
+      const term = searchTerm.trim().toLowerCase();
       records = records.filter(
         (r) =>
-          r.surname.toLowerCase().includes(term) ||
-          r.firstName.toLowerCase().includes(term) ||
-          r.email.toLowerCase().includes(term) ||
+          r.name.toLowerCase().includes(term) ||
+          r.email?.toLowerCase().includes(term) ||
           r.username.toLowerCase().includes(term),
       );
     }
 
-    return records;
-  }, [searchTerm, department]);
+    if (dateRange) {
+      const start = localDay(dateRange.startDate);
+      const end = localDay(dateRange.endDate);
+      records = records.filter(({ created_at }) => {
+        const day = dayInLagos.format(new Date(created_at));
+        return day >= start && day <= end;
+      });
+    }
+    return records.map(accountRecord);
+  }, [staff.data, searchTerm, department, dateRange]);
 
-  const isFiltered =
-    searchTerm.trim() !== "" ||
-    department !== "All Departments" ||
-    dateRange !== null;
-
-  const totalPages = isFiltered
-    ? Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE))
-    : DISPLAY_TOTAL_PAGES;
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
 
   const paginatedRecords = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
@@ -87,6 +115,7 @@ export default function RegisteredAccountList() {
           <AccountDepartmentFilter
             value={department}
             onChange={handleDepartmentChange}
+            departments={departments}
           />
           <AccountDateFilter value={dateRange} onChange={handleDateChange} />
           <AccountExportMenu tableRef={tableRef} />
@@ -94,12 +123,12 @@ export default function RegisteredAccountList() {
       </div>
 
       {/* Table */}
-      <AccountTable
+      {staff.loading ? <p role="status">Loading accounts…</p> : staff.error ? <p role="alert">{staff.error} <button type="button" className="text-primary underline" onClick={staff.reload}>Try again</button></p> : <AccountTable
         records={paginatedRecords}
         currentPage={currentPage}
         pageSize={PAGE_SIZE}
         tableRef={tableRef}
-      />
+      />}
 
       {/* Pagination */}
       <AccountPagination

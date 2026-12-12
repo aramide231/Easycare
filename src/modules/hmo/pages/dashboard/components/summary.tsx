@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { getTimeGreeting } from "@/lib/dateTime";
 import { useAuth } from "@/context/AuthContext";
-import { FaBell, FaUserCheck } from "react-icons/fa";
+import { Bell, BedDouble, DoorOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { buildMockHmoNotificationRecords } from "@hmo/pages/notifications/data/mockNotificationRecords";
 import HmoSummaryCard from "./HmoSummaryCard";
@@ -28,19 +28,20 @@ const HmoDashboardSummary = () => {
         <HmoSummaryCard
           title="Out Patient"
           subtitle="50 new patients"
-          icon={<FaUserCheck size={22} className="text-white" />}
+          icon={<DoorOpen size={22} className="text-white" />}
           variant="dark"
         />
         <HmoSummaryCard
           title="In Patient"
           subtitle="15 patients"
-          icon={<FaUserCheck size={22} className="text-white" />}
+          icon={<BedDouble size={22} className="text-white" />}
           variant="dark"
+          onNavigate={() => navigate("/hmo/admission")}
         />
         <HmoSummaryCard
           title="Notifications"
           subtitle={`${notificationCount} messages`}
-          icon={<FaBell size={22} className="text-[#FA7401]" />}
+          icon={<Bell size={22} className="text-[#FA7401]" />}
           variant="notification"
           onNavigate={() => navigate("/hmo/notifications")}
         />

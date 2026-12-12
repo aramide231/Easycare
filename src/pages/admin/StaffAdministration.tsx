@@ -4,6 +4,7 @@ import { ApiError } from "@/api/client/apClient";
 import { issueResetCode, listStaff, saveStaff, staffOptions, type ManagedStaff, type StaffInput, type StaffOptions, type StaffPage } from "@/api/staff";
 import { useAuth } from "@/context/AuthContext";
 import { restoreSession } from "@/api/auth/session";
+import { Link } from "react-router-dom";
 
 const control = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#573FD1]";
 const primary = "rounded-lg bg-[#573FD1] px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
@@ -123,7 +124,10 @@ export default function StaffAdministration() {
   return <div className="space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><p className="text-sm font-medium text-[#573FD1]">STAFF ACCESS</p><h1 className="mt-1 text-3xl font-bold">Staff accounts</h1><p className="mt-2 text-sm text-slate-600">Manage hospital staff profiles, access and password recovery.</p></div>
-      <button className={primary} disabled={!options || busy || loading} onClick={() => openEditor("new")}>Create staff account</button>
+      <div className="flex flex-wrap gap-2">
+        <Link className={secondary} to="/administrative/user-account">Onboarding wizard</Link>
+        <button className={primary} disabled={!options || busy || loading} onClick={() => openEditor("new")}>Create staff account</button>
+      </div>
     </div>
     {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{notice}</p>}

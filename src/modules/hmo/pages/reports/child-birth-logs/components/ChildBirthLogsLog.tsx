@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { getCurrentMonthRange } from "@/lib/dateTime";
-import ExportButton from "@hmo/shared/ExportButton";
-import DateRangeFilter, {
-  type DateRangeValue,
-} from "@/components/ui/DateRangeFilter";
+import ExportButton from "@hmo/shared/HmoExportButton";
+import HmoReportsDateFilter, {
+  type HmoDateRange,
+} from "@hmo/shared/components/HmoReportsDateFilter";
 import { HMO_PAGE_SIZE } from "@hmo/pages/shared/lib/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import LogSearchBar from "@hmo/shared/components/LogSearchBar";
@@ -18,11 +18,12 @@ const ChildBirthLogsLog = () => {
   const tableRef = useRef<HTMLTableElement>(null);
   const allRecords = useMemo(() => buildMockHmoChildBirthLogRecords(), []);
   const [search, setSearch] = useState("");
-  const [dateRange, setDateRange] = useState<DateRangeValue>(() =>
+  const [dateRange, setDateRange] = useState<HmoDateRange | null>(() =>
     getCurrentMonthRange(),
   );
 
   const filteredRecords = useMemo(() => {
+    if (!dateRange) return allRecords;
     const q = search.toLowerCase().trim();
     const rangeStart = new Date(dateRange.startDate);
     rangeStart.setHours(0, 0, 0, 0);
@@ -63,20 +64,22 @@ const ChildBirthLogsLog = () => {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <DateRangeFilter
+          <HmoReportsDateFilter
             value={dateRange}
             onChange={(range) => {
               setDateRange(range);
               setCurrentPage(1);
             }}
-            align="right"
           />
           <ExportButton reportTitle="Child Birth Logs" tableRef={tableRef} />
         </div>
       </div>
 
       <div className="overflow-x-auto">
-        <table ref={tableRef} className="w-full min-w-[900px] text-left text-sm">
+        <table
+          ref={tableRef}
+          className="w-full min-w-[900px] text-left text-sm"
+        >
           <thead className="border-b border-[#D4D4D4] text-xs uppercase text-gray-500">
             <tr>
               <th className="px-4 py-2 font-medium">SN</th>

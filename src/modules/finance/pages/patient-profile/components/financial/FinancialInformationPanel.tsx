@@ -9,6 +9,7 @@ import AdmissionBillView from "./admission-bill/AdmissionBillView";
 import PaymentHistoryView from "./payment-history/PaymentHistoryView";
 import InvoiceForm from "./invoice/InvoiceForm";
 import ReceiptForm from "./receipt/ReceiptForm";
+import AccountReviewView from "./account-review/AccountReviewView";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -71,20 +72,17 @@ const FinancialInformationPanel = ({
           <InvoiceForm patientName={patientName} patientId={patientId} />
         ) : selectedCategory === "receipt" ? (
           <ReceiptForm patientName={patientName} patientId={patientId} />
+        ) : selectedCategory === "account-review" ? (
+          <AccountReviewView patientId={patientId} />
         ) : (
-          /* account-review and claims-processor — coming soon */
+          /* claims-processor — coming soon */
           <div>
             <p className="mb-1 text-xs font-medium text-gray-500">Step 2</p>
             <h3 className="mb-4 text-sm font-semibold text-gray-900 capitalize">
-              {selectedCategory === "account-review"
-                ? "Account Review"
-                : "Claims Processor"}
+              Claims Processor
             </h3>
             <div className="flex h-48 items-center justify-center rounded-lg border border-[#D4D4D4] bg-white text-sm text-gray-400">
-              {selectedCategory === "account-review"
-                ? "Account Review"
-                : "Claims Processor"}{" "}
-              coming soon
+              Claims Processor coming soon
             </div>
           </div>
         )}

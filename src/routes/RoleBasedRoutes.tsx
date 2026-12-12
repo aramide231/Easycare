@@ -40,6 +40,8 @@ import NurseSetReminder from "@/pages/nurse/perform-action/set-reminder/SetRemin
 import NurseReportWriting from "@/pages/nurse/reports/report-writing/ReportWriting";
 import SavedNursingReports from "@/pages/nurse/reports/report-writing/SavedNursingReports";
 import MedicationRecords from "@pharmacy/pages/components/MedicationReturns";
+import VisitInvestigations, { SavedDiagnosticsList } from "@/pages/diagnostics/saved/InvestigationLists";
+import SavedInvestigation from "@/pages/diagnostics/saved/SavedInvestigation";
 import NurseRequisition from "@/pages/nurse/reports/requisition/Requisition";
 import PreviousPatientRecords from "@/pages/shared/previousPatientRecords/PreviousPatientRecords";
 
@@ -186,6 +188,9 @@ const RoleBasedRoutes = () => {
           <Route path="/visits/new" element={<WalkIn />} />
           <Route path="/visits/:id" element={<VisitDetail />} />
           <Route path="/visits/:id/clinical" element={<VisitClinical />} />
+          {!IS_DEMO && <Route path="/visits/:id/investigations" element={<VisitInvestigations />} />}
+          {!IS_DEMO && <Route path="/investigations" element={<SavedDiagnosticsList key="queue" mode="queue" />} />}
+          {!IS_DEMO && <Route path="/investigations/orders/:orderId/items/:itemId" element={<SavedInvestigation />} />}
         </Route>
 
         {/* Frontdesk — available for preview without login */}
@@ -475,12 +480,12 @@ const RoleBasedRoutes = () => {
         <Route path="/diagnostics" element={<DiagnosticsLayout />}>
           <Route index element={<DiagnosticsDashboard />} />
           <Route path="notifications" element={<DiagnosticsNotifications />} />
-          <Route path="visitation-logs" element={<VisitationLog />} />
+          <Route path="visitation-logs" element={IS_DEMO ? <VisitationLog /> : <SavedDiagnosticsList key="queue" mode="queue" />} />
           <Route path="make-request" element={<MakeRequest />} />
-          <Route path="investigative-list" element={<InvestigativeList />} />
+          <Route path="investigative-list" element={IS_DEMO ? <InvestigativeList /> : <SavedDiagnosticsList key="catalog" mode="catalog" />} />
           <Route path="set-reminder" element={<DiagnosticsSetReminder />} />
-          <Route path="request-logs" element={<DiagnosticsRequestLogs />} />
-          <Route path="investigation-logs" element={<InvestigationLogs />} />
+          <Route path="request-logs" element={IS_DEMO ? <DiagnosticsRequestLogs /> : <SavedDiagnosticsList key="orders" mode="orders" />} />
+          <Route path="investigation-logs" element={IS_DEMO ? <InvestigationLogs /> : <SavedDiagnosticsList key="results" mode="results" />} />
           <Route
             path="patient-profile/:id"
             element={
@@ -499,7 +504,7 @@ const RoleBasedRoutes = () => {
           />
           <Route
             path="investigation-profile/:id"
-            element={<InvestigationProfile />}
+            element={IS_DEMO ? <InvestigationProfile /> : <SavedInvestigation legacy />}
           />
         </Route>
 

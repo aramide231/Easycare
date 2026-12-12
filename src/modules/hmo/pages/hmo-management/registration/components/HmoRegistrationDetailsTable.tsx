@@ -15,9 +15,8 @@ const HmoRegistrationDetailsTable = ({ records, onDelete }: Props) => {
   const tableWrapRef = useRef<HTMLDivElement>(null);
   const hideTimerRef = useRef<number | null>(null);
 
-  const [hoveredRecord, setHoveredRecord] = useState<HmoRegistrationRecord | null>(
-    null,
-  );
+  const [hoveredRecord, setHoveredRecord] =
+    useState<HmoRegistrationRecord | null>(null);
   const [cardTop, setCardTop] = useState(0);
 
   const { currentPage, setCurrentPage, totalPages, paginatedItems } =
@@ -67,7 +66,7 @@ const HmoRegistrationDetailsTable = ({ records, onDelete }: Props) => {
     >
       <div className="mb-4 border-b border-[#D4D4D4] pb-4">
         <h3 className="text-base font-semibold tracking-[-0.32px] text-black">
-          HMO DETAILS
+          HMO Registration Details
         </h3>
       </div>
 

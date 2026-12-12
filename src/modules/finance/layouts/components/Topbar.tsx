@@ -85,8 +85,7 @@ const Topbar = () => {
     location.pathname,
   );
 
-  const hideHeaderSearch =
-    hideSearchOn.has(location.pathname) || isPatientProfilePage;
+  const hideHeaderSearch = hideSearchOn.has(location.pathname);
 
   const renderBreadcrumbs = () => {
     const segments = location.pathname.split("/").filter(Boolean);
@@ -150,7 +149,9 @@ const Topbar = () => {
           )}
         </div>
 
-        <div className={`px-2 ${isDashboard ? "flex justify-center" : "justify-self-center"}`}>
+        <div
+          className={`px-2 ${isDashboard ? "flex justify-center" : "justify-self-center"}`}
+        >
           <Clock />
         </div>
 

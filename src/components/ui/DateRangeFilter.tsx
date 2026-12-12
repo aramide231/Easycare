@@ -145,6 +145,8 @@ type Props = {
   onChange: (value: DateRangeValue) => void;
   align?: "left" | "right";
   maxDate?: Date;
+  /** Overrides the trigger button classes entirely (e.g. rounded-md shape). */
+  triggerClassName?: string;
 };
 
 const DateRangeFilter = ({
@@ -152,6 +154,7 @@ const DateRangeFilter = ({
   onChange,
   align = "right",
   maxDate = new Date(),
+  triggerClassName,
 }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -248,7 +251,10 @@ const DateRangeFilter = ({
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        className="flex items-center rounded-lg border border-[#573FD1] px-3 py-1.5 text-sm font-medium text-[#573FD1]"
+        className={
+          triggerClassName ??
+          "flex items-center rounded-lg border border-[#573FD1] px-3 py-1.5 text-sm font-medium text-[#573FD1]"
+        }
       >
         <svg
           className="mr-2 h-4 w-4 shrink-0"

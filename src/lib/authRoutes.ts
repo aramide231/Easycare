@@ -32,6 +32,9 @@ export function isModuleAllowed(
       permissions.includes("patients.view")
     );
   if (module === "patients") return permissions.includes("patients.view");
+  if (module === "administrative" && pathname.split("/")[2] === "user-account") {
+    return permissions.includes("staff.manage");
+  }
   if (module === "admin") {
     const section = pathname.split("/")[2];
     if (section === "files") return permissions.includes("files.view_own");

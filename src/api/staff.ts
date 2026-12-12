@@ -27,10 +27,11 @@ export interface StaffInput {
   current_password: string;
   version?: number;
 }
-export const listStaff = (q: string, page: number) => apiFetch<StaffPage>(
+export const listStaff = (q: string, page: number, signal?: AbortSignal) => apiFetch<StaffPage>(
   "/staff-management?" + new URLSearchParams({ q, page: String(page), per_page: "20" }),
+  { signal },
 );
-export const staffOptions = () => apiFetch<{ data: StaffOptions }>("/staff-management/options");
+export const staffOptions = (signal?: AbortSignal) => apiFetch<{ data: StaffOptions }>("/staff-management/options", { signal });
 export async function saveStaff(id: number | null, data: StaffInput, key: string) {
   const result = await apiFetch<{ data: ManagedStaff }>(
     id === null ? "/staff-management" : "/staff-management/" + id,

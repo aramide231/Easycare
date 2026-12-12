@@ -31,20 +31,21 @@ const RevenueLogsLog = () => {
           Revenue Logs
         </h2>
 
-        <div className="flex flex-1 items-center gap-2">
+        <div className="flex flex-1 items-center justify-between">
           <LogSearchBar
             placeholder="Search with surname, other names, or invoice number"
             value={search}
             onChange={handleSearch}
             className="flex-1"
           />
+          <div className="flex gap-4">
+            <ReportsDateFilter
+              value={dateRange}
+              onChange={handleDateRangeChange}
+            />
 
-          <ReportsDateFilter
-            value={dateRange}
-            onChange={handleDateRangeChange}
-          />
-
-          <ExportButton reportTitle="Revenue Logs" tableRef={tableRef} />
+            <ExportButton reportTitle="Revenue Logs" tableRef={tableRef} />
+          </div>
         </div>
       </div>
 

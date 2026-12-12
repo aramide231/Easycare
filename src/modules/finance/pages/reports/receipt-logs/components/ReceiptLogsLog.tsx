@@ -82,20 +82,21 @@ const ReceiptLogsLog = () => {
             Search Accounts
           </h2>
 
-          <div className="flex flex-1 items-center gap-2">
+          <div className="flex flex-1 items-center justify-between">
             <LogSearchBar
               placeholder="Search with recipient name, ID or Amount"
               value={search}
               onChange={handleSearch}
               className="flex-1"
             />
+            <div className="flex gap-4">
+              <ReceiptLogsDateFilter
+                value={dateRange}
+                onChange={handleDateRangeChange}
+              />
 
-            <ReceiptLogsDateFilter
-              value={dateRange}
-              onChange={handleDateRangeChange}
-            />
-
-            <ExportButton reportTitle="Receipt Logs" tableRef={tableRef} />
+              <ExportButton reportTitle="Receipt Logs" tableRef={tableRef} />
+            </div>
           </div>
         </div>
 

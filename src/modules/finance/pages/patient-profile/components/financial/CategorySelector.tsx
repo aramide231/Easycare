@@ -28,8 +28,8 @@ const CATEGORIES: {
   { key: "service-fee", label: "Service Fee", Icon: Wrench },
   { key: "claims-processor", label: "Claims Processor", Icon: FileText },
   { key: "receipt", label: "Receipt", Icon: Receipt },
-  { key: "payment-history", label: "Payment History", Icon: History },
   { key: "invoice", label: "Invoice", Icon: FileCheck },
+  { key: "payment-history", label: "Payment History", Icon: History },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────

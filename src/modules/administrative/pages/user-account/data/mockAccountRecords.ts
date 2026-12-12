@@ -7,7 +7,7 @@ export type AccountRecord = {
   surname: string;   // bold — displayed on first line of NAME cell
   firstName: string; // gray — displayed on second line of NAME cell
   email: string;
-  gender: "Male" | "Female";
+  gender: "Male" | "Female" | "";
   department: string; // bold — first line of DEPT / ROLE cell
   role: string;       // gray — second line of DEPT / ROLE cell
   state: string;      // bold — first line of STATE / COUNTRY cell

@@ -382,7 +382,10 @@ export function createDemoTransport() {
       }
     }
     if (root === "staff-management") {
-      if (parts[1] === "options") return { data: { departments: state.staff.map((row) => row.department), roles: demoRoles.map((role) => ({ code: role.code, name: role.label, assignable: true })) } };
+      if (parts[1] === "options") {
+        const departments = new Map(state.staff.flatMap(({ department }) => department ? [[department.id, department] as const] : []));
+        return { data: { departments: [...departments.values()], roles: demoRoles.map((role) => ({ code: role.code, name: role.label, assignable: true })) } };
+      }
       if (method === "GET") return id ? { data: find(state.staff, id) } : page(filtered(state.staff, query, []), query);
       const original = id ? find(state.staff, id) : null;
       if (suffix === "password-reset") {
@@ -390,7 +393,9 @@ export function createDemoTransport() {
         return { data: { user: row, reset_code: "d".repeat(48), expires_at: new Date(Date.now() + 900000).toISOString() } };
       }
       const data = body as unknown as StaffInput;
-      const row: ManagedStaff = { ...demoUser(data.role_codes[0] || "frontdesk"), ...original, ...trimBody(body),
+      const profile = trimBody(body);
+      delete profile.current_password;
+      const row: ManagedStaff = { ...demoUser(data.role_codes[0] || "frontdesk"), ...original, ...profile,
         id: original?.id ?? nextId(state.staff), username: original?.username ?? text(body.username),
         version: original ? original.version + 1 : 1, name: [data.first_name, data.middle_name, data.last_name].filter(Boolean).join(" "),
         roles: data.role_codes.map((code) => ({ code, name: demoRoles.find((role) => role.code === code)?.label ?? code })),
@@ -439,18 +444,20 @@ export function createDemoTransport() {
       const body: Body = typeof options.body === "string" ? JSON.parse(options.body) : {};
       const key = new Headers(options.headers).get("Idempotency-Key");
       const receiptKey = key ? [sessionRole(), method, path, key].join(":") : null;
-      const fingerprint = JSON.stringify(body);
+      const oneTimeCode = method === "POST" && /^\/staff-management\/\d+\/password-reset$/.test(path);
+      const fingerprint = JSON.stringify(body, (key, value: unknown) => key === "current_password" ? undefined : value);
       const saved = receiptKey ? receipts.get(receiptKey) : null;
       if (saved) {
         if (saved.fingerprint !== fingerprint) throw new DemoFault("Use a new demo submission for changed values.", 409, "idempotency_conflict");
         actor();
+        if (oneTimeCode) throw new DemoFault("The setup code was already issued. It cannot be shown again.", 409, "idempotency_completed");
         return json(saved.response);
       }
       const backup = method !== "GET" ? copy(state) : null;
       let response: unknown;
       try { response = route(path, method, body, parsed.searchParams); }
       catch (error) { if (backup) state = backup; throw error; }
-      if (receiptKey) receipts.set(receiptKey, { fingerprint, response: copy(response) });
+      if (receiptKey) receipts.set(receiptKey, { fingerprint, response: oneTimeCode ? null : copy(response) });
       return response === undefined ? new Response(null, { status: 204 }) : json(response, method === "POST" ? 201 : 200);
     } catch (error) {
       if (!(error instanceof DemoFault)) throw error;

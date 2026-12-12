@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { parsePatientLastSeen } from "@/lib/dateTime";
-import ExportButton from "@hmo/shared/ExportButton";
-import DateRangeFilter, {
-  type DateRangeValue,
-} from "@/components/ui/DateRangeFilter";
+import ExportButton from "@hmo/shared/HmoExportButton";
+import HmoReportsDateFilter, {
+  type HmoDateRange,
+} from "@hmo/shared/components/HmoReportsDateFilter";
 import { HMO_PAGE_SIZE } from "@hmo/pages/shared/lib/pagination";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import TablePagination from "@hmo/shared/components/TablePagination";
@@ -27,11 +27,12 @@ const BillSummaryLog = () => {
   );
 
   const [filterOption, setFilterOption] = useState("");
-  const [dateRange, setDateRange] = useState<DateRangeValue>(() =>
+  const [dateRange, setDateRange] = useState<HmoDateRange | null>(() =>
     getBillSummaryDefaultRange(),
   );
 
   const filteredRecords = useMemo(() => {
+    if (!dateRange) return allRecords;
     const rangeStart = new Date(dateRange.startDate);
     rangeStart.setHours(0, 0, 0, 0);
     const rangeEnd = new Date(dateRange.endDate);
@@ -77,13 +78,12 @@ const BillSummaryLog = () => {
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <DateRangeFilter
+          <HmoReportsDateFilter
             value={dateRange}
             onChange={(range) => {
               setDateRange(range);
               setCurrentPage(1);
             }}
-            align="right"
           />
           <ExportButton reportTitle="Bill Summary" tableRef={tableRef} />
         </div>
@@ -105,7 +105,7 @@ const BillSummaryLog = () => {
                 <th className="px-4 py-3">ACCUMULATED TOTAL BILL (N)</th>
                 <th className="px-4 py-3">AMOUNT PAID (N)</th>
                 <th className="px-4 py-3">OUTSTANDING BALANCE (N)</th>
-                <th className="px-4 py-3">CLAIMS PROCESSOR</th>
+                <th className="px-4 py-3">LIST PROCESSOR</th>
               </tr>
             </thead>
             <tbody>

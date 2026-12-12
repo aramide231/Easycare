@@ -1,0 +1,101 @@
+============>>>>>>> FINANCE MODULE<<<<<<<<============
+
+=== Revenue ===⭕(Backend data)🚫(Pending)❌(Cancled)✅(Done)
+>> Unify the search box on the Topbar.✅
+>> Unify the 3 cards to match design.✅
+>> Remove the button inside the second container "Create Invoice" beside the search button.✅
+
+== Revenue Notification == 
+>> Count Notification as they enter.⭕
+>> Under "Action" remove the Delete icon at the end, and change to a button to, "View Claims".✅
+>> Re-check table "Incoming", it should be fetched from "Consultation Type" been selected.⭕
+>> Sender's name should be captured from Clinician or Biller {if Service Fee is used}.⭕
+
+====>>> Expenditure <<<<====
+>> Align "New Expenditure" to the Right.✅
+>> Remove the Delete Icon under table "Action" at the extreme end of the container under the 3 cards.✅
+-- If a User raises "New Expenditure", the displayed modal box fields must be well filled and processed.✅
+
+
+ ====>>> WORKFLOW & CONNECTION OF EXPENDITURE TO FINANCE MODULE <<<====⭕
+- A contract worker walks up to the cashier desk to be paid for a service rendered by them to the Hospital, for an amount of 50,000
+- cashier, clicks on the New Expenditure, {a modal is displayed}
+- cashier fills all columns {all columns are compulsory & not optional}, also on Date|Time column {capture date & continously count time} for users.
+user can back date but cannot have access to use future dates.
+- cashier clicks "Submit"
+- a 6 digit OTP code is locally & automatically generated within the system and sent to the Admin Module
+- Admin receives it as a Notification
+- admin is called upon and reads out the code on their screen to user
+- cashier inputs the OTP code collected, clicks "Confirm"
+- Task returns a feedback message.⭕
+
+
+=====>>> Financial Information <<<=======
+Catg ==== Claims ====
+- claim's screen design is on Nursing Module, copy/paste and apply same logic on HMO Module, as wriiten above.🚫  
+
+Catg == Account Review, Admission Bill, Service Fee, Receipt, Payment History, Invoices
+- copy/paste and apply same logic on HMO Module, as wriiten above.🚫
+
+			Preferrably ==== LET INVOICE & RECEIPT BE BESIDE ONE ANOTHER, & TAKE PAYMENT HISTORY TO THE END✅🚫
+
+=====>>> Attached Documents <<<=======
+- copy screen design and logic from FrontDesk✅
+
+== Account Review (Side Bar)==
+>> Do the same logic on HMO for Finance, but Align Right the "Calendar & Export"✅🚫
+
+== Bill Summary (Side Bar)==
+>>> Apply same logic on HMO✅🚫
+
+== Claims Processor (Side Bar)==
+>>> Apply same logic on HMO✅🚫
+
+== Defaulters List==
+>>> Change defaulter's list to "Debtors".
+--  Debtors are any individuals or organizations that owe(s) the hospital money for medical services already provided on credit.
+Including Health Maintenance Organizations (HMOs), NHIA (National Health Insurance Authority), Companies, Insurance Firms or Private Individuals
+Screen would be designed and shown on the Finance Module OR Formulate a screen design for it:	
+S/N	Name		Date|Time	Category	Invoice Ref		Total Billed (₦)	Amount Paid (₦)		Outstanding Balance (₦)		Due Date			Status
+1.	John Doe	02/12/2026	HMO		INV-20261206-33		70,000			60,000			10,000				cont'd countdays of visit	Partially Paid
+2.	Jone Doe	02/12/2026	HMO		INV-20261206-33		70,000			60,000			10,000				cont'd countdays of visit	Partially Paid
+
+
+== Admission (side bar) ==
+>>> Copy & Apply same logic on HMO
+
+== Available Wards (side bar) ==
+>>> Copy & Apply same logic on HMO
+
+== Discharge (side bar) ==
+>>> Copy & Apply same logic on HMO
+
+== Service List (side bar) ==
+>>> Copy & Apply same logic on HMO
+
+== Set Reminder (side bar) ==
+>>> Copy & Apply same logic on HMO
+
+== Report (side bar) ==
+
+
+
+>>> Expenditure Logs>> Align Calendar & Export to the Right.✅
+-- Remove the Delete Icon on the table Action.✅
+-- "Search Expenditure" not "Expenditure Logs"✅
+>>> Invoice Logs>> Change heading from "Search Account" to "Search Invoice" Align Calendar & Export to the Right✅
+
+>>> Revenue Logs>> Align Calendar & Export to the Right ✅
+>>> Payment History Logs>> Align Calendar & Export to the Right ✅
+>>  "Search Payment History" not "Payment History Bill" ✅
+>>  "Search Pre Authorization Code" not just "Pre Authorization Codes"✅
+-- >>> Pre Authorization Code>> Align Calendar & Export to the Right.✅
+
+============ WHAT HAPPENS WHEN A USER WANTS TO EXPORT A RECORD AT ANY DEPARTMENT =============
+- On any of the depts pages, the user onclicks the "Export" button
+- a modal box is displayed on the screen, with an option to use a download format "CSV | XLXS | PDF"
+- a 6 digit OTP code is locally & automatically generated within the system and sent to the Admin Module
+- Admin receives it as a Notification, AND under the tablecolumn {INCOMING}, "REPORT DOWNLOAD"
+- admin is called upon and reads out the code on their screen to user
+- user inputs OTP code collected, clicks "Confirm"
+- Task returns a feedback message.

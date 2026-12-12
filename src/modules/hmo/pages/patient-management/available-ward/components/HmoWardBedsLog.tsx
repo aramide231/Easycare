@@ -30,8 +30,8 @@ const HmoWardBedsLog = () => {
 
   return (
     <div className="rounded-[15px] border border-[#D4D4D4] bg-white p-6 shadow-sm">
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-bold text-gray-800">Available Ward</h1>
+      <div className="mb-6 flex gap-8">
+        <h1 className="text-xl font-bold text-gray-800">Available Ward(s)</h1>
         <LogSearchBar
           placeholder="Search with ward name or bed number"
           value={search}
@@ -61,7 +61,9 @@ const HmoWardBedsLog = () => {
                 </td>
                 <td className="px-4 py-3">{bed.wardName}</td>
                 <td className="px-4 py-3">{bed.bedNumber}</td>
-                <td className="px-4 py-3">{formatHmoWardBedAmount(bed.amount)}</td>
+                <td className="px-4 py-3">
+                  {formatHmoWardBedAmount(bed.amount)}
+                </td>
                 <td className="px-4 py-3">
                   <span
                     className={`rounded-md px-2 py-1 text-xs font-medium ${getHmoWardBedStatusClass(bed.status)}`}

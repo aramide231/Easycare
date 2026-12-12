@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Calendar, Plus } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { usePaginatedList } from "@/hooks/usePaginatedList";
 import { parseLogDateTime } from "@/lib/dateTime";
 import LogSearchBar from "@finance/shared/components/LogSearchBar";
@@ -92,8 +92,6 @@ const RecentPaymentsLog = ({
     setCurrentPage(1);
   }, [search, dateRange?.startDate, dateRange?.endDate, setCurrentPage]);
 
-  const isAnyExpanded = revenueExpanded || earningsExpanded;
-
   return (
     <div className="rounded-[15px] border border-[#D4D4D4] bg-white p-6 shadow-sm">
       {/* ── Header ───────────────────────────────────────────────────── */}
@@ -112,17 +110,6 @@ const RecentPaymentsLog = ({
             }}
             className="flex-1"
           />
-
-          {/* ── Default: Create Invoice only ─────────────────────────── */}
-          {!isAnyExpanded && (
-            <button
-              type="button"
-              className="flex shrink-0 items-center gap-2 rounded-lg bg-[#573FD1] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#4730b8]"
-            >
-              <Plus size={16} strokeWidth={2.5} />
-              Create Invoice
-            </button>
-          )}
 
           {/* ── Earnings expanded: locked Today badge + Export ─────────── */}
           {earningsExpanded && (

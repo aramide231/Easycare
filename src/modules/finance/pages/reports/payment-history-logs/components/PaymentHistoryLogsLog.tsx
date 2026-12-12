@@ -35,26 +35,27 @@ const PaymentHistoryLogsLog = () => {
         {/* ── Header ─────────────────────────────────────────────────── */}
         <div className="mb-5 flex flex-col gap-3 border-b border-[#D4D4D4] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="shrink-0 text-base font-semibold text-gray-900">
-            Payment History Bill
+            Search Payment History
           </h2>
 
-          <div className="flex flex-1 items-center gap-2">
+          <div className="flex flex-1 items-center justify-between">
             <LogSearchBar
               placeholder="Search with recipient name, ID or Amount"
               value={search}
               onChange={handleSearch}
               className="flex-1"
             />
+            <div className="flex gap-4">
+              <PaymentHistoryLogsDateFilter
+                value={dateRange}
+                onChange={handleDateRangeChange}
+              />
 
-            <PaymentHistoryLogsDateFilter
-              value={dateRange}
-              onChange={handleDateRangeChange}
-            />
-
-            <ExportButton
-              reportTitle="Payment History Logs"
-              tableRef={tableRef}
-            />
+              <ExportButton
+                reportTitle="Payment History Logs"
+                tableRef={tableRef}
+              />
+            </div>
           </div>
         </div>
 

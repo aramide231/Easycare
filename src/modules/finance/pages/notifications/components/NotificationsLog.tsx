@@ -14,7 +14,6 @@ const NotificationsLog = () => {
     paginatedItems,
     pageSize,
     handleSearch,
-    handleDelete,
   } = useNotifications();
 
   return (
@@ -40,7 +39,6 @@ const NotificationsLog = () => {
         records={paginatedItems}
         currentPage={currentPage}
         pageSize={pageSize}
-        onDelete={handleDelete}
       />
 
       {/* ── Pagination ───────────────────────────────────────────────── */}

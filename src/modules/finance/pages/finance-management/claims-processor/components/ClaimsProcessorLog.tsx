@@ -31,7 +31,7 @@ const ClaimsProcessorLog = () => {
           Claims Processor
         </h2>
 
-        <div className="flex flex-1 items-center gap-2">
+        <div className="flex flex-1 items-center justify-between">
           <LogSearchBar
             placeholder="Search with recipient name, ID or Amount"
             value={search}
@@ -39,12 +39,14 @@ const ClaimsProcessorLog = () => {
             className="flex-1"
           />
 
-          <ClaimsProcessorDateFilter
-            value={dateRange}
-            onChange={handleDateRangeChange}
-          />
+          <div className="flex gap-4">
+            <ClaimsProcessorDateFilter
+              value={dateRange}
+              onChange={handleDateRangeChange}
+            />
 
-          <ExportButton reportTitle="Claims Processor" tableRef={tableRef} />
+            <ExportButton reportTitle="Claims Processor" tableRef={tableRef} />
+          </div>
         </div>
       </div>
 

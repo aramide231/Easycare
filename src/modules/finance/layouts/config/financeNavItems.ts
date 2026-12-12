@@ -53,7 +53,7 @@ export const FINANCE_MANAGEMENT: NavItem[] = [
     link: "/finance/claims-processor",
   },
   {
-    label: "Defaulter's List",
+    label: "Debtors",
     icon: UserX,
     link: "/finance/defaulters-list",
   },

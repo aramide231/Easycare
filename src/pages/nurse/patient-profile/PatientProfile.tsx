@@ -24,7 +24,7 @@ import clientimage from "@/assets/image/haywhy.jpg";
 import SelectCategoryCard from "./components/SelectCategoryCard";
 import CategoryFormAccordion from "./components/CategoryFormAccordion";
 import ComingSoonPage from "@/components/ui/ComingSoonPage";
-import UploadedDocumentsSection from "@/components/patient/UploadedDocumentsSection";
+import AttachedDocumentsTab from "@/components/patient/AttachedDocumentsTab";
 import FlagPatientPanel from "@/components/patient/FlagPatientPanel";
 import { getNursingSections, nursingReportKey } from "./lib/nursingSections";
 import ClaimsProcessor from "@/pages/doctor/patientProfile/components/categories/financial/ClaimsProcessor";
@@ -79,12 +79,16 @@ const NursePatientProfile = () => {
   const [expandedCategories, setExpandedCategories] = useState<string[]>(
     location.state?.writeReport ? ["REPORT WRITING"] : [],
   );
-  const [isDetailsOpen, setIsDetailsOpen] = useState(() => typeof window === "undefined" || window.innerWidth >= 1280);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 1280,
+  );
   useEffect(() => {
     const tablet = window.matchMedia("(max-width: 1279px)");
-    const collapseOnTablet = () => {if (tablet.matches) setIsDetailsOpen(false);};
-    tablet.addEventListener("change",collapseOnTablet);
-    return () => tablet.removeEventListener("change",collapseOnTablet);
+    const collapseOnTablet = () => {
+      if (tablet.matches) setIsDetailsOpen(false);
+    };
+    tablet.addEventListener("change", collapseOnTablet);
+    return () => tablet.removeEventListener("change", collapseOnTablet);
   }, []);
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [previewCategoryName, setPreviewCategoryName] = useState("");
@@ -248,9 +252,12 @@ const NursePatientProfile = () => {
   };
 
   const handlePreviousRecords = () => {
-    navigate(`/nurse/previous-patient-records/${encodeURIComponent(patient.patientId)}`, {
-      state: { patient },
-    });
+    navigate(
+      `/nurse/previous-patient-records/${encodeURIComponent(patient.patientId)}`,
+      {
+        state: { patient },
+      },
+    );
   };
 
   if (!patient) {
@@ -698,18 +705,13 @@ const NursePatientProfile = () => {
               </div>
             )}
             {step === 3 && (
-              <div className="flex min-w-0 w-full flex-1 flex-col">
-                <h2 className="shrink-0 text-xs text-gray-400">Step 1</h2>
-                <h3 className="mb-4 shrink-0 text-sm font-semibold text-gray-800">
-                  Upload File
-                </h3>
-                <UploadedDocumentsSection
-                  patientName={`${patient.firstName} ${patient.lastName}`}
-                  patientId={patient.patientId}
-                  phoneNumber={patient.phoneNumber}
-                  variant="nurse"
-                />
-              </div>
+              <AttachedDocumentsTab
+                patientName={`${patient.firstName} ${patient.lastName}`}
+                patientId={patient.patientId}
+                phoneNumber={patient.phoneNumber}
+                variant="nurse"
+                showStepLabel
+              />
             )}
           </div>
 

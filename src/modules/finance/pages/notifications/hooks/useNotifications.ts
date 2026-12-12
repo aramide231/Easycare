@@ -10,27 +10,23 @@ import {
 
 export function useNotifications() {
   const [search, setSearch] = useState("");
-  const [deletedIds, setDeletedIds] = useState<Set<number>>(new Set());
 
   // ── Filter ─────────────────────────────────────────────────────────────────
 
   const filtered = useMemo<NotificationRecord[]>(() => {
     const q = search.toLowerCase().trim();
 
-    return mockNotificationRecords.filter((rec) => {
-      if (deletedIds.has(rec.id)) return false;
-
-      return (
+    return mockNotificationRecords.filter(
+      (rec) =>
         !q ||
         rec.patientName.toLowerCase().includes(q) ||
         rec.patientId.toLowerCase().includes(q) ||
         rec.phoneNumber.includes(q) ||
         rec.incomingType.toLowerCase().includes(q) ||
         rec.patientType.toLowerCase().includes(q) ||
-        rec.senderName.toLowerCase().includes(q)
-      );
-    });
-  }, [search, deletedIds]);
+        rec.senderName.toLowerCase().includes(q),
+    );
+  }, [search]);
 
   // ── Pagination ─────────────────────────────────────────────────────────────
 
@@ -44,10 +40,6 @@ export function useNotifications() {
     setCurrentPage(1);
   };
 
-  const handleDelete = (id: number) => {
-    setDeletedIds((prev) => new Set(prev).add(id));
-  };
-
   return {
     search,
     filtered,
@@ -57,6 +49,5 @@ export function useNotifications() {
     paginatedItems,
     pageSize,
     handleSearch,
-    handleDelete,
   };
 }

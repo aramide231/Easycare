@@ -13,7 +13,7 @@ import ProfileMenu from "@/components/header/ProfileMenu";
 
 export { patientControl as control, patientPrimary as primary, patientSecondary as secondary, usePatientLoad as useLoad };
 export function Pager({ meta, onPage }: { meta: PatientPage["meta"]; onPage: (page: number) => void }) {
-  return <nav aria-label="Saved record pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"><button className={patientSecondary} disabled={meta.current_page <= 1} onClick={() => onPage(meta.current_page - 1)}>Previous</button><span>Page {meta.current_page} of {meta.last_page} | {meta.total} records</span><button className={patientSecondary} disabled={meta.current_page >= meta.last_page} onClick={() => onPage(meta.current_page + 1)}>Next</button></nav>;
+  return <nav aria-label="Saved record pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"><button type="button" className={patientSecondary} disabled={meta.current_page <= 1} onClick={() => onPage(meta.current_page - 1)}>Previous</button><span>Page {meta.current_page} of {meta.last_page} | {meta.total} records</span><button type="button" className={patientSecondary} disabled={meta.current_page >= meta.last_page} onClick={() => onPage(meta.current_page + 1)}>Next</button></nav>;
 }
 export async function relatedRecord<T>(request: Promise<T>, unavailable: () => void): Promise<T> {
   try { return await request; }
@@ -101,7 +101,7 @@ export function CommandState({ command, reload }: { command: { uncertain: boolea
   return <>
     {command.error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"><p>{command.error}</p>{Object.entries(command.errors).map(([field, messages]) => <p className="mt-1 text-sm" key={field}>{field.replace(/_/g, " ")}: {messages.join(" ")}</p>)}</div>}
     {command.uncertain && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-4">The save may have completed. Retry the unchanged submission to confirm it. Leaving or refreshing discards this retry; check saved records before starting another submission.</p>}
-    {command.blocked && <div role="alert" className="rounded-lg border bg-white p-4"><p>This action cannot continue. Reload and review the latest saved record and your access before submitting again.</p><button className={patientSecondary + " mt-3"} onClick={reload}>Reload latest record</button></div>}
+    {command.blocked && <div role="alert" className="rounded-lg border bg-white p-4"><p>This action cannot continue. Reload and review the latest saved record and your access before submitting again.</p><button type="button" className={patientSecondary + " mt-3"} onClick={reload}>Reload latest record</button></div>}
   </>;
 }
 export function CommandSubmit({ command, label, disabled = false }: { command: { busy: boolean; uncertain: boolean; blocked: boolean }; label: string; disabled?: boolean }) {
