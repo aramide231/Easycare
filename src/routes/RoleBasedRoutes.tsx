@@ -21,6 +21,7 @@ import ReminderPage from "@frontdesk/pages/set-reminder/ReminderPage";
 // import Nurse component
 import PatientRecordScope from "@/pages/doctor/patientProfile/components/PatientRecordScope";
 import NurseDashboard from "@/pages/nurse/dashboard/Dashboard";
+import SavedNurseDashboard from "@/pages/nurse/dashboard/SavedNurseDashboard";
 import NursePatientProfile from "@/pages/nurse/patient-profile/PatientProfile";
 import NursePreviousRecords from "@/pages/nurse/patient-profile/PreviousPatientRecords";
 import NurseFlagProfile from "@/pages/nurse/patient-profile/flag-profile/FlagProfile";
@@ -39,7 +40,11 @@ import NurseMakeRequest from "@/pages/nurse/perform-action/make-request/MakeRequ
 import NurseSetReminder from "@/pages/nurse/perform-action/set-reminder/SetReminder";
 import NurseReportWriting from "@/pages/nurse/reports/report-writing/ReportWriting";
 import SavedNursingReports from "@/pages/nurse/reports/report-writing/SavedNursingReports";
-import MedicationRecords from "@pharmacy/pages/components/MedicationReturns";
+import { VisitMedicationRecords } from "@pharmacy/pages/components/MedicationReturns";
+import { StockDocuments } from "@pharmacy/pages/components/StockWorkspace";
+import SavedNotifications from "@administrative/pages/notifications/SavedNotifications";
+import SavedReminders from "@administrative/pages/perform-action/set-reminder/SavedReminders";
+import ClinicalRequests from "@/pages/shared/ClinicalRequests";
 import VisitInvestigations, { SavedDiagnosticsList } from "@/pages/diagnostics/saved/InvestigationLists";
 import SavedInvestigation from "@/pages/diagnostics/saved/SavedInvestigation";
 import NurseRequisition from "@/pages/nurse/reports/requisition/Requisition";
@@ -227,9 +232,9 @@ const RoleBasedRoutes = () => {
 
         {/* Nurse */}
         <Route path="/nurse" element={<NurseLayout />}>
-          <Route index element={<NurseDashboard />} />
-          <Route path="dashboard" element={<NurseDashboard />} />
-          <Route path="notifications" element={<Notifications />} />
+          <Route index element={IS_DEMO ? <NurseDashboard /> : <SavedNurseDashboard />} />
+          <Route path="dashboard" element={IS_DEMO ? <NurseDashboard /> : <SavedNurseDashboard />} />
+          <Route path="notifications" element={IS_DEMO ? <Notifications /> : <SavedNotifications />} />
           <Route
             path="admission"
             element={IS_DEMO ? <NurseAdmission /> : <AdmissionsPage />}
@@ -248,8 +253,8 @@ const RoleBasedRoutes = () => {
               )
             }
           />
-          <Route path="make-request" element={<NurseMakeRequest />} />
-          <Route path="reminder" element={<NurseSetReminder />} />
+          <Route path="make-request" element={IS_DEMO ? <NurseMakeRequest /> : <ClinicalRequests role="nurse" />} />
+          <Route path="reminder" element={IS_DEMO ? <NurseSetReminder /> : <SavedReminders />} />
           <Route
             path="reports/admission"
             element={IS_DEMO ? <NurseAdmissionReport /> : <AdmissionsPage />}
@@ -316,10 +321,10 @@ const RoleBasedRoutes = () => {
           />
           <Route
             path="dispensed-drugs"
-            element={IS_DEMO ? <NurseDispensedDrugsReport /> : <MedicationRecords nursing />}
+            element={IS_DEMO ? <NurseDispensedDrugsReport /> : <VisitMedicationRecords nursing />}
           />
           <Route path="report-writing" element={IS_DEMO ? <NurseReportWriting /> : <SavedNursingReports />} />
-          <Route path="requisition" element={<NurseRequisition />} />
+          <Route path="requisition" element={IS_DEMO ? <NurseRequisition /> : <StockDocuments title="Requisition" fixedKind="requisition" />} />
           <Route
             path="patient-profile/:id"
             element={
@@ -342,7 +347,7 @@ const RoleBasedRoutes = () => {
             path="visits"
             element={<VisitRegister initialQueues mineOnly />}
           />
-          <Route path="notifications-doctor" element={<DoctorNotification />} />
+          <Route path="notifications-doctor" element={IS_DEMO ? <DoctorNotification /> : <SavedNotifications />} />
           <Route
             path="patient-profile/:id"
             element={
@@ -381,7 +386,7 @@ const RoleBasedRoutes = () => {
           />
           <Route
             path="dispensed-drugs"
-            element={<NurseDispensedDrugsReport />}
+            element={IS_DEMO ? <NurseDispensedDrugsReport /> : <VisitMedicationRecords issuesOnly />}
           />
           <Route
             path="discharge"
@@ -393,8 +398,8 @@ const RoleBasedRoutes = () => {
               )
             }
           />
-          <Route path="make-request" element={<DoctorMakeRequest />} />
-          <Route path="set-reminder" element={<ReminderPage />} />
+          <Route path="make-request" element={IS_DEMO ? <DoctorMakeRequest /> : <ClinicalRequests role="doctor" />} />
+          <Route path="set-reminder" element={IS_DEMO ? <ReminderPage /> : <SavedReminders />} />
           <Route
             path="reports/admission"
             element={IS_DEMO ? <DoctorAdmissionReport /> : <AdmissionsPage />}
@@ -409,7 +414,7 @@ const RoleBasedRoutes = () => {
               )
             }
           />
-          <Route path="doctor-logs" element={<DoctorLogsReport />} />
+          <Route path="doctor-logs" element={IS_DEMO ? <DoctorLogsReport /> : <VisitRegister completedOnly />} />
           <Route
             path="immunization"
             element={
@@ -472,18 +477,19 @@ const RoleBasedRoutes = () => {
           />
           <Route
             path="requisition"
-            element={<ComingSoonPage title="Requisition" />}
+            element={IS_DEMO ? <ComingSoonPage title="Requisition" /> : <StockDocuments title="Requisition" fixedKind="requisition" />}
           />
         </Route>
 
         {/* Diagnostics / Laboratory — hooked up from EasyCare-Aramide */}
         <Route path="/diagnostics" element={<DiagnosticsLayout />}>
           <Route index element={<DiagnosticsDashboard />} />
-          <Route path="notifications" element={<DiagnosticsNotifications />} />
+          <Route path="notifications" element={IS_DEMO ? <DiagnosticsNotifications /> : <SavedNotifications />} />
           <Route path="visitation-logs" element={IS_DEMO ? <VisitationLog /> : <SavedDiagnosticsList key="queue" mode="queue" />} />
-          <Route path="make-request" element={<MakeRequest />} />
+          <Route path="make-request" element={IS_DEMO ? <MakeRequest /> : <ClinicalRequests role="diagnostics" />} />
           <Route path="investigative-list" element={IS_DEMO ? <InvestigativeList /> : <SavedDiagnosticsList key="catalog" mode="catalog" />} />
-          <Route path="set-reminder" element={<DiagnosticsSetReminder />} />
+          <Route path="set-reminder" element={IS_DEMO ? <DiagnosticsSetReminder /> : <SavedReminders />} />
+          {!IS_DEMO && <Route path="requisition" element={<StockDocuments title="Department requisitions" fixedKind="requisition" />} />}
           <Route path="request-logs" element={IS_DEMO ? <DiagnosticsRequestLogs /> : <SavedDiagnosticsList key="orders" mode="orders" />} />
           <Route path="investigation-logs" element={IS_DEMO ? <InvestigationLogs /> : <SavedDiagnosticsList key="results" mode="results" />} />
           <Route

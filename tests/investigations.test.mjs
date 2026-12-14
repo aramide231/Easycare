@@ -7,6 +7,7 @@ const originalFetch = globalThis.fetch;
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const api = loadSource("src/api/investigations.ts");
+const { departmentFilter, diagnosticItemPath, diagnosticsModule } = loadSource("src/pages/diagnostics/saved/diagnosticWorkspace.ts");
 
 const visit = { id: 10, version: 2, patient_id: 11, patient: { version: 4 },
   current_assignment: { id: 12, version: 3, doctor_id: 1 } };
@@ -21,6 +22,30 @@ function session() {
   setCsrfToken("test-csrf");
 }
 afterEach(() => { useAuthStore.getState().clearAuth(); globalThis.fetch = originalFetch; });
+
+test("both diagnostic workspaces preserve saved order and result IDs in item links", () => {
+  for (const module of ["diagnostics", "diagnostics-and-radiologist"]) {
+    assert.equal(diagnosticsModule(`/${module}/visitation-logs`), module);
+    assert.equal(diagnosticItemPath(module, 13, 14, 20), `/${module}/investigation-profile/14?order=13&result=20`);
+  }
+  assert.equal(diagnosticItemPath(null, 13, 14, 20), "/investigations/orders/13/items/14?result=20");
+  assert.equal(departmentFilter("unsupported"), "");
+});
+
+test("catalog and work queue send their selected department to the server", async () => {
+  session();
+  globalThis.fetch = async (input) => {
+    const url = new URL(input, "http://localhost");
+    assert.equal(url.searchParams.get("department"), "radiology");
+    assert.equal(url.searchParams.get("page"), "2");
+    if (url.pathname.endsWith("/catalog")) assert.equal(url.searchParams.get("q"), "Synthetic test");
+    else assert.equal(url.pathname, "/api/v1/investigations/queue");
+    return Response.json({ data: [], meta: { current_page: 2, total: 0, last_page: 2 } });
+  };
+  const signal = new AbortController().signal;
+  await api.investigationCatalog(2, signal, false, "Synthetic test", "radiology");
+  await api.investigationQueue({ page: 2, department: "radiology" }, signal);
+});
 
 test("requests pin the test version and schema under the current assigned visit", async () => {
   session();

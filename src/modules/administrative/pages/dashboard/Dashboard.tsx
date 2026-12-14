@@ -1,7 +1,7 @@
 import { IS_DEMO } from "@/config/dataSource";
 import DashboardPreview from "./Dashboard.preview";
-import AdminDashboardPage from "./AdminDashboardPage";
+import SavedDashboard from "./SavedDashboard";
 
 export default function Dashboard() {
-  return IS_DEMO ? <DashboardPreview /> : <AdminDashboardPage />;
+  return IS_DEMO ? <DashboardPreview /> : <SavedDashboard />;
 }

@@ -52,8 +52,8 @@ const list = <T,>(path: string, filters: Record<string, string | number>, signal
   Object.entries(filters).forEach(([key, value]) => { if (value !== "") query.set(key, String(value)); });
   return apiFetch<PatientPage<T>>(path + "?" + query, { signal });
 };
-export const investigationCatalog = (page: number, signal: AbortSignal, active = false, q = "") =>
-  list<InvestigationTest>(root + "/catalog", { page, active: active ? 1 : "", q }, signal);
+export const investigationCatalog = (page: number, signal: AbortSignal, active = false, q = "", department: Department | "" = "") =>
+  list<InvestigationTest>(root + "/catalog", { page, active: active ? 1 : "", q, department }, signal);
 export const investigationQueue = (filters: Record<string, string | number>, signal: AbortSignal) => list<QueueItem>(root + "/queue", filters, signal);
 export const investigationOrders = (filters: Record<string, string | number>, signal: AbortSignal) => list<InvestigationOrder>(root + "/orders", filters, signal);
 export const investigationResults = (filters: Record<string, string | number>, signal: AbortSignal, item?: number) =>

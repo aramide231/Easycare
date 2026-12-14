@@ -6,9 +6,9 @@ type Props = {
   currentPage: number;
   pageSize: number;
   tableRef: React.RefObject<HTMLTableElement>;
-  onEdit: (staff: StaffRecord) => void;
+  onEdit?: (staff: StaffRecord) => void;
   onDetails: (staff: StaffRecord) => void;
-  onDelete: (staff: StaffRecord) => void;
+  onDelete?: (staff: StaffRecord) => void;
 };
 
 const StaffTable = ({
@@ -74,7 +74,7 @@ const StaffTable = ({
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-gray-200">
-                      <img
+                      {record.dp && <img
                         src={record.dp}
                         alt={record.name}
                         className="h-full w-full object-cover"
@@ -85,9 +85,9 @@ const StaffTable = ({
                             (target.nextElementSibling as HTMLElement).style.display = "flex";
                           }
                         }}
-                      />
+                      />}
                       <div
-                        className="hidden h-full w-full items-center justify-center bg-[#573FD1] text-sm font-semibold text-white"
+                        className={`${record.dp ? "hidden" : "flex"} h-full w-full items-center justify-center bg-[#573FD1] text-sm font-semibold text-white`}
                       >
                         {record.name.charAt(0).toUpperCase()}
                       </div>

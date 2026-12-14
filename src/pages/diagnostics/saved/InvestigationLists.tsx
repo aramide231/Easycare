@@ -1,36 +1,34 @@
 ﻿import { useState } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { patientId } from "@/api/patients";
 import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { investigationCatalog, investigationOrders, investigationQueue, investigationResults, requestInvestigation,
   type InvestigationTest, type RequestedTest } from "@/api/investigations";
 import { CommandState, CommandSubmit, LoadState, Pager, control, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
-import { activeVisit, canViewInvestigations, card, diagnosticLink } from "./diagnosticWorkspace";
+import { activeVisit, canViewInvestigations, card, departmentFilter, diagnosticItemPath, diagnosticLink, diagnosticsModule } from "./diagnosticWorkspace";
 
 const cell = "whitespace-nowrap border-b border-gray-200 px-4 py-3";
 const statuses = ["requested", "collected", "processing", "completed", "cancelled"];
 const resultStatuses = ["draft", "submitted", "verified", "released", "voided"];
-const profilePath = (orderId: number, itemId: number, resultId?: number) => "/investigations/orders/" + orderId + "/items/" + itemId + (resultId ? "?result=" + resultId : "");
 
 export function SavedDiagnosticsList({ mode }: { mode: "queue" | "orders" | "results" | "catalog" }) {
   const { user } = useAuth();
-  const module = useLocation().pathname.split("/")[1];
-  const itemLink = (order: number, item: number, result?: number) => module === "diagnostics" || module === "diagnostics-and-radiologist"
-    ? "/" + module + "/investigation-profile/" + item + "?order=" + order + (result ? "&result=" + result : "")
-    : profilePath(order, item, result);
+  const module = diagnosticsModule(useLocation().pathname);
+  const itemLink = (order: number, item: number, result?: number) => diagnosticItemPath(module, order, item, result);
   const grants = user?.permissions ?? [];
   const catalog = mode === "catalog";
   const results = mode === "results";
   const canView = catalog ? grants.includes("investigations.catalog.view") : canViewInvestigations(grants) && (!results || grants.includes("investigations.results.view"));
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
-  const [department, setDepartment] = useState("");
+  const [params, setParams] = useSearchParams();
+  const department = departmentFilter(params.get("department"));
   const [query, setQuery] = useState("");
   const rows = useLoad("diagnostics-list-" + [mode, page, status, department, query].join(":"), async (signal) => {
     const filters = { page, status, department };
     if (mode === "catalog") {
-      const response = await investigationCatalog(page, signal, false, query.trim());
+      const response = await investigationCatalog(page, signal, false, query.trim(), department);
       return { meta: response.meta, rows: response.data.map((test) => ({ id: test.id, label: test.name,
         detail: test.department, status: test.is_active && test.service.is_active ? "Active" : "Inactive", info: "Form v" + test.version })) };
     }
@@ -43,7 +41,8 @@ export function SavedDiagnosticsList({ mode }: { mode: "queue" | "orders" | "res
       const response = await investigationOrders(filters, signal);
       return { meta: response.meta, rows: response.data.map((order) => ({ id: order.id,
         label: order.patient.first_name + " " + order.patient.last_name, detail: order.patient.mrn,
-        status: order.status, info: hospitalTime(order.requested_at), items: order.items })) };
+        status: order.status, info: hospitalTime(order.requested_at), items: order.items.filter((item) =>
+          (!department || item.department === department) && (!status || item.status === status)) })) };
     }
     const response = await investigationQueue(filters, signal);
     return { meta: response.meta, rows: response.data.map((item) => ({ id: item.id, label: item.test_snapshot.name, detail: item.patient.mrn + " · " + item.patient.first_name + " " + item.patient.last_name,
@@ -58,7 +57,13 @@ export function SavedDiagnosticsList({ mode }: { mode: "queue" | "orders" | "res
           <label className="text-sm">Status<select className={control} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
             <option value="">{mode === "queue" ? "Pending" : "All current"}</option>{(results ? resultStatuses : statuses).map((value) => <option key={value}>{value}</option>)}
           </select></label>}
-        {!catalog && !results && <label className="text-sm">Department<select className={control} value={department} onChange={(event) => { setDepartment(event.target.value); setPage(1); }}>
+        {!results && <label className="text-sm">Department<select className={control} value={department} onChange={(event) => {
+          const next = new URLSearchParams(params);
+          if (event.target.value) next.set("department", event.target.value);
+          else next.delete("department");
+          setParams(next, { replace: true });
+          setPage(1);
+        }}>
           <option value="">All departments</option><option value="laboratory">Laboratory</option><option value="radiology">Radiology</option>
         </select></label>}
       </div>
@@ -68,7 +73,7 @@ export function SavedDiagnosticsList({ mode }: { mode: "queue" | "orders" | "res
           <tbody>{rows.data.rows.map((row) => <tr key={row.id} className="hover:bg-gray-50">
             <td className={cell}>{row.label}</td><td className={cell}>{row.detail}</td><td className={cell}>{row.status}</td><td className={cell}>{row.info}</td>
             <td className={cell}>{"path" in row && row.path ? <Link className={diagnosticLink} to={row.path}>Open</Link> : "items" in row && row.items?.map((item) =>
-              <Link className={diagnosticLink + " block"} key={item.id} to={itemLink(item.order_id, item.id)}>{item.test_snapshot.name}</Link>)}</td>
+              <Link className={diagnosticLink + " block"} key={item.id} to={itemLink(item.order_id, item.id)}>{item.test_snapshot.name} · {item.status}</Link>)}</td>
           </tr>)}</tbody></table></div>}
         <Pager meta={rows.data.meta} onPage={setPage} />
       </>}
@@ -136,7 +141,7 @@ export default function VisitInvestigations() {
         {!orders.data.data.length && <p>No saved requests.</p>}
         {orders.data.data.filter((order) => order.encounter_id === visitId && order.patient_id === row?.patient_id).map((order) => <div className="space-y-1 rounded-lg border p-3 text-sm" key={order.id}>
           <p>Request #{order.id} · {order.status} · {hospitalTime(order.requested_at)}</p>
-          {order.items.map((item) => <Link key={item.id} className={diagnosticLink + " block"} to={profilePath(order.id, item.id)}>{item.test_snapshot.name} · {item.status}</Link>)}
+          {order.items.map((item) => <Link key={item.id} className={diagnosticLink + " block"} to={diagnosticItemPath(null, order.id, item.id)}>{item.test_snapshot.name} · {item.status}</Link>)}
         </div>)}<Pager meta={orders.data.meta} onPage={setPage} /></>}
     </>}
   </section>;

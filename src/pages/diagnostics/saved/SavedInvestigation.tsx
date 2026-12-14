@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { downloadResultAttachment, changeInvestigationItem, investigationOrder, investigationOrderHistory, investigationResult,
   investigationResultHistory, investigationResults, saveInvestigationResult,
   type Attachment, type InvestigationItem, type InvestigationOrder, type InvestigationResult, type ItemAction,
@@ -10,7 +10,7 @@ import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { createSessionObjectUrl, revokeSessionObjectUrl } from "@/lib/sessionScope";
 import { CommandState, CommandSubmit, LoadState, Pager, Reason, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
-import { activeVisit, canViewInvestigations, card, diagnosticLink } from "./diagnosticWorkspace";
+import { activeVisit, canViewInvestigations, card, diagnosticLink, diagnosticsModule } from "./diagnosticWorkspace";
 
 function ItemCommand({ visit, order, item, action, onSaved }: {
   visit: Visit; order: InvestigationOrder; item: InvestigationItem; action: ItemAction; onSaved: () => void;
@@ -229,6 +229,7 @@ function ItemWorkspace({ order, item, visit, reload, initialResult }: {
 export default function SavedInvestigation({ legacy = false }: { legacy?: boolean }) {
   const { user } = useAuth();
   const params = useParams();
+  const module = diagnosticsModule(useLocation().pathname);
   const [search, setSearch] = useSearchParams();
   const orderId = patientId(legacy ? search.get("order") : params.orderId);
   const itemId = patientId(legacy ? params.id : params.itemId);
@@ -237,10 +238,11 @@ export default function SavedInvestigation({ legacy = false }: { legacy?: boolea
   const item = order.data?.items.find(({ id, encounter_id }) => id === itemId && encounter_id === order.data?.encounter_id);
   const visit = useLoad("investigation-visit-" + order.data?.encounter_id, (signal) => getVisit(order.data!.encounter_id, signal), !!item);
   const resultId = patientId(search.get("result"));
+  const queuePath = module ? `/${module}/visitation-logs${item ? "?department=" + item.department : ""}` : "/investigations";
   const refresh = (savedId?: number) => { if (savedId) setSearch({ ...(legacy && orderId ? { order: String(orderId) } : {}), result: String(savedId) }, { replace: true }); order.reload(); visit.reload(); };
   if (!canView) return <p role="alert">Your account needs investigation access.</p>;
-  if (!orderId || !itemId) return <section className={card}><p>Choose a saved test from the work queue.</p><Link className={diagnosticLink} to="/investigations">Open work queue</Link></section>;
-  return <div className="space-y-5"><Link className={diagnosticLink} to="/investigations">Investigation work queue</Link><LoadState {...order} /><LoadState {...visit} />
+  if (!orderId || !itemId) return <section className={card}><p>Choose a saved test from the work queue.</p><Link className={diagnosticLink} to={queuePath}>Open work queue</Link></section>;
+  return <div className="space-y-5"><Link className={diagnosticLink} to={queuePath}>Investigation work queue</Link><LoadState {...order} /><LoadState {...visit} />
     {order.data && !item && <p role="alert">This test is unavailable.</p>}
     {order.data && item && visit.data?.data.patient_id === order.data.patient_id &&
       <ItemWorkspace key={orderId + ":" + itemId + ":" + resultId} order={order.data} item={item} visit={visit.data.data} initialResult={resultId} reload={refresh} />}

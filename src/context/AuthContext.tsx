@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect } from "react";
 import type { AuthContextType, AuthProviderProps, User } from "./types";
 import { clearLegacyIdentity, loginStaff, logoutStaff, restoreSession, watchSessionChanges } from "@/api/auth/session";
 import { useAuthStore } from "@/store/useAuthStore";
-import { ROLE_HOME_PATHS } from "@/lib/authRoutes";
+import { hasFinanceWorkspace, hasHmoWorkspace, ROLE_HOME_PATHS } from "@/lib/authRoutes";
 import type { StaffUser } from "@/types/session";
 
 const AuthContext = createContext<AuthContextType>({
@@ -24,7 +24,8 @@ function displayUser(staff: StaffUser): User {
     fullName: staff.name,
     userRole: roles.find((role) => role in ROLE_HOME_PATHS
       && (role !== "admin" || (staff.permissions.includes("staff.manage") || staff.permissions.includes("audit.view") || staff.permissions.includes("files.view_own"))))
-      || ((staff.permissions.includes("staff.manage") || staff.permissions.includes("audit.view") || staff.permissions.includes("files.view_own")) ? "admin" : ""),
+      || ((staff.permissions.includes("staff.manage") || staff.permissions.includes("audit.view") || staff.permissions.includes("files.view_own")) ? "admin" :
+        roles.includes("admin") ? "administrative" : hasHmoWorkspace(staff.permissions) ? "hmo" : hasFinanceWorkspace(staff.permissions) ? "finance" : ""),
     roles,
     permissions: staff.permissions,
   };

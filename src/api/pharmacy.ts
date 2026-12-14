@@ -7,6 +7,15 @@ export interface StockBatch { id: number; drug_id: number; batch_number: string;
 export interface StockSupplier { id: number; version: number; name: string }
 export interface SupplierInput { code: string; name: string; contact_name: string | null; phone: string | null; address: string | null; reason: string; current_password: string }
 export interface StockBalance { store_id: number; batch_id: number; drug_name: string; batch_number: string; expires_on: string; quantity: string; version: number }
+export function stockExpiryStatus(expiresOn: string, hospitalDay: string) {
+  const expiry = Date.parse(expiresOn + "T00:00:00Z");
+  const today = Date.parse(hospitalDay + "T00:00:00Z");
+  if (!Number.isFinite(expiry) || !Number.isFinite(today) || new Date(expiry).toISOString().slice(0, 10) !== expiresOn) return null;
+  const days = (expiry - today) / 86_400_000;
+  if (days < 0) return "Expired";
+  if (days === 0) return "Expires today";
+  return days <= 30 ? "Expires within 30 days" : null;
+}
 export interface StockMovement { id: number; batch_id: number; store_id: number; kind: string; quantity: string; recorded_at: string }
 export type StockKind = "receipt" | "opening" | "transfer" | "requisition" | "adjustment_in" | "adjustment_out" | "damage" | "expiry";
 export type StockAction = "submit" | "approve" | "reject" | "cancel";

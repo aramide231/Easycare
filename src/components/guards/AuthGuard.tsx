@@ -3,6 +3,7 @@
 
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { IS_DEMO } from "@/config/dataSource";
 import {
   AUTH_SIGNIN_PATH,
   getRoleHomePath,
@@ -23,6 +24,7 @@ export const AuthGuard = () => {
       location.pathname,
       user.roles || [],
       user.permissions || [],
+      IS_DEMO,
     )
   ) {
     return (

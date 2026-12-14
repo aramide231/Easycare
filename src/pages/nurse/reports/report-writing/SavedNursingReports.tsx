@@ -1,8 +1,8 @@
 ﻿import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { canReadClinical, clinicalCommand, clinicalOptions, listClinical, type ClinicalInput, type Payload } from "@/api/clinical";
 import { patientId, type PatientRecord } from "@/api/patients";
-import { hospitalTime, listVisits, type Visit } from "@/api/visits";
+import { getVisit, hospitalTime, listVisits, type Visit } from "@/api/visits";
 import { CommandState, LoadState, Pager, PatientPicker, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
 import { ReportWritingScreen } from "../../patient-profile/nurse-categories/ReportWriting";
@@ -67,18 +67,30 @@ function VisitReports({ visit }: { visit: Visit }) {
   </div>;
 }
 
-export default function SavedNursingReports() {
-  const { user } = useAuth();
-  const canView = canReadClinical(user?.permissions, "entry");
+function SelectedVisitReports({ visitId }: { visitId: number }) {
+  const visit = useLoad("nursing-report-visit:" + visitId, (signal) => getVisit(visitId, signal));
+
+  return <>
+    <LoadState {...visit} />
+    {visit.data && <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-semibold">{visit.data.data.patient.first_name} {visit.data.data.patient.last_name} · Visit #{visitId}</h1>
+        <Link className="text-sm text-[#71349a] underline" to={"/visits/" + visitId}>Back to visit</Link>
+      </div>
+      <VisitReports key={visitId + ":" + visit.data.data.version} visit={visit.data.data} />
+    </>}
+  </>;
+}
+
+function PatientReportPicker() {
   const [patient, setPatient] = useState<PatientRecord | null>(null);
   const [visitId, setVisitId] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const visits = useLoad("nursing-patient-visits-" + patient?.id + ":" + page,
-    (signal) => listVisits({ patient_id: patient!.id, page }, false, signal), canView && !!patient);
+    (signal) => listVisits({ patient_id: patient!.id, page }, false, signal), !!patient);
   const visit = visits.data?.data.find((row) => row.id === visitId && row.patient_id === patient?.id);
 
-  if (!canView) return <p role="alert">Your account needs access to clinical records.</p>;
-  return <div className="mx-auto w-full max-w-5xl space-y-4 rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+  return <>
     <PatientPicker value={patient} onChange={(value) => { setPatient(value); setVisitId(null); setPage(1); }} />
     {patient && <><LoadState {...visits} />
       <label className="block text-xs font-medium text-gray-700">Visit<select className={picker} value={visitId ?? ""} onChange={(event) => setVisitId(patientId(event.target.value))}>
@@ -88,5 +100,17 @@ export default function SavedNursingReports() {
       {visits.data && <Pager meta={visits.data.meta} onPage={(value) => { setVisitId(null); setPage(value); }} />}
     </>}
     {visit && <VisitReports key={visit.id + ":" + visit.version} visit={visit} />}
+  </>;
+}
+
+export default function SavedNursingReports() {
+  const { user } = useAuth();
+  const [params] = useSearchParams();
+  const visitId = patientId(params.get("visit"));
+  if (!canReadClinical(user?.permissions, "entry")) return <p role="alert">Your account needs access to clinical records.</p>;
+  if (params.has("visit") && visitId === null) return <p role="alert">Choose a saved visit.</p>;
+
+  return <div className="mx-auto w-full max-w-5xl space-y-4 rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+    {visitId === null ? <PatientReportPicker /> : <SelectedVisitReports key={visitId} visitId={visitId} />}
   </div>;
 }

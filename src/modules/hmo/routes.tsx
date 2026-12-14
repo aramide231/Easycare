@@ -7,6 +7,11 @@ import { lazy } from "react";
 import { Route } from "react-router-dom";
 
 import HmoLayout from "@hmo/layouts/HmoLayout";
+import SavedPatientLedger from "@/pages/financial/SavedPatientLedger";
+import SavedFinancialCatalog from "@/pages/financial/SavedFinancialCatalog";
+import SavedFinancialReports from "@/pages/financial/SavedFinancialReports";
+import SavedReminders from "@administrative/pages/perform-action/set-reminder/SavedReminders";
+import SavedNotifications from "@administrative/pages/notifications/SavedNotifications";
 
 const HmoDashboard = lazy(() => import("@hmo/pages/dashboard/Dashboard"));
 const HmoNotifications = lazy(
@@ -78,13 +83,17 @@ const PreviousPatientRecords = lazy(
 export function HmoRoutes() {
   return (
     <Route path="/hmo" element={<HmoLayout />}>
-      <Route index element={<HmoDashboard />} />
-      <Route path="dashboard" element={<HmoDashboard />} />
-      <Route path="notifications" element={<HmoNotifications />} />
-      <Route path="registration" element={<HmoRegistration />} />
-      <Route path="account-review" element={<HmoAccountReview />} />
-      <Route path="bill-summary" element={<HmoBillSummary />} />
-      <Route path="claims-processor" element={<HmoClaimsProcessor />} />
+      <Route index element={IS_DEMO ? <HmoDashboard /> : <SavedFinancialReports mode="hmo" />} />
+      <Route path="dashboard" element={IS_DEMO ? <HmoDashboard /> : <SavedFinancialReports mode="hmo" />} />
+      <Route path="notifications" element={IS_DEMO ? <HmoNotifications /> : <SavedNotifications />} />
+      <Route path="registration" element={IS_DEMO ? <HmoRegistration /> : <SavedFinancialCatalog key="registration" initialKind="providers" />} />
+      <Route path="account-review" element={IS_DEMO ? <HmoAccountReview /> : <SavedPatientLedger insurer title="HMO Account Review" />} />
+      <Route path="bill-summary" element={IS_DEMO ? <HmoBillSummary /> : <SavedPatientLedger insurer mode="invoices" title="HMO Bill Summary" />} />
+      <Route path="claims-processor" element={IS_DEMO ? <HmoClaimsProcessor /> : <SavedPatientLedger insurer mode="claims" title="HMO Claims" />} />
+      {!IS_DEMO && <>
+        <Route path="coverages" element={<SavedPatientLedger insurer mode="coverages" title="Verified Coverages" />} />
+        <Route path="remittances" element={<SavedFinancialCatalog key="remittances" initialKind="remittances" />} />
+      </>}
       <Route
         path="admission"
         element={IS_DEMO ? <HmoAdmission /> : <AdmissionsPage />}
@@ -103,8 +112,8 @@ export function HmoRoutes() {
           )
         }
       />
-      <Route path="service-list" element={<HmoServiceList />} />
-      <Route path="reminder" element={<HmoSetReminder />} />
+      <Route path="service-list" element={IS_DEMO ? <HmoServiceList /> : <SavedFinancialCatalog key="tariffs" initialKind="imports" />} />
+      <Route path="reminder" element={IS_DEMO ? <HmoSetReminder /> : <SavedReminders />} />
       <Route
         path="ante-natal-logs"
         element={
@@ -141,15 +150,15 @@ export function HmoRoutes() {
       />
       <Route
         path="admission-bill-logs"
-        element={IS_DEMO ? <HmoAdmissionBillLogs /> : <AdmissionsPage />}
+        element={IS_DEMO ? <HmoAdmissionBillLogs /> : <SavedPatientLedger insurer mode="accommodation" title="Admission Billing Assessments" />}
       />
       <Route
         path="ins-registration-logs"
-        element={<HmoInsRegistrationLogs />}
+        element={IS_DEMO ? <HmoInsRegistrationLogs /> : <SavedPatientLedger insurer mode="insurance" title="Insurance Registration" />}
       />
       <Route
         path="pre-authorisation-logs"
-        element={<HmoPreAuthorisationLogs />}
+        element={IS_DEMO ? <HmoPreAuthorisationLogs /> : <SavedPatientLedger insurer mode="preauthorizations" title="Pre-authorisation Logs" />}
       />
       <Route
         path="patient-profile/:id"

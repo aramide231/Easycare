@@ -4,10 +4,12 @@ import { Route } from "react-router-dom";
 import PharmacyLayout from "@pharmacy/layouts/PharmacyLayout";
 import ComingSoonPage from "@/components/ui/ComingSoonPage";
 import { IS_DEMO } from "@/config/dataSource";
+import { PatientRouteRedirect } from "@/components/patient/patientWorkspace";
 
 const PharmacyDashboard = lazy(
   () => import("@pharmacy/pages/dashboard/PharmacyDashboard"),
 );
+const SavedPharmacyDashboard = lazy(() => import("@pharmacy/pages/dashboard/SavedPharmacyDashboard"));
 const PharmacyNotifications = lazy(
   () => import("@pharmacy/pages/notifications/PharmacyNotifications"),
 );
@@ -28,8 +30,11 @@ const ReminderPage = lazy(
 );
 const Inventory = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockInventory }) => ({ default: StockInventory })));
 const Documents = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockDocuments }) => ({ default: StockDocuments })));
-const Returns = lazy(() => import("@pharmacy/pages/components/MedicationReturns"));
+const MedicationRecords = lazy(() => import("@pharmacy/pages/components/MedicationReturns").then(({ VisitMedicationRecords }) => ({ default: VisitMedicationRecords })));
 const SavedPurchases = lazy(() => import("@pharmacy/pages/purchases/SavedPurchases"));
+const SavedNotifications = lazy(() => import("@administrative/pages/notifications/SavedNotifications"));
+const SavedReminders = lazy(() => import("@administrative/pages/perform-action/set-reminder/SavedReminders"));
+const Admissions = lazy(() => import("@/pages/visits/Admissions").then(({ AdmissionsPage }) => ({ default: AdmissionsPage })));
 
 /**
  * Pharmacy module routes — self-contained under /pharmacy.
@@ -37,30 +42,31 @@ const SavedPurchases = lazy(() => import("@pharmacy/pages/purchases/SavedPurchas
 export function PharmacyRoutes() {
   return (
     <Route path="/pharmacy" element={<PharmacyLayout />}>
-      <Route index element={<PharmacyDashboard />} />
-      <Route path="notifications" element={<PharmacyNotifications />} />
+      <Route index element={IS_DEMO ? <PharmacyDashboard /> : <SavedPharmacyDashboard />} />
+      <Route path="notifications" element={IS_DEMO ? <PharmacyNotifications /> : <SavedNotifications />} />
       <Route path="main-store" element={IS_DEMO ? <MainStore /> : <Inventory title="Main Store" kind="main" />} />
       <Route path="purchases" element={IS_DEMO ? <Purchases /> : <SavedPurchases />} />
       <Route path="dispense-store" element={IS_DEMO ? <DispenseStore /> : <Inventory title="Dispense Store" kind="dispensary" />} />
-      <Route path="med-tracking" element={IS_DEMO ? <MedTracking /> : <Returns issuesOnly allowDispense />} />
+      <Route path="med-tracking" element={IS_DEMO ? <MedTracking /> : <MedicationRecords issuesOnly allowDispense />} />
+      {!IS_DEMO && <Route path="stock-expiry" element={<Inventory title="Stock Expiry" expiryOnly />} />}
       <Route
         path="store-request"
         element={IS_DEMO ? <ComingSoonPage title="Store Request" /> : <Documents title="Store Request" fixedKind="requisition" />}
       />
-      <Route path="return-med" element={IS_DEMO ? <ReturnMed /> : <Returns />} />
-      <Route path="set-reminder" element={<ReminderPage />} />
+      <Route path="return-med" element={IS_DEMO ? <ReturnMed /> : <MedicationRecords />} />
+      <Route path="set-reminder" element={IS_DEMO ? <ReminderPage /> : <SavedReminders />} />
       <Route
         path="admission-logs"
-        element={<ComingSoonPage title="Admission Logs" />}
+        element={IS_DEMO ? <ComingSoonPage title="Admission Logs" /> : <Admissions reportTitle="Admission Logs" />}
       />
       <Route
         path="discharge-logs"
-        element={<ComingSoonPage title="Discharge Logs" />}
+        element={IS_DEMO ? <ComingSoonPage title="Discharge Logs" /> : <Admissions initialStatus="discharged" reportTitle="Discharge Logs" />}
       />
       <Route path="purchase-logs" element={IS_DEMO ? <PurchaseLogs /> : <Documents title="Purchase Logs" fixedKind="receipt" postedOnly />} />
       <Route
         path="dispensed-med-logs"
-        element={IS_DEMO ? <ComingSoonPage title="Dispensed Med. Logs" /> : <Returns issuesOnly />}
+        element={IS_DEMO ? <ComingSoonPage title="Dispensed Med. Logs" /> : <MedicationRecords issuesOnly />}
       />
       <Route path="inventory" element={IS_DEMO ? <ComingSoonPage title="Inventory" /> : <Inventory title="Inventory" />} />
       {!IS_DEMO && <Route path="stock-documents" element={<Documents title="Stock Documents" />} />}
@@ -74,15 +80,15 @@ export function PharmacyRoutes() {
       />
       <Route
         path="return-logs"
-        element={IS_DEMO ? <ComingSoonPage title="Return Logs" /> : <Returns ledger />}
+        element={IS_DEMO ? <ComingSoonPage title="Return Logs" /> : <MedicationRecords ledger />}
       />
       <Route
         path="patient-profile/:id"
-        element={<ComingSoonPage title="Patient Profile" />}
+        element={IS_DEMO ? <ComingSoonPage title="Patient Profile" /> : <PatientRouteRedirect />}
       />
       <Route
         path="previous-patient-records/:id"
-        element={<ComingSoonPage title="Previous Patient Records" />}
+        element={IS_DEMO ? <ComingSoonPage title="Previous Patient Records" /> : <PatientRouteRedirect suffix="/history" />}
       />
     </Route>
   );

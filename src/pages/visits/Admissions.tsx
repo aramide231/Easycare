@@ -27,7 +27,7 @@ function RegisterAdmission({ visitId, reload }: { visitId: number | null; reload
   return <section className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-xl font-semibold">New admission</h2>{visitId && <LoadState {...visit} />}
     {(!visitId || visit.data) && <AdmitForm key={visitId + ":" + visit.data?.data.version} initial={visit.data?.data ?? null} reload={reload} />}</section>;
 }
-function AdmissionList({ initialStatus = "" }: { initialStatus?: string }) {
+function AdmissionList({ initialStatus = "", reportTitle }: { initialStatus?: string; reportTitle?: string }) {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const [status, setStatus] = useState(initialStatus);
@@ -35,17 +35,20 @@ function AdmissionList({ initialStatus = "" }: { initialStatus?: string }) {
   const [patient, setPatient] = useState("");
   const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState(params.has("visit"));
+  const canCreate = !reportTitle && user?.permissions?.includes("admissions.create");
   const rows = useLoad("admission-list-" + status + ":" + page + ":" + filter, (signal) => listAdmissions({ page, status, ...(filter ? { patient_id: Number(filter) } : {}) }, signal));
   const reload = () => { setCreating(false); rows.reload(); };
-  return <section className="space-y-5"><HospitalNav /><header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">Admissions and discharge</h1><p className="mt-2 text-sm text-slate-600">Saved hospital episodes. Times use Africa/Lagos.</p></div><button className={secondary} onClick={reload}>Refresh saved admissions</button></header>
-    <div className="flex flex-wrap items-end gap-3"><label className="text-sm">Status<select aria-label="Status" className={control} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>{["", ...admissionStatuses].map((value) => <option key={value} value={value}>{value.replace(/_/g, " ") || "All episodes"}</option>)}</select></label>
+  return <section className="space-y-5"><HospitalNav /><header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold">{reportTitle ?? "Admissions and discharge"}</h1><p className="mt-2 text-sm text-slate-600">Saved hospital episodes. Times use Africa/Lagos.</p></div><button className={secondary} onClick={reload}>Refresh saved admissions</button></header>
+    <div className="flex flex-wrap items-end gap-3">{(!reportTitle || !initialStatus) && <label className="text-sm">Status<select aria-label="Status" className={control} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>{["", ...admissionStatuses].map((value) => <option key={value} value={value}>{value.replace(/_/g, " ") || "All episodes"}</option>)}</select></label>}
       <label className="text-sm">Patient ID<input className={control} type="number" min="1" value={patient} onChange={(event) => setPatient(event.target.value)} /></label><button className={secondary} onClick={() => { setFilter(patient); setPage(1); }}>Filter admissions</button>
-      {user?.permissions?.includes("admissions.create") && <button className={primary} onClick={() => setCreating(true)}>New admission</button>}</div>
-    {creating && user?.permissions?.includes("admissions.create") && <RegisterAdmission visitId={patientId(params.get("visit"))} reload={reload} />}
+      {canCreate && <button className={primary} onClick={() => setCreating(true)}>New admission</button>}</div>
+    {creating && canCreate && <RegisterAdmission visitId={patientId(params.get("visit"))} reload={reload} />}
     <LoadState {...rows} />{rows.data && <>{!rows.data.data.length && <p className="rounded-xl border bg-white p-5">No saved admissions match this view.</p>}<div className="grid gap-3 md:grid-cols-2">{rows.data.data.map((row) => <Link className="space-y-2 rounded-xl border bg-white p-5 hover:border-violet-400" to={"/admissions/" + row.id} key={row.id}><h2 className="font-semibold">Admission #{row.id} · Patient #{row.patient_id}</h2><p>{row.status.replace(/_/g, " ")} · Visit #{row.encounter_id}</p><p className="text-sm text-slate-600">{hospitalTime(row.admitted_at)} · {row.current_allocation ? "Bed #" + row.current_allocation.bed_id : "No current bed"}</p>{row.discharged_at && <p className="text-sm">Discharged {hospitalTime(row.discharged_at)}</p>}</Link>)}</div><Pager meta={rows.data.meta} onPage={setPage} /></>}
   </section>;
 }
-export function AdmissionsPage({ initialStatus }: { initialStatus?: string }) { return <HospitalGate permission="admissions.view"><AdmissionList initialStatus={initialStatus} /></HospitalGate>; }
+export function AdmissionsPage({ initialStatus, reportTitle }: { initialStatus?: string; reportTitle?: string }) {
+  return <HospitalGate permission="admissions.view"><AdmissionList key={reportTitle} initialStatus={initialStatus} reportTitle={reportTitle} /></HospitalGate>;
+}
 
 function BedPicker({ selected, onSelect }: { selected: Bed | null; onSelect: (bed: Bed | null) => void }) {
   const [ward, setWard] = useState<number | null>(null);

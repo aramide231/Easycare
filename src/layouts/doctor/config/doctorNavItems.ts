@@ -1,5 +1,5 @@
 import type { ElementType } from "react";
-import { Activity, Home, Hospital, Pill, Syringe } from "lucide-react";
+import { Activity, ClipboardList, Home, Hospital, Pill, Syringe } from "lucide-react";
 import {
   AddAlertIcon,
   BabyIcon,
@@ -40,6 +40,7 @@ export const PERFORM_ACTION: NavItem[] = [
 ];
 
 export const REPORTS: NavItem[] = [
+  { label: "Doctor Logs", icon: ClipboardList, link: "/doctor/doctor-logs" },
   { label: "Ante Natal", icon: PregnantWomanIcon, link: "/doctor/ante-natal" },
   {
     label: "Child Birth",

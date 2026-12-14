@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { IS_DEMO } from "@/config/dataSource";
 import {
   Bell,
   ClipboardList,
@@ -52,7 +53,7 @@ export const REPORTS: NavItem[] = [
     link: "/diagnostics-and-radiologist/request-logs",
   },
   {
-    label: "Visitation Logs",
+    label: IS_DEMO ? "Visitation Logs" : "Investigation Work Queue",
     icon: FileText,
     link: "/diagnostics-and-radiologist/visitation-logs",
   },

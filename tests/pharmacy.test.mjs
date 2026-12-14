@@ -7,13 +7,22 @@ globalThis.window = { localStorage: storage, sessionStorage: storage };
 const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
-const { pharmacyRows, saveStockDraft, decideStock, recordMedicationReturn, dispenseMedication, signAdministration } = loadSource("src/api/pharmacy.ts");
+const { pharmacyRows, saveStockDraft, decideStock, recordMedicationReturn, dispenseMedication, signAdministration, stockExpiryStatus } = loadSource("src/api/pharmacy.ts");
 
 function session() {
   useAuthStore.getState().setUser({ id: 4, is_active: true, roles: [], permissions: [] }, Date.now() + 60000);
   setCsrfToken("test-csrf");
 }
 afterEach(() => { useAuthStore.getState().clearAuth(); globalThis.fetch = originalFetch; });
+
+test("stock expiry includes today and the 30-day boundary and rejects invalid batch dates", () => {
+  const today = "2026-12-13";
+  assert.equal(stockExpiryStatus("2026-12-12", today), "Expired");
+  assert.equal(stockExpiryStatus(today, today), "Expires today");
+  assert.equal(stockExpiryStatus("2027-01-12", today), "Expires within 30 days");
+  assert.equal(stockExpiryStatus("2027-01-13", today), null);
+  assert.equal(stockExpiryStatus("2026-02-30", today), null);
+});
 
 test("stock lists consume both Laravel pagination forms and preserve store scope", async () => {
   session();

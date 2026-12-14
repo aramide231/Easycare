@@ -3,8 +3,9 @@ import { useAuth } from "@/context/AuthContext";
 import { useAuthStore } from "@/store/useAuthStore";
 import { usePatientLoad } from "@/components/patient/patientWorkspace";
 import { useCommand } from "@/components/visits/visitWorkspace";
+import { hospitalInput } from "@/api/visits";
 import {
-  decideStock, pharmacyRows, saveStockDraft, stockQuantityPattern,
+  decideStock, pharmacyRows, saveStockDraft, stockExpiryStatus, stockQuantityPattern,
   type StockAction, type StockBalance, type StockBatch, type StockDraft, type StockDrug, type StockKind,
   type StockMovement, type StockOperation, type StockStore, type StockSupplier,
 } from "@/api/pharmacy";
@@ -17,7 +18,9 @@ const kinds: Record<StockKind, string> = {
 const withSource: StockKind[] = ["transfer", "requisition", "adjustment_out", "damage", "expiry"];
 const withDestination: StockKind[] = ["receipt", "opening", "transfer", "requisition", "adjustment_in"];
 
-export function StockInventory({ title, kind, movements = false }: { title: string; kind?: StockStore["kind"]; movements?: boolean }) {
+export function StockInventory({ title, kind, movements = false, expiryOnly = false }: {
+  title: string; kind?: StockStore["kind"]; movements?: boolean; expiryOnly?: boolean;
+}) {
   const { user } = useAuth();
   const canView = !!user?.permissions?.includes("stock.view");
   const stores = usePatientLoad("pharmacy-stores", (signal) => pharmacyRows<StockStore>("/stock/my-stores", signal), canView);
@@ -27,6 +30,13 @@ export function StockInventory({ title, kind, movements = false }: { title: stri
   const path = store ? "?store_id=" + store.id : "";
   const balances = usePatientLoad("balance" + path, (signal) => pharmacyRows<StockBalance>("/stock/balances" + path, signal), canView && !!store && !movements);
   const ledger = usePatientLoad("movement" + path, (signal) => pharmacyRows<StockMovement>("/stock/movements" + path, signal), canView && !!store && movements);
+  const hospitalDay = expiryOnly ? hospitalInput(new Date().toISOString()).slice(0, 10) : "";
+  const stock = (balances.data ?? []).flatMap<{ row: StockBalance; status: string | null }>((row) => {
+    if (!expiryOnly) return [{ row, status: null }];
+    const status = stockExpiryStatus(row.expires_on, hospitalDay);
+    return status && Number(row.quantity) > 0 ? [{ row, status }] : [];
+  });
+  if (expiryOnly) stock.sort((a, b) => a.row.expires_on.localeCompare(b.row.expires_on));
   return <PharmacyCard title={title}>
     {!canView ? <p role="alert">Your account needs stock access.</p> : <>
       <PharmacyLoad {...stores} />
@@ -35,8 +45,11 @@ export function StockInventory({ title, kind, movements = false }: { title: stri
         {available.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select></label>}
       <PharmacyLoad {...(movements ? ledger : balances)} />
-      {balances.data && <PharmacyTable columns={["Medication", "Batch", "Expiry", "Stock quantity"]}>
-        {balances.data.length ? balances.data.map((row) => <tr key={row.batch_id}>{[row.drug_name, row.batch_number, row.expires_on, row.quantity].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}</tr>) : null}
+      {expiryOnly && <p className="text-sm text-gray-600">On-hand batches already expired or due within 30 days. Dates use Africa/Lagos.</p>}
+      {balances.data && <PharmacyTable columns={["Medication", "Batch", "Expiry", "Stock quantity", ...(expiryOnly ? ["Status"] : [])]}>
+        {stock.length ? stock.map(({ row, status }) => <tr key={row.batch_id}>
+          {[row.drug_name, row.batch_number, row.expires_on, row.quantity, ...(expiryOnly ? [status] : [])].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}
+        </tr>) : null}
       </PharmacyTable>}
       {ledger.data && <PharmacyTable columns={["Movement", "Batch ID", "Type", "Quantity", "Recorded"]}>
         {ledger.data.length ? ledger.data.map((row) => <tr key={row.id}>{[row.id, row.batch_id, row.kind, row.quantity, row.recorded_at].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}</tr>) : null}

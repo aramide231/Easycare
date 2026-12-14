@@ -5,6 +5,11 @@ import { lazy } from "react";
 import { Route } from "react-router-dom";
 
 import FinanceLayout from "@finance/layouts/FinanceLayout";
+import SavedPatientLedger from "@/pages/financial/SavedPatientLedger";
+import SavedFinancialCatalog from "@/pages/financial/SavedFinancialCatalog";
+import SavedFinancialReports, { SavedOpenBalances } from "@/pages/financial/SavedFinancialReports";
+import SavedReminders from "@administrative/pages/perform-action/set-reminder/SavedReminders";
+import SavedNotifications from "@administrative/pages/notifications/SavedNotifications";
 
 const FinanceRevenueChart = lazy(
   () => import("@finance/pages/dashboard/RevenueChart"),
@@ -86,15 +91,15 @@ export function FinanceRoutes() {
   return (
     <Route path="/finance" element={<FinanceLayout />}>
       {/* Dashboard / Charts */}
-      <Route index element={<FinanceRevenueChart />} />
-      <Route path="revenue-chart" element={<FinanceRevenueChart />} />
-      <Route path="expenditure-chart" element={<FinanceExpenditureChart />} />
+      <Route index element={IS_DEMO ? <FinanceRevenueChart /> : <SavedFinancialReports mode="revenue" />} />
+      <Route path="revenue-chart" element={IS_DEMO ? <FinanceRevenueChart /> : <SavedFinancialReports mode="revenue" />} />
+      <Route path="expenditure-chart" element={IS_DEMO ? <FinanceExpenditureChart /> : <SavedFinancialReports mode="refunds" />} />
 
       {/* Finance Management */}
-      <Route path="account-review" element={<FinanceAccountReview />} />
-      <Route path="bill-summary" element={<FinanceBillSummary />} />
-      <Route path="claims-processor" element={<FinanceClaimsProcessor />} />
-      <Route path="defaulters-list" element={<FinanceDefaultersList />} />
+      <Route path="account-review" element={IS_DEMO ? <FinanceAccountReview /> : <SavedPatientLedger title="Account Review" />} />
+      <Route path="bill-summary" element={IS_DEMO ? <FinanceBillSummary /> : <SavedPatientLedger mode="invoices" title="Bill Summary" />} />
+      <Route path="claims-processor" element={IS_DEMO ? <FinanceClaimsProcessor /> : <SavedPatientLedger insurer mode="claims" title="HMO Claims" />} />
+      <Route path="defaulters-list" element={IS_DEMO ? <FinanceDefaultersList /> : <SavedOpenBalances />} />
 
       {/* Patient Management */}
       <Route
@@ -117,28 +122,28 @@ export function FinanceRoutes() {
       />
 
       {/* Perform Action */}
-      <Route path="service-list" element={<FinanceServiceList />} />
-      <Route path="reminder" element={<FinanceSetReminder />} />
+      <Route path="service-list" element={IS_DEMO ? <FinanceServiceList /> : <SavedFinancialCatalog initialKind="services" />} />
+      <Route path="reminder" element={IS_DEMO ? <FinanceSetReminder /> : <SavedReminders />} />
 
       {/* Reports */}
-      <Route path="expenditure-logs" element={<FinanceExpenditureLogs />} />
-      <Route path="invoice-logs" element={<FinanceInvoiceLogs />} />
-      <Route path="receipt-logs" element={<FinanceReceiptLogs />} />
-      <Route path="revenue-logs" element={<FinanceRevenueLogs />} />
+      <Route path="expenditure-logs" element={IS_DEMO ? <FinanceExpenditureLogs /> : <SavedFinancialReports mode="refunds" />} />
+      <Route path="invoice-logs" element={IS_DEMO ? <FinanceInvoiceLogs /> : <SavedPatientLedger mode="invoices" title="Invoice Logs" />} />
+      <Route path="receipt-logs" element={IS_DEMO ? <FinanceReceiptLogs /> : <SavedPatientLedger mode="receipts" title="Receipt Logs" />} />
+      <Route path="revenue-logs" element={IS_DEMO ? <FinanceRevenueLogs /> : <SavedFinancialReports mode="revenue" />} />
       <Route
         path="payment-history-logs"
-        element={<FinancePaymentHistoryLogs />}
+        element={IS_DEMO ? <FinancePaymentHistoryLogs /> : <SavedPatientLedger mode="allocations" title="Payment Allocations" />}
       />
       <Route
         path="pre-authorization-logs"
-        element={<FinancePreAuthorizationLogs />}
+        element={IS_DEMO ? <FinancePreAuthorizationLogs /> : <SavedPatientLedger insurer mode="preauthorizations" title="Pre-authorisation Logs" />}
       />
 
       {/* Notifications */}
-      <Route path="notifications" element={<FinanceNotifications />} />
+      <Route path="notifications" element={IS_DEMO ? <FinanceNotifications /> : <SavedNotifications />} />
 
       {/* Patient profile (deep link from dashboard patient card) */}
-      <Route path="patient-profile/:id" element={<FinancePatientProfile />} />
+      <Route path="patient-profile/:id" element={IS_DEMO ? <FinancePatientProfile /> : <SavedPatientLedger title="Patient Account" />} />
     </Route>
   );
 }

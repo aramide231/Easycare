@@ -24,6 +24,11 @@ export function startOfDay(date: Date): Date {
   return next;
 }
 
+export function formatCalendarDay(date: Date): string {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0")).join("-");
+}
+
 export function getTimeGreeting(date = new Date()): string {
   const hour = date.getHours();
   if (hour < 12) return "Good Morning";

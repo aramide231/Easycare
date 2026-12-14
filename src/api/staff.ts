@@ -10,6 +10,21 @@ export interface StaffOptions {
   departments: { id: number; code: string; name: string }[];
   roles: { code: string; name: string; assignable: boolean }[];
 }
+export interface StaffDepartment {
+  id: number;
+  code: string;
+  name: string;
+  created_at: string | null;
+}
+export type DirectoryStaff = Pick<StaffUser, "id" | "name" | "username" | "staff_code" | "is_active" | "department">;
+export interface DirectoryPage<T> {
+  data: T[];
+  meta: { current_page: number; last_page: number; total: number };
+}
+export interface AccessCatalog {
+  permissions: { code: string; name: string }[];
+  roles: { code: string; name: string; permissions: string[] }[];
+}
 export interface StaffPage {
   data: ManagedStaff[];
   meta: { current_page: number; last_page: number; total: number };
@@ -27,10 +42,20 @@ export interface StaffInput {
   current_password: string;
   version?: number;
 }
-export const listStaff = (q: string, page: number, signal?: AbortSignal) => apiFetch<StaffPage>(
-  "/staff-management?" + new URLSearchParams({ q, page: String(page), per_page: "20" }),
+export const STAFF_PAGE_SIZE = 20;
+const staffQuery = (q: string, page: number, perPage: number) =>
+  new URLSearchParams({ q, page: String(page), per_page: String(perPage) });
+
+export const listStaff = (q: string, page: number, signal?: AbortSignal, perPage = STAFF_PAGE_SIZE) => apiFetch<StaffPage>(
+  "/staff-management?" + staffQuery(q, page, perPage),
   { signal },
 );
+export const listStaffDirectory = (q: string, page: number, signal?: AbortSignal, perPage = STAFF_PAGE_SIZE) =>
+  apiFetch<DirectoryPage<DirectoryStaff>>("/staff?" + staffQuery(q, page, perPage), { signal });
+export const listDepartments = (q: string, page: number, signal?: AbortSignal) =>
+  apiFetch<DirectoryPage<StaffDepartment>>("/departments?" + staffQuery(q, page, STAFF_PAGE_SIZE), { signal });
+export const getAccessCatalog = (signal?: AbortSignal) =>
+  apiFetch<{ data: AccessCatalog }>("/access-control", { signal });
 export const staffOptions = (signal?: AbortSignal) => apiFetch<{ data: StaffOptions }>("/staff-management/options", { signal });
 export async function saveStaff(id: number | null, data: StaffInput, key: string) {
   const result = await apiFetch<{ data: ManagedStaff }>(

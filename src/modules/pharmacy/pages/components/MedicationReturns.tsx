@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { apiFetch } from "@/api/client/apClient";
 import { patientId } from "@/api/patients";
 import {
@@ -102,14 +102,24 @@ function DispenseForm({ visit, authorization, onSaved }: { visit: Visit; authori
   </form>;
 }
 
-export default function MedicationReturns({ ledger = false, issuesOnly = false, allowDispense = false, nursing = false }: {
-  ledger?: boolean; issuesOnly?: boolean; allowDispense?: boolean; nursing?: boolean;
-}) {
+type MedicationRecordsProps = {
+  ledger?: boolean; issuesOnly?: boolean; allowDispense?: boolean; nursing?: boolean; initialVisitId?: number | null;
+};
+
+export function VisitMedicationRecords(props: Omit<MedicationRecordsProps, "initialVisitId">) {
+  const [params] = useSearchParams();
+  const visitId = patientId(params.get("visit"));
+  if (params.has("visit") && visitId === null) return <p role="alert">Choose a saved visit.</p>;
+  return <MedicationReturns key={visitId ?? "visit-picker"} initialVisitId={visitId} {...props} />;
+}
+
+export default function MedicationReturns({ ledger = false, issuesOnly = false, allowDispense = false, nursing = false, initialVisitId = null }: MedicationRecordsProps) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
+  const canViewStock = permissions.includes("stock.view");
   const canView = ["patients.view", "encounters.view", "prescriptions.view", "medications.view"].every((permission) => permissions.includes(permission));
-  const [visitInput, setVisitInput] = useState("");
-  const [visitId, setVisitId] = useState<number | null>(null);
+  const [visitInput, setVisitInput] = useState(initialVisitId === null ? "" : String(initialVisitId));
+  const [visitId, setVisitId] = useState<number | null>(initialVisitId);
   const [authorizationId, setAuthorizationId] = useState<number | null>(null);
   const [review, setReview] = useState<{ row: MedicationReturn; action: "return-approve" | "return-reject" }>();
   const [correction, setCorrection] = useState<MedicationAdministration>();
@@ -143,6 +153,7 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
           <label>Visit ID<input className={field} inputMode="numeric" required pattern="[1-9][0-9]*" value={visitInput} onChange={(event) => setVisitInput(event.target.value)} /></label>
           <button className={actionButton}>Open visit</button>
           <Link className="self-center text-sm text-[#573FD1] underline" to="/visits">Find a visit</Link>
+          {allowDispense && canViewStock && <Link className="self-center text-sm text-[#573FD1] underline" to="/pharmacy/stock-expiry">Stock expiry</Link>}
         </form>
         <PharmacyLoad {...visit} /><PharmacyLoad {...orders} /><PharmacyLoad {...records} />
         {visit.data && <p>{visit.data.data.patient.first_name} {visit.data.data.patient.last_name} · {visit.data.data.patient.mrn}</p>}
@@ -152,12 +163,12 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
         </select></label>}
         {notice && <p role="status">{notice}</p>}
         {records.data && <p className="font-semibold">{records.data.authorization.snapshot.drug.name}</p>}
-        {records.data && visit.data && active && allowDispense && permissions.includes("medications.dispense") && permissions.includes("stock.view") &&
+        {records.data && visit.data && active && allowDispense && permissions.includes("medications.dispense") && canViewStock &&
           <DispenseForm key={authorizationId + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} onSaved={saved} />}
         {records.data && visit.data && active && nursing && records.data.dispenses.length > 0 && (correction ? canCorrect : canAdminister) &&
           <AdministrationForm key={authorizationId + ":" + (correction?.id ?? "") + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} original={correction} onSaved={saved} />}
         {correction && <button type="button" className="text-[#573FD1] underline" onClick={() => setCorrection(undefined)}>Back to administrations</button>}
-        {records.data && visit.data && active && !nursing && !ledger && !issuesOnly && (review || permissions.includes("medications.returns.request") && records.data.dispenses.length > 0) &&
+        {records.data && visit.data && active && canViewStock && !nursing && !ledger && !issuesOnly && (review || permissions.includes("medications.returns.request") && records.data.dispenses.length > 0) &&
           <ReturnForm key={authorizationId + ":" + (review?.row.id ?? "") + ":" + (review?.action ?? "") + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} review={review} onSaved={saved} />}
         {records.data && !active && <p>This visit is read-only.</p>}
         {records.data && !issuesOnly && !records.data.dispenses.length && <p>No dispenses for this authorization.</p>}
@@ -173,7 +184,7 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
     </PharmacyTable></PharmacyCard> : <PharmacyCard title="Returned Medication Details"><PharmacyTable columns={["Return", "Original dispense", "Quantity", "Disposition", "Status", "Action"]}>
       {records.data.returns.length ? records.data.returns.map((row) => <tr key={row.id}>
         {[row.id, row.dispense_id, row.quantity, row.disposition, row.decision ?? "Pending review"].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}
-        <td className={tableCell}>{active && !ledger && !row.decision && Number(row.actor_id) !== user?.id && permissions.includes("medications.returns.approve") && <>
+        <td className={tableCell}>{active && canViewStock && !ledger && !row.decision && Number(row.actor_id) !== user?.id && permissions.includes("medications.returns.approve") && <>
           <button type="button" className="mr-3 text-[#573FD1] underline" onClick={() => setReview({ row, action: "return-approve" })}>Approve</button>
           <button type="button" className="text-[#573FD1] underline" onClick={() => setReview({ row, action: "return-reject" })}>Reject</button>
         </>}</td>
