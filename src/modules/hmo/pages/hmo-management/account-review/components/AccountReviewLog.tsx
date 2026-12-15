@@ -40,10 +40,6 @@ const AccountReviewLog = () => {
   );
 
   const filteredRecords = useMemo(() => {
-<<<<<<< HEAD
-    if (!dateRange) return records;
-=======
->>>>>>> main
     const q = search.toLowerCase().trim();
     const rangeStart = dateRange && new Date(dateRange.startDate);
     rangeStart?.setHours(0, 0, 0, 0);
@@ -53,7 +49,10 @@ const AccountReviewLog = () => {
     return records.filter((record) => {
       if (rangeStart && rangeEnd) {
         const recordDate = parsePatientLastSeen(record.date);
-        if (!recordDate || !(recordDate >= rangeStart && recordDate <= rangeEnd)) {
+        if (
+          !recordDate ||
+          !(recordDate >= rangeStart && recordDate <= rangeEnd)
+        ) {
           return false;
         }
       }
