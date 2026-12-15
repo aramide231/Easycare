@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Printer } from "lucide-react";
 import easyCareLogoFull from "@hmo/assets/icon/Frame 121.svg";
 import type {
   PaymentHistoryLogRecord,
@@ -72,7 +73,7 @@ function buildPrintDocument(
       valueHtml: `<span>${rec.description}</span>`,
     },
     {
-      label: "Transaction Type",
+      label: "Payment Type",
       valueHtml: `<span style="display:inline-flex;align-items:center;">${txMethodHtml}</span>`,
     },
     {
@@ -366,7 +367,7 @@ const PaymentHistoryReceiptModal = ({ record, onClose }: Props) => {
 
             <DetailRow label="Description">{record.description}</DetailRow>
 
-            <DetailRow label="Transaction Type">
+            <DetailRow label="Payment Type">
               <TransactionTypeRow active={record.transactionMethod} />
             </DetailRow>
 
@@ -392,8 +393,9 @@ const PaymentHistoryReceiptModal = ({ record, onClose }: Props) => {
           <button
             type="button"
             onClick={handlePrint}
-            className="flex-1 rounded-lg bg-[#573FD1] py-3 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#573FD1] py-3 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
           >
+            <Printer size={15} />
             Print
           </button>
         </div>

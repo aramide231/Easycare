@@ -55,11 +55,12 @@ const PreviousPatientRecords = () => {
   );
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [dateRange, setDateRange] = useState<HmoDateRange>(() =>
+  const [dateRange, setDateRange] = useState<HmoDateRange | null>(() =>
     getCurrentMonthRange(),
   );
 
   const filteredRecords = useMemo(() => {
+    if (!dateRange) return allRecords;
     const q = searchTerm.toLowerCase().trim();
     const { startDate, endDate } = dateRange;
     const rangeStart = new Date(startDate);
@@ -202,7 +203,7 @@ const PreviousPatientRecords = () => {
               }}
             />
 
-            <ExportButton
+            <HmoExportButton
               reportTitle="Prev. Medical History"
               tableRef={tableRef}
             />

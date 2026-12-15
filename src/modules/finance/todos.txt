@@ -51,32 +51,32 @@ Catg == Account Review, Admission Bill, Service Fee, Receipt, Payment History, I
 == Claims Processor (Side Bar)==
 >>> Apply same logic on HMO✅🚫
 
-== Defaulters List==
+== Defaulters List==✅
 >>> Change defaulter's list to "Debtors".
 --  Debtors are any individuals or organizations that owe(s) the hospital money for medical services already provided on credit.
 Including Health Maintenance Organizations (HMOs), NHIA (National Health Insurance Authority), Companies, Insurance Firms or Private Individuals
 Screen would be designed and shown on the Finance Module OR Formulate a screen design for it:	
 S/N	Name		Date|Time	Category	Invoice Ref		Total Billed (₦)	Amount Paid (₦)		Outstanding Balance (₦)		Due Date			Status
 1.	John Doe	02/12/2026	HMO		INV-20261206-33		70,000			60,000			10,000				cont'd countdays of visit	Partially Paid
-2.	Jone Doe	02/12/2026	HMO		INV-20261206-33		70,000			60,000			10,000				cont'd countdays of visit	Partially Paid
+2.	Jone Doe	02/12/2026	HMO		INV-20261206-33		70,000			60,000			10,000				cont'd countdays of visit	Partially Paid✅
 
 
-== Admission (side bar) ==
+== Admission (side bar) ==✅
 >>> Copy & Apply same logic on HMO
 
-== Available Wards (side bar) ==
+== Available Wards (side bar) ==✅
 >>> Copy & Apply same logic on HMO
 
-== Discharge (side bar) ==
+== Discharge (side bar) ==✅
 >>> Copy & Apply same logic on HMO
 
-== Service List (side bar) ==
+== Service List (side bar) ==✅
 >>> Copy & Apply same logic on HMO
 
-== Set Reminder (side bar) ==
+== Set Reminder (side bar) ==✅
 >>> Copy & Apply same logic on HMO
 
-== Report (side bar) ==
+== Report (side bar) ==✅
 
 
 

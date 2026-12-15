@@ -67,8 +67,18 @@ function resolvePreset(preset: Preset): HmoDateRange {
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 function isSameDay(a: Date, b: Date): boolean {
@@ -101,14 +111,24 @@ type CalendarProps = {
 };
 
 function SingleCalendar({
-  label, year, month, selected, onSelect, onPrev, onNext,
+  label,
+  year,
+  month,
+  selected,
+  onSelect,
+  onPrev,
+  onNext,
 }: CalendarProps) {
   const cells = buildMonthGrid(year, month);
   return (
     <div className="flex w-[260px] flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span className="mr-1 text-sm font-semibold text-gray-900">{label}</span>
-        <button type="button" onClick={onPrev}
+        <span className="mr-1 text-sm font-semibold text-gray-900">
+          {label}
+        </span>
+        <button
+          type="button"
+          onClick={onPrev}
           className="rounded p-1 text-gray-500 transition hover:bg-gray-100"
           aria-label="Previous month"
         >
@@ -117,7 +137,9 @@ function SingleCalendar({
         <span className="flex-1 text-center text-sm font-bold text-gray-900">
           {MONTHS[month]} {year}
         </span>
-        <button type="button" onClick={onNext}
+        <button
+          type="button"
+          onClick={onNext}
           className="rounded p-1 text-gray-500 transition hover:bg-gray-100"
           aria-label="Next month"
         >
@@ -127,7 +149,9 @@ function SingleCalendar({
 
       <div className="grid grid-cols-7 text-center">
         {DAYS.map((d) => (
-          <span key={d} className="py-1 text-xs font-medium text-gray-400">{d}</span>
+          <span key={d} className="py-1 text-xs font-medium text-gray-400">
+            {d}
+          </span>
         ))}
       </div>
 
@@ -158,12 +182,12 @@ function SingleCalendar({
 // ─── Calendar modal ───────────────────────────────────────────────────────────
 
 const PRESETS: { key: Preset; label: string }[] = [
-  { key: "today",     label: "Today"      },
-  { key: "yesterday", label: "Yesterday"  },
-  { key: "lastWeek",  label: "Last Week"  },
+  { key: "today", label: "Today" },
+  { key: "yesterday", label: "Yesterday" },
+  { key: "lastWeek", label: "Last Week" },
   { key: "lastMonth", label: "Last Month" },
-  { key: "lastYear",  label: "Last Year"  },
-  { key: "allTime",   label: "All Time"   },
+  { key: "lastYear", label: "Last Year" },
+  { key: "allTime", label: "All Time" },
 ];
 
 type ModalProps = {
@@ -174,14 +198,16 @@ type ModalProps = {
 
 function CalendarModal({ value, onApply, onCancel }: ModalProps) {
   const initFrom = value?.startDate ?? new Date();
-  const initTo   = value?.endDate   ?? new Date();
+  const initTo = value?.endDate ?? new Date();
 
-  const [fromYear,  setFromYear]  = useState(initFrom.getFullYear());
+  const [fromYear, setFromYear] = useState(initFrom.getFullYear());
   const [fromMonth, setFromMonth] = useState(initFrom.getMonth());
-  const [toYear,    setToYear]    = useState(initTo.getFullYear());
-  const [toMonth,   setToMonth]   = useState(initTo.getMonth());
-  const [fromDate,  setFromDate]  = useState<Date | null>(value?.startDate ?? null);
-  const [toDate,    setToDate]    = useState<Date | null>(value?.endDate   ?? null);
+  const [toYear, setToYear] = useState(initTo.getFullYear());
+  const [toMonth, setToMonth] = useState(initTo.getMonth());
+  const [fromDate, setFromDate] = useState<Date | null>(
+    value?.startDate ?? null,
+  );
+  const [toDate, setToDate] = useState<Date | null>(value?.endDate ?? null);
   const [activePreset, setActivePreset] = useState<Preset | null>(null);
 
   const modalRef = useRef<HTMLDivElement>(null);
@@ -230,13 +256,16 @@ function CalendarModal({ value, onApply, onCancel }: ModalProps) {
   const handleApply = () => {
     if (!fromDate || !toDate) return;
     const start = fromDate <= toDate ? fromDate : toDate;
-    const end   = fromDate <= toDate ? toDate   : fromDate;
+    const end = fromDate <= toDate ? toDate : fromDate;
     onApply({ startDate: start, endDate: end });
   };
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
-      <div ref={modalRef} className="flex overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div
+        ref={modalRef}
+        className="flex overflow-hidden rounded-2xl bg-white shadow-2xl"
+      >
         {/* Preset sidebar */}
         <div className="flex w-32 flex-col gap-1 border-r border-gray-200 px-3 py-5">
           {PRESETS.map(({ key, label }) => (
@@ -260,22 +289,38 @@ function CalendarModal({ value, onApply, onCancel }: ModalProps) {
           <div className="flex gap-0 divide-x divide-gray-200">
             <div className="pr-8">
               <SingleCalendar
-                label="From:" year={fromYear} month={fromMonth} selected={fromDate}
-                onSelect={(d) => { setFromDate(d); setActivePreset(null); }}
-                onPrev={() => moveFrom(-1)} onNext={() => moveFrom(1)}
+                label="From:"
+                year={fromYear}
+                month={fromMonth}
+                selected={fromDate}
+                onSelect={(d) => {
+                  setFromDate(d);
+                  setActivePreset(null);
+                }}
+                onPrev={() => moveFrom(-1)}
+                onNext={() => moveFrom(1)}
               />
             </div>
             <div className="pl-8">
               <SingleCalendar
-                label="To:" year={toYear} month={toMonth} selected={toDate}
-                onSelect={(d) => { setToDate(d); setActivePreset(null); }}
-                onPrev={() => moveTo(-1)} onNext={() => moveTo(1)}
+                label="To:"
+                year={toYear}
+                month={toMonth}
+                selected={toDate}
+                onSelect={(d) => {
+                  setToDate(d);
+                  setActivePreset(null);
+                }}
+                onPrev={() => moveTo(-1)}
+                onNext={() => moveTo(1)}
               />
             </div>
           </div>
 
           <div className="mt-5 flex items-center justify-end gap-3 border-t border-gray-200 pt-4">
-            <button type="button" onClick={onCancel}
+            <button
+              type="button"
+              onClick={onCancel}
               className="rounded-lg border border-[#573FD1] px-5 py-2 text-sm font-medium text-[#573FD1] transition hover:bg-[#EEECFA]"
             >
               Cancel
@@ -357,7 +402,10 @@ const HmoReportsDateFilter = ({ value, onChange }: Props) => {
       {modalOpen && (
         <CalendarModal
           value={value}
-          onApply={(range) => { onChange(range); setModalOpen(false); }}
+          onApply={(range) => {
+            onChange(range);
+            setModalOpen(false);
+          }}
           onCancel={() => setModalOpen(false)}
         />
       )}
@@ -366,4 +414,3 @@ const HmoReportsDateFilter = ({ value, onChange }: Props) => {
 };
 
 export default HmoReportsDateFilter;
-export type { HmoDateRange };

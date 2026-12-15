@@ -1,6 +1,5 @@
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
-import easyCareLogoFull from "@hmo/assets/icon/Frame 121.svg";
 import {
   formatBillAmount,
   type HmoAdmissionBillLogRecord,
@@ -89,10 +88,7 @@ function buildLineItems(record: HmoAdmissionBillLogRecord) {
 
 // ─── Print document (A4 portrait) ────────────────────────────────────────────
 
-function buildPrintDocument(
-  rec: HmoAdmissionBillLogRecord,
-  logoUrl: string,
-): string {
+function buildPrintDocument(rec: HmoAdmissionBillLogRecord): string {
   const items = buildLineItems(rec);
 
   const row = (label: string, value: string) => `
@@ -183,8 +179,7 @@ const AdmissionBillViewModal = ({ record, onClose }: Props) => {
   const items = buildLineItems(record);
 
   const handlePrint = () => {
-    const logoUrl = new URL(easyCareLogoFull, window.location.origin).href;
-    const html = buildPrintDocument(record, logoUrl);
+    const html = buildPrintDocument(record);
     const win = window.open("", "_blank", "width=800,height=1050");
     if (!win) return;
     win.document.open();

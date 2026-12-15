@@ -81,10 +81,6 @@ const Topbar = () => {
     location.pathname === "/finance" ||
     location.pathname === "/finance/revenue-chart";
 
-  const isPatientProfilePage = /^\/finance\/patient-profile\/.+/.test(
-    location.pathname,
-  );
-
   const hideHeaderSearch = hideSearchOn.has(location.pathname);
 
   const renderBreadcrumbs = () => {

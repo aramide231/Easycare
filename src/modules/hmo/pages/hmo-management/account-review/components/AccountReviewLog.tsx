@@ -24,7 +24,9 @@ const viewBtnClass =
 
 const AccountReviewLog = () => {
   const tableRef = useRef<HTMLTableElement>(null);
-  const [records, setRecords] = useState(() => buildMockAccountReviewRecords());
+  const [records, setRecords] = useState<AccountReviewRecord[]>(() =>
+    buildMockAccountReviewRecords(),
+  );
   const [search, setSearch] = useState("");
   const [dateRange, setDateRange] = useState<HmoDateRange | null>(() =>
     getCurrentMonthRange(),
@@ -38,7 +40,7 @@ const AccountReviewLog = () => {
   );
 
   const filteredRecords = useMemo(() => {
-    if (!dateRange) return allRecords;
+    if (!dateRange) return records;
     const q = search.toLowerCase().trim();
     const rangeStart = new Date(dateRange.startDate);
     rangeStart.setHours(0, 0, 0, 0);

@@ -10,6 +10,7 @@ import PaymentHistoryView from "./payment-history/PaymentHistoryView";
 import InvoiceForm from "./invoice/InvoiceForm";
 import ReceiptForm from "./receipt/ReceiptForm";
 import AccountReviewView from "./account-review/AccountReviewView";
+import ClaimsProcessorView from "./claims-processor/ClaimsProcessorView";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -75,38 +76,32 @@ const FinancialInformationPanel = ({
         ) : selectedCategory === "account-review" ? (
           <AccountReviewView patientId={patientId} />
         ) : (
-          /* claims-processor — coming soon */
-          <div>
-            <p className="mb-1 text-xs font-medium text-gray-500">Step 2</p>
-            <h3 className="mb-4 text-sm font-semibold text-gray-900 capitalize">
-              Claims Processor
-            </h3>
-            <div className="flex h-48 items-center justify-center rounded-lg border border-[#D4D4D4] bg-white text-sm text-gray-400">
-              Claims Processor coming soon
+          /* claims-processor */
+          <ClaimsProcessorView />
+        )}
+
+        {/* ── Footer buttons — hidden for invoice/receipt/claims-processor (have own footer) ── */}
+        {selectedCategory !== "invoice" &&
+          selectedCategory !== "receipt" &&
+          selectedCategory !== "claims-processor" && (
+            <div className="mt-6 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => navigate(-1)}
+                className="rounded-lg border border-[#573FD1] bg-white px-8 py-2.5 text-sm font-semibold text-[#573FD1] transition hover:bg-[#EEECFA]"
+              >
+                Back
+              </button>
+
+              <button
+                type="button"
+                onClick={handleConfirm}
+                className="rounded-lg bg-[#573FD1] px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
+              >
+                Confirm
+              </button>
             </div>
-          </div>
-        )}
-
-        {/* ── Footer buttons — hidden for invoice/receipt (have own Confirm) ── */}
-        {selectedCategory !== "invoice" && selectedCategory !== "receipt" && (
-          <div className="mt-6 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="rounded-lg border border-[#573FD1] bg-white px-8 py-2.5 text-sm font-semibold text-[#573FD1] transition hover:bg-[#EEECFA]"
-            >
-              Back
-            </button>
-
-            <button
-              type="button"
-              onClick={handleConfirm}
-              className="rounded-lg bg-[#573FD1] px-8 py-2.5 text-sm font-semibold text-white transition hover:bg-[#4730b8]"
-            >
-              Confirm
-            </button>
-          </div>
-        )}
+          )}
       </div>
 
       {/* ── Invoice modal ───────────────────────────────────────────── */}

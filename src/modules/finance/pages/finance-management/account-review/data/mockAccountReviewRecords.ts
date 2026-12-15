@@ -32,6 +32,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "11:15 AM",
     accumulatedTotalBill: 100000,
     amountPaid: 80000,
+    outstandingBalance: 20000,
     staff: "Bolaji Hassan",
   },
   {
@@ -43,6 +44,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "9:30 AM",
     accumulatedTotalBill: 200000,
     amountPaid: 150000,
+    outstandingBalance: 50000,
     staff: "Sandra Benita",
   },
   {
@@ -54,6 +56,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "3:00 PM",
     accumulatedTotalBill: 300000,
     amountPaid: 250000,
+    outstandingBalance: 50000,
     staff: "Sandra Benita",
   },
   {
@@ -65,6 +68,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "10:30 AM",
     accumulatedTotalBill: 150000,
     amountPaid: 120000,
+    outstandingBalance: 30000,
     staff: "Ademoye Batife",
   },
   {
@@ -76,6 +80,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "1:00 PM",
     accumulatedTotalBill: 250000,
     amountPaid: 200000,
+    outstandingBalance: 50000,
     staff: "Bolaji Hassan",
   },
   {
@@ -87,6 +92,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "4:45 PM",
     accumulatedTotalBill: 400000,
     amountPaid: 350000,
+    outstandingBalance: 50000,
     staff: "Sandra Benita",
   },
   {
@@ -98,6 +104,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "2:15 PM",
     accumulatedTotalBill: 180000,
     amountPaid: 140000,
+    outstandingBalance: 40000,
     staff: "Sandra Benita",
   },
   {
@@ -109,6 +116,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "11:00 AM",
     accumulatedTotalBill: 120000,
     amountPaid: 100000,
+    outstandingBalance: 20000,
     staff: "Ademoye Batife",
   },
   {
@@ -120,6 +128,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "8:30 AM",
     accumulatedTotalBill: 350000,
     amountPaid: 300000,
+    outstandingBalance: 50000,
     staff: "Bolaji Hassan",
   },
   // ── Additional rows for pagination demo ──────────────────────────────────
@@ -132,6 +141,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "9:00 AM",
     accumulatedTotalBill: 220000,
     amountPaid: 180000,
+    outstandingBalance: 40000,
     staff: "Bolaji Hassan",
   },
   {
@@ -143,6 +153,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "10:45 AM",
     accumulatedTotalBill: 170000,
     amountPaid: 130000,
+    outstandingBalance: 40000,
     staff: "Sandra Benita",
   },
   {
@@ -154,6 +165,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "2:00 PM",
     accumulatedTotalBill: 290000,
     amountPaid: 240000,
+    outstandingBalance: 50000,
     staff: "Ademoye Batife",
   },
   {
@@ -165,6 +177,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "3:30 PM",
     accumulatedTotalBill: 130000,
     amountPaid: 110000,
+    outstandingBalance: 20000,
     staff: "Bolaji Hassan",
   },
   {
@@ -176,6 +189,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "12:00 PM",
     accumulatedTotalBill: 450000,
     amountPaid: 400000,
+    outstandingBalance: 50000,
     staff: "Sandra Benita",
   },
   {
@@ -187,6 +201,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "8:15 AM",
     accumulatedTotalBill: 160000,
     amountPaid: 140000,
+    outstandingBalance: 20000,
     staff: "Ademoye Batife",
   },
   {
@@ -198,6 +213,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "1:30 PM",
     accumulatedTotalBill: 310000,
     amountPaid: 270000,
+    outstandingBalance: 40000,
     staff: "Bolaji Hassan",
   },
   {
@@ -209,6 +225,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "4:00 PM",
     accumulatedTotalBill: 190000,
     amountPaid: 160000,
+    outstandingBalance: 30000,
     staff: "Sandra Benita",
   },
   {
@@ -220,6 +237,7 @@ export const mockAccountReviewRecords: AccountReviewRecord[] = [
     time: "10:00 AM",
     accumulatedTotalBill: 270000,
     amountPaid: 220000,
+    outstandingBalance: 50000,
     staff: "Ademoye Batife",
   },
 ];

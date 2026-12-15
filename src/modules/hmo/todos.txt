@@ -163,12 +163,12 @@ S/N	Name		Gender		Px Type		Age	Invoice		Receipt		No of Days	Adm. By 	Dsch By		Ac
 >> Remove the check-box on Feeding.⭕
 
 === Claims Processor === (----- change to "Claims" and not "Claims Processor")
--- A patient's Claim is only active for display and processing for just 24 hours of captured documentations.
--- When Claims are processed, datas moves to different dept where it is being approved for
+-- A patient's Claim is only active for display and processing for just 24 hours of captured documentations.✅
+-- When Claims are processed, datas moves to different dept where it is being approved for⭕
 -- Where Claims aren't processed, clear all fields where documentations are found by {11:59AM}. To eanble new entries.
 >> Presenting Complaints, Diagnosis
 
-===>> See the Figma page {Nursing module} for the Claims Design {it's there already}
+===>>⭕See the Figma page {Nursing module} for the Claims Design {it's there already}
 - Presenting complaints is fine
 - Diagnosis is fine, but capture and seperate each diagnosis entered for the same day in columns
 e.g  Malaria r/o sepsis  was entered at 8:33am and Hypertension was entered again 5:50pm
@@ -179,11 +179,11 @@ e.g  Malaria r/o sepsis  was entered at 8:33am and Hypertension was entered agai
 		{other diagnosis pops below, if present and sone on the same day but at different time-frame}
 		_________________________
 ---- Do the same too for In-patients, whilst on admission and their documentations are been made.
----- Expand box size as entries becomes "longtext", to fit-in all information for display.
+---- Expand box size as entries becomes "longtext", to fit-in all information for display.⭕
 
 
 ======= CLAIMS ACTIONs & THEIR MEANING ======
-All new entries made from documentations are in their "PENDING" state by default. And Actions to be taken are only 3.
+⭕All new entries made from documentations are in their "PENDING" state by default. And Actions to be taken are only 3.
 Now if a User clicks on:
 === Action 1 =====>>> PEND = data(s) remains in its actual state;
 
@@ -214,24 +214,24 @@ vi. Others Services can be billed by the cashier, and its displays.
 - after hmo or cashier user approves, display the data to the Pharmacy dept
 
 === APPROVALS UNDER VACCINE ADMINISTATION ===
-- after hmo or cashier user approves, display the data to the Pharmacy dept
+- after hmo or cashier user approves, display the data to the Pharmacy dept⭕
 
 
 === Pre-Authorization Code (PA. Code) ===
 	The box is open for users to make their entries on the Claims. Each datas from Consultation to Other Services has a PA Box with them.
-Save the PA Code enetered into the box, such that even if recalled at any point, it still displays & can be retrieved for audit purposes.
+Save the PA Code enetered into the box, such that even if recalled at any point, it still displays & can be retrieved for audit purposes.⭕
 
 == At the bottom end of the Claims, there are boxes that captures the following;
->>> Accumulated Bill {Right Aligned under the total amount of all amount}
+>>> Accumulated Bill {Right Aligned under the total amount of all amount}⭕
 
 - Clinician {capture the doctor's name} OR Nurse {capture the nurse's name}
 - Date Processed {timestamp date&time }
 - Processed By {capture the biller's name}
-- Last Update By {caputure another biller's name that made changes on the Claims}
+- Last Update By {caputure another biller's name that made changes on the Claims}⭕
 
 ===>>> The "CONFIRM BUTTON" <<<====
 The confirm button makes every actions on the patient's Claims valid & saved, at each intervals the button is clicked.
-After the Confirm button has been clicked; log the PA Code digits on the screen to appear on (Report) P. Auth Code Logs.
+After the Confirm button has been clicked; log the PA Code digits on the screen to appear on (Report) P. Auth Code Logs.⭕
 
 
 
@@ -257,7 +257,7 @@ After the Confirm button has been clicked; log the PA Code digits on the screen 
 ===>> Onclick "Confirm" makes all data entries valid & record sent.
 
 
-======>>>>> What happens after a patient is billed for their services, using the "Service Fee" catg? <<<<<<===================
+⭕======>>>>> What happens after a patient is billed for their services, using the "Service Fee" catg? <<<<<<===================
 
 - the system recognizes where entries are made from all the sub-catg  & pushes & prepares them as "Claims"
 - On the patient's Claims screen, "Complaints & Diagnosis" are left out/hidden because the request didn't come from the Clinician's Module.
@@ -271,10 +271,10 @@ After the Confirm button has been clicked; log the PA Code digits on the screen 
 
 ===>> USE CLINICIAN, if documentations is from the doctors side
 ===>> USE NURSE, if documentations are from the Nurses {esp. for Immunization}
-===>> USE BILLER, if documentations are from the Cashier side
+===>> USE BILLER, if documentations are from the Cashier side⭕
 
 
-====== INVOICE ======
+⭕✅====== INVOICE ======
 -- invoice purpose is to list all the services a patient received and tells how much money owed and how much to pay.
 >> Reduce the width-size of the invoice column boxes. To appear just like a POS paper-size shape
 It is an Itemized charges (e.g., consultation fees, medication, lab tests, scan, xray, imm etc. admission, bed space other services), total amount due, and payment instructions.
@@ -320,10 +320,10 @@ POS
 	   ----- Receipt Number should be included, (written like this; RCT-20260512-01) in ascending orders as they are been processed 
 	      ------ capture the cashier's full name. attach in baracket (anotherstaffname) if redone/re-submitted by another staff
 >> The button "Confirm" is Okay.
->> The "Confirm" button underneath the container can be changed to Save & Print+(icon)
+>> The "Confirm" button underneath the container can be changed to Save & Print+(icon)⭕✅
 
 
-======>>> PAYMENT HISTORY <<<======
+⭕✅======>>> PAYMENT HISTORY <<<======
 >> Under Action, Onclick "View", on the modal box display;
 -- Deposit for {name of patient} to Available Balance
 -- Payee Details, doesn't need the Role, Staff Name & Phone number only
@@ -351,7 +351,7 @@ POS
 -- If multiple Catgs are used to treat a patient before 11:59pm of the same day, combine all entries in sub-catgs & validate them as a single Claims.
 -- A patient's "Claim" is only active from a start time of 12:01am - end time of 11:59pm. Any claims not processed within that timeframe is regarded as "defunct" {no longer existing}.
 	The Claims records is then moved to "Claims Processor" & Report respectively, where they can be re-validated & submitted.
-
+⭕✅
 
 ====>> WHAT HAPPENS WHEN A PATIENT DOES NOT CARRY OUT THEIR TEST ON THE SAME DAY THE DOCTOR TREATED <<===== 
 - the User clicks "Claims Processor",

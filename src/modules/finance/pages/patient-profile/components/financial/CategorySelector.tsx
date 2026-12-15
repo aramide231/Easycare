@@ -26,7 +26,7 @@ const CATEGORIES: {
   { key: "account-review", label: "Account Review", Icon: ClipboardList },
   { key: "admission-bill", label: "Admission Bill", Icon: BedDouble },
   { key: "service-fee", label: "Service Fee", Icon: Wrench },
-  { key: "claims-processor", label: "Claims Processor", Icon: FileText },
+  { key: "claims-processor", label: "Claims", Icon: FileText },
   { key: "receipt", label: "Receipt", Icon: Receipt },
   { key: "invoice", label: "Invoice", Icon: FileCheck },
   { key: "payment-history", label: "Payment History", Icon: History },
