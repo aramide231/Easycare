@@ -26,7 +26,7 @@ export interface ClinicalRevision {
   id: number; clinical_record_id: number; version: number; operation: string; actor_id: number; actor_name: string | null;
   reason: string | null; recorded_at: string; snapshot: Omit<ClinicalRecord, "superseded" | "template_version">;
 }
-export interface ClinicalOptions { timezone: string; kinds?: string[]; sections?: string[]; physical_examination_fields?: string[]; blood_glucose_units?: string[]; }
+export interface ClinicalOptions { timezone: string; kinds?: string[]; sections?: string[]; physical_examination_fields?: string[]; blood_glucose_units?: string[]; nursing_report_fields?: Record<string, TemplateField>; }
 export interface ClinicalInput {
   encounter_version: number; version?: number; kind?: ClinicalKind; payload?: Payload; current_password?: string; reason?: string;
 }
@@ -68,7 +68,8 @@ export async function clinicalOptions(kind: ClinicalKind, signal?: AbortSignal) 
 }
 export async function listClinical(encounter: number, patient: number, kind: ClinicalKind, filters: Filters = {}, signal?: AbortSignal) {
   const result = await apiFetch<PatientPage<ClinicalRecord>>(base(encounter, kind) + "?" + query({ ...filters, ...(kind === "prescription" ? {} : { kind }) }), { signal });
-  return page(result, (record) => valid(record) && record.encounter_id === encounter && record.patient_id === patient && record.kind === kind);
+  return page(result, (record) => valid(record) && record.encounter_id === encounter && record.patient_id === patient && record.kind === kind
+    && (!filters.section || record.payload.section === filters.section));
 }
 export async function getClinical(encounter: number, patient: number, kind: ClinicalKind, id: number, signal?: AbortSignal) {
   const result = await apiFetch<{ data: ClinicalRecord }>(base(encounter, kind) + "/" + identity(id), { signal });
@@ -126,6 +127,11 @@ export async function clinicalCommand(encounter: number, patient: number, kind: 
   if (data.payload) {
     const expected = { ...original?.payload, ...data.payload };
     delete expected.performed_by;
+    if (expected.section === "nursing_report" && data.payload.fields) {
+      const context = (original?.payload.fields ?? record.payload.fields) as Payload | undefined;
+      if (!context || (context.ward !== null && typeof context.ward !== "string") || !["In-Patient", "Out-Patient"].includes(String(context.patient_status))) throw invalid();
+      expected.fields = { ...(data.payload.fields as Payload), ward: context.ward, patient_status: context.patient_status };
+    }
     if (!sameClinicalValue(expected, record.payload)) throw invalid();
   }
   if (replacement && record.amendment_reason !== data.reason?.trim() || action === "void" && record.void_reason !== data.reason?.trim()) throw invalid();

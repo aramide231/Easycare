@@ -1,0 +1,71 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { loadSource } from "./source-loader.mjs";
+
+globalThis.window = { localStorage: { removeItem() {} }, sessionStorage: { removeItem() {} } };
+const originalFetch = globalThis.fetch;
+const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
+const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
+const { billingAccount, financialAccounts, invoiceSources, postFinancialCommand } = loadSource("src/api/financial.ts");
+const { isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
+const account = { id: 13, patient_id: 7, currency: "NGN", version: 4, totals: {} };
+const page = (data) => ({ data, current_page: 1, last_page: 1, total: data.length });
+const signal = new AbortController().signal;
+
+function session() {
+  useAuthStore.getState().setUser({ id: 1, is_active: true, roles: [], permissions: [] }, Date.now() + 60000);
+  setCsrfToken("synthetic-csrf");
+}
+afterEach(() => { useAuthStore.getState().clearAuth(); globalThis.fetch = originalFetch; });
+
+test("finance access follows billing permissions and preserves the demo role boundary", () => {
+  assert.equal(isModuleAllowed("/finance", [], ["billing.view"]), false);
+  assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"]), true);
+  assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"], true), false);
+  assert.equal(isModuleAllowed("/hmo", [], ["hmo.catalog.view"]), true);
+});
+
+test("account reports and patient ledgers preserve backend scope and distinguish an unopened account", async () => {
+  session();
+  globalThis.fetch = async (url) => {
+    if (url === "/api/v1/billing/patients/7") return Response.json({ data: { ...account, id: null, version: 0 } });
+    assert.equal(url, "/api/v1/reports/accounts?page=1&per_page=20");
+    return Response.json({ data: page([{ account_id: 13, patient_id: 7, current: { amounts: { outstanding: "300.00" } } }]) });
+  };
+  assert.equal((await billingAccount(7, signal)).version, 0);
+  assert.equal((await financialAccounts(1, signal)).data[0].current.amounts.outstanding, "300.00");
+  globalThis.fetch = async () => Response.json({ data: { ...account, patient_id: 5 } });
+  await assert.rejects(billingAccount(7, signal), { code: "invalid_response" });
+});
+
+test("financial writes preserve the account version and require a matching saved confirmation", async () => {
+  session();
+  for (const [action, prefix, path] of [["receipt", "billing", "receipts"], ["hmo.invoice", "hmo", "invoices"]]) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, `/api/v1/${prefix}/patients/7/${path}`);
+      assert.equal(options.headers.get("Idempotency-Key"), "synthetic-key");
+      assert.deepEqual(JSON.parse(options.body), { reason: "Synthetic test", account_version: 4 });
+      return Response.json({ data: { ...account, version: 5, last_action: action, last_record_id: 14 } });
+    };
+    assert.equal((await postFinancialCommand(account, action, { reason: "Synthetic test" }, "synthetic-key")).last_record_id, 14);
+  }
+  globalThis.fetch = async () => Response.json({ data: { ...account, version: 5, last_action: "allocate", last_record_id: 14 } });
+  await assert.rejects(postFinancialCommand(account, "receipt", {}, "synthetic-key"), { code: "invalid_response" });
+});
+
+test("invoice sources are scoped to the visit and only ready accommodation is selectable", async () => {
+  session();
+  globalThis.fetch = async (url) => {
+    if (url.includes("/sources/investigation")) {
+      assert.equal(url, "/api/v1/billing/patients/7/sources/investigation?encounter_id=9&page=1&per_page=20");
+      return Response.json(page([{ id: 4 }]));
+    }
+    assert.equal(url, "/api/v1/billing/patients/7/accommodation?page=1&per_page=20");
+    return Response.json(page([
+      { id: 8, encounter_id: 9, status: "ready" },
+      { id: 9, encounter_id: 9, status: "requires_review" }, { id: 10, encounter_id: 16, status: "ready" },
+    ]));
+  };
+  assert.deepEqual((await invoiceSources(7, 9, "investigation", 1, signal)).data, [{ id: 4 }]);
+  assert.deepEqual((await invoiceSources(7, 9, "accommodation", 1, signal)).data.map(({ id }) => id), [8]);
+});

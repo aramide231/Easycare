@@ -1,7 +1,9 @@
 import { useLocation, Link } from "react-router-dom";
+import { IS_DEMO } from "@/config/dataSource";
 import { Search } from "lucide-react";
 import AppGridMenu from "@/components/header/AppGridMenu";
 import ProfileMenu from "@/components/header/ProfileMenu";
+import HeaderPatientSearch from "@/components/header/HeaderPatientSearch";
 import Clock from "@pharmacy/vendor/layout/Clock";
 import { runMainStoreAdd } from "@pharmacy/pages/main-store/lib/mainStoreActions";
 
@@ -10,6 +12,7 @@ const breadcrumbPatterns = [
   /^\/pharmacy\/purchases$/,
   /^\/pharmacy\/dispense-store$/,
   /^\/pharmacy\/med-tracking$/,
+  /^\/pharmacy\/stock-expiry$/,
   /^\/pharmacy\/store-request$/,
   /^\/pharmacy\/return-med$/,
   /^\/pharmacy\/set-reminder$/,
@@ -30,7 +33,8 @@ const STORE_BREADCRUMBS: Record<string, string> = {
   "/pharmacy/main-store": "Main Store",
   "/pharmacy/purchases": "Purchases",
   "/pharmacy/dispense-store": "Dispense Store",
-  "/pharmacy/med-tracking": "Med. Tracking/Expiry",
+  "/pharmacy/med-tracking": IS_DEMO ? "Med. Tracking/Expiry" : "Medication Tracking",
+  "/pharmacy/stock-expiry": "Stock Expiry",
 };
 
 const DASHBOARD_CHILD_BREADCRUMBS: Record<string, string> = {
@@ -154,7 +158,7 @@ export default function PharmacyTopbar() {
       <div className="min-w-0 flex-1">
         {isBreadcrumbPage ? (
           renderBreadcrumbs()
-        ) : (
+        ) : !IS_DEMO ? <HeaderPatientSearch className="max-w-md" /> : (
           <div className="relative max-w-md">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
@@ -170,7 +174,7 @@ export default function PharmacyTopbar() {
         <Clock />
         <AppGridMenu />
         <ProfileMenu />
-        {location.pathname === "/pharmacy/main-store" ? (
+        {location.pathname === "/pharmacy/main-store" ? IS_DEMO ? (
           <button
             type="button"
             onClick={runMainStoreAdd}
@@ -178,7 +182,7 @@ export default function PharmacyTopbar() {
           >
             + Add
           </button>
-        ) : null}
+        ) : <Link to="/pharmacy/stock-documents" className="rounded-md bg-[#573FD1] px-4 py-2 text-sm font-semibold text-white hover:bg-[#4a35b8]">Stock Documents</Link> : null}
       </div>
     </header>
   );

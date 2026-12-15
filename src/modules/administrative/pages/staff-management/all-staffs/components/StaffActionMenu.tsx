@@ -9,9 +9,9 @@ import type { StaffRecord } from "../data/mockStaffRecords";
 
 type Props = {
   staff: StaffRecord;
-  onEdit: (staff: StaffRecord) => void;
+  onEdit?: (staff: StaffRecord) => void;
   onDetails: (staff: StaffRecord) => void;
-  onDelete: (staff: StaffRecord) => void;
+  onDelete?: (staff: StaffRecord) => void;
 };
 
 const StaffActionMenu = ({ staff, onEdit, onDetails, onDelete }: Props) => {
@@ -27,13 +27,13 @@ const StaffActionMenu = ({ staff, onEdit, onDetails, onDelete }: Props) => {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem
+        {onEdit && <DropdownMenuItem
           onClick={() => onEdit(staff)}
           className="cursor-pointer gap-2"
         >
           <Edit size={16} />
           <span>Edit</span>
-        </DropdownMenuItem>
+        </DropdownMenuItem>}
         <DropdownMenuItem
           onClick={() => onDetails(staff)}
           className="cursor-pointer gap-2"
@@ -41,13 +41,13 @@ const StaffActionMenu = ({ staff, onEdit, onDetails, onDelete }: Props) => {
           <FileText size={16} />
           <span>Details</span>
         </DropdownMenuItem>
-        <DropdownMenuItem
+        {onDelete && <DropdownMenuItem
           onClick={() => onDelete(staff)}
           className="cursor-pointer gap-2 text-red-600 focus:text-red-600"
         >
           <Trash2 size={16} />
           <span>Delete</span>
-        </DropdownMenuItem>
+        </DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   );

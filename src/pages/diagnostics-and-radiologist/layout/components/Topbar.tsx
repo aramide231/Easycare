@@ -4,6 +4,7 @@ import AppGridMenu from "@/components/header/AppGridMenu";
 import ProfileMenu from "@/components/header/ProfileMenu";
 import Clock from "./Clock";
 import HeaderPatientSearch from "./HeaderPatientSearch";
+import { IS_DEMO } from "@/config/dataSource";
 
 const BASE = "/diagnostics-and-radiologist";
 
@@ -12,6 +13,7 @@ const breadcrumbPatterns = [
   new RegExp(`^${BASE}/make-request$`),
   new RegExp(`^${BASE}/investigations-list$`),
   new RegExp(`^${BASE}/set-reminder$`),
+  new RegExp(`^${BASE}/requisition$`),
   new RegExp(`^${BASE}/investigation-logs$`),
   new RegExp(`^${BASE}/request-logs$`),
   new RegExp(`^${BASE}/visitation-logs$`),
@@ -25,9 +27,10 @@ const pageLabels: Record<string, string> = {
   "make-request": "Make Request",
   "investigations-list": "Investigation List",
   "set-reminder": "Set Reminder",
+  requisition: "Department Requisitions",
   "investigation-logs": "Investigations Logs",
   "request-logs": "Request Logs",
-  "visitation-logs": "Visitation Logs",
+  "visitation-logs": IS_DEMO ? "Visitation Logs" : "Investigation Work Queue",
   "patient-profile": "Patient Profile",
   "previous-patient-records": "Prev Medical History",
   "investigation-profile": "Investigation Profile",
@@ -38,6 +41,7 @@ const performActionPages = [
   "make-request",
   "investigations-list",
   "set-reminder",
+  "requisition",
 ];
 
 function getParentLabel(segment: string): string {

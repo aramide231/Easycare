@@ -84,6 +84,7 @@ export function demoUser(code: string): StaffUser {
     permissions: demoPermissions.filter(
       (permission) =>
         role.code === "admin" ||
+        (role.code === "administrative" && ["staff.manage", "staff.reset_password"].includes(permission)) ||
         (!permission.startsWith("staff.manage") &&
           !permission.startsWith("staff.reset") &&
           permission !== "audit.view"),

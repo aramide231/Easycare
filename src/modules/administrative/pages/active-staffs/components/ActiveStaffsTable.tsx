@@ -12,6 +12,7 @@ const PAGE_SIZE = 9;
 
 type Props = {
   staffs: ActiveStaff[];
+  saved?: boolean;
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -30,7 +31,7 @@ type Props = {
  *
  * Row styling: subtle background alternation, row 1 has slight gray tint
  */
-const ActiveStaffsTable = ({ staffs }: Props) => {
+const ActiveStaffsTable = ({ staffs, saved = false }: Props) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -83,7 +84,7 @@ const ActiveStaffsTable = ({ staffs }: Props) => {
             type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search with recipient name or phone number"
+            placeholder={saved ? "Search by name or username" : "Search with recipient name or phone number"}
             className="min-w-0 flex-1 border-0 bg-transparent text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none focus:ring-0"
           />
         </div>
@@ -98,7 +99,7 @@ const ActiveStaffsTable = ({ staffs }: Props) => {
               {[
                 "S/N",
                 "NAME",
-                "LOGIN DATE | TIME",
+                saved ? "LAST LOGIN" : "LOGIN DATE | TIME",
                 "GENDER",
                 "DEPARTMENT",
                 "ROLE",

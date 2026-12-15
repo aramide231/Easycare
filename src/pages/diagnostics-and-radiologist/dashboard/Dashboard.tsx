@@ -1,11 +1,7 @@
 import { IS_DEMO } from "@/config/dataSource";
 import PreviewComponent from "./Dashboard.preview";
-import PatientRegistry from "@/pages/patients/PatientRegistry";
-
-function PatientDashboard() {
-  return <div className="px-4 py-4 sm:px-8"><PatientRegistry /></div>;
-}
+import SavedDiagnosticsDashboard from "@/pages/diagnostics/saved/SavedDiagnosticsDashboard";
 
 export default function MergedComponent() {
-  return IS_DEMO ? <PreviewComponent /> : <PatientDashboard />;
+  return IS_DEMO ? <PreviewComponent /> : <SavedDiagnosticsDashboard module="diagnostics-and-radiologist" />;
 }

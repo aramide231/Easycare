@@ -109,10 +109,39 @@ test("care programs, illustrative forms, births and child links use matching sam
 test("admin pages receive valid sample audit and staff data without making requests", async () => {
   await login("admin");
   const staff = source("src/api/staff.ts");
-  assert.equal((await staff.listStaff("", 1)).meta.total, 7);
+  assert.equal((await staff.listStaff("", 1)).meta.total, demoRoles.length);
   const audit = await apiFetch("/audit-events");
   assert.deepEqual(audit.data[0].safe_summary, {});
   assert.equal(audit.through_id, 1);
+  assert.equal(networkCalls, 0);
+});
+test("Administrative onboarding saves a staff account and issues a separate one-time setup code", async () => {
+  const user = await login("administrative");
+  const { isModuleAllowed } = source("src/lib/authRoutes.ts");
+  const path = "/administrative/user-account";
+  assert.equal(isModuleAllowed(path, ["admin"], ["staff.manage"]), true);
+  assert.equal(isModuleAllowed(path, ["administrative"], []), false);
+  assert.ok(user.permissions.includes("staff.manage"));
+  assert.ok(user.permissions.includes("staff.reset_password"));
+
+  const staff = source("src/api/staff.ts");
+  const input = { username: "synthetic.staff", first_name: "Synthetic", last_name: "Staff", middle_name: null,
+    email: null, staff_code: null, department_id: null, role_codes: [], is_active: true, current_password: "demo-only" };
+  const createKey = "demo-create-onboarding";
+  const resetKey = "demo-issue-setup-code";
+  const { data: created } = await staff.saveStaff(null, input, createKey);
+  assert.equal(created.username, input.username);
+  assert.equal(created.version, 1);
+  assert.equal(created.department, null);
+  assert.deepEqual(created.roles, []);
+  assert.equal("current_password" in created, false);
+  assert.equal((await staff.saveStaff(null, input, createKey)).data.id, created.id);
+  assert.equal((await staff.listStaff(input.username, 1)).meta.total, 1);
+  assert.ok((await staff.staffOptions()).data.departments.every((department) => department?.id));
+  const { data: issued } = await staff.issueResetCode(created, "demo-only", resetKey);
+  assert.equal(issued.user.id, created.id);
+  assert.match(issued.reset_code, /^[a-f0-9]{48}$/);
+  await assert.rejects(staff.issueResetCode(created, "demo-only", resetKey), (error) => error.code === "idempotency_completed");
   assert.equal(networkCalls, 0);
 });
 test("sample uploads stay local and do not become another demo role's files", async () => {

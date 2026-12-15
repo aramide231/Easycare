@@ -18,10 +18,17 @@ export function getRoleHomePath(role: string): string {
 
 export const AUTH_SIGNIN_PATH = "/auth?tab=signin";
 
+export const hasFinanceWorkspace = (permissions: readonly string[]) =>
+  permissions.includes("billing.catalog.view") || (permissions.includes("patients.view") && permissions.includes("billing.view"));
+
+export const hasHmoWorkspace = (permissions: readonly string[]) =>
+  permissions.includes("hmo.catalog.view") || (permissions.includes("hmo.view") && hasFinanceWorkspace(permissions));
+
 export function isModuleAllowed(
   pathname: string,
   roles: string[],
   permissions: string[] = [],
+  demo = false,
 ): boolean {
   const module = pathname.split("/")[1];
   if (module === "appointments")
@@ -32,6 +39,29 @@ export function isModuleAllowed(
       permissions.includes("patients.view")
     );
   if (module === "patients") return permissions.includes("patients.view");
+  if (!demo && module === "finance") return roles.includes("finance") || hasFinanceWorkspace(permissions);
+  if (!demo && module === "hmo") return roles.includes("hmo") || hasHmoWorkspace(permissions);
+  if (module === "administrative") {
+    const section = pathname.split("/")[2];
+    const staffDirectory = ["staff.manage", "staff.view_any", "staff.view_department"];
+    if (section === "user-account") return permissions.includes("staff.manage");
+    if (demo) return roles.includes("administrative");
+    if (section === "all-staffs" || section === "active-staffs") {
+      return staffDirectory.some((permission) => permissions.includes(permission));
+    }
+    if (section === "departments") return permissions.includes("reference-data.view");
+    if (section === "permissions") return permissions.includes("authorization.view");
+    if (section === "notifications") return permissions.includes("notifications.view");
+    if (section === "set-reminder") return permissions.includes("reminders.view");
+    if (section === "registration-logs") return permissions.includes("patients.view");
+    if (section === "visitation-logs") {
+      return permissions.includes("patients.view") && permissions.includes("encounters.view");
+    }
+    if (section === "attendance") return roles.includes("administrative") || roles.includes("admin");
+    if (!section || section === "dashboard") {
+      return roles.includes("administrative") || roles.includes("admin");
+    }
+  }
   if (module === "admin") {
     const section = pathname.split("/")[2];
     if (section === "files") return permissions.includes("files.view_own");

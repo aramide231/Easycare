@@ -12,6 +12,7 @@ const breadcrumbPatterns = [
   /^\/diagnostics\/make-request$/,
   /^\/diagnostics\/investigative-list$/,
   /^\/diagnostics\/set-reminder$/,
+  /^\/diagnostics\/requisition$/,
   /^\/diagnostics\/request-logs$/,
   /^\/diagnostics\/investigation-logs$/,
   /^\/diagnostics\/patient-profile\/.+/,
@@ -20,7 +21,7 @@ const breadcrumbPatterns = [
 ];
 
 const REPORT_BREADCRUMBS: Record<string, string> = {
-  "/diagnostics/visitation-logs": "Visitation Logs",
+  "/diagnostics/visitation-logs": "Investigation Work Queue",
   "/diagnostics/investigation-logs": "Investigations Logs",
   "/diagnostics/request-logs": "Request Logs",
 };
@@ -29,6 +30,7 @@ const PERFORM_ACTION_BREADCRUMBS: Record<string, string> = {
   "/diagnostics/investigative-list": "Investigation List",
   "/diagnostics/make-request": "Make Request",
   "/diagnostics/set-reminder": "Set Reminder",
+  "/diagnostics/requisition": "Department Requisitions",
 };
 
 function DiagnosticsTopbar() {

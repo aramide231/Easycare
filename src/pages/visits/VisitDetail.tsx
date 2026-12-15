@@ -1,3 +1,4 @@
+import { IS_DEMO } from "@/config/dataSource";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { patientId, patientOptions } from "@/api/patients";
@@ -9,6 +10,8 @@ import { VisitActionForm } from "./VisitForms";
 
 function Detail({ id }: { id: number }) {
   const { user } = useAuth();
+  const clinicalRole = user?.roles?.includes("nurse") && (user.userRole === "nurse" || !user.roles.includes("doctor"))
+    ? "nurse" : user?.roles?.includes("doctor") ? "doctor" : null;
   const record = useLoad("visit-detail-" + id, (signal) => getVisit(id, signal));
   const visit = record.data?.data;
   const [action, setAction] = useState<VisitAction | null>(null);
@@ -34,6 +37,11 @@ function Detail({ id }: { id: number }) {
     {visit && <><div className="rounded-xl border bg-white p-5 sm:p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-xl font-semibold">{visit.patient.first_name} {visit.patient.last_name}</h2><Link className="mt-1 inline-block text-sm text-[#573FD1] underline" to={"/patients/" + visit.patient_id}>{visit.patient.mrn} - open patient record</Link></div><Status value={visit.status} /></div>
       <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">{[["Arrival (Africa/Lagos)", hospitalTime(visit.opened_at)], ["Closed (Africa/Lagos)", hospitalTime(visit.closed_at)], ["Visit type", visit.visit_type], ["Care setting", visit.care_setting], ["Category at arrival", category ?? "Category #" + visit.category_id], ["Queue state", (visit.queue ?? "Finished").replace(/_/g, " ")], ["Current clinician", visit.current_assignment ? visit.current_assignment.doctor_id === user?.id ? "You" : visit.current_assignment.doctor_name || "Clinician #" + visit.current_assignment.doctor_id : "Not assigned"], ["Consultation type", visit.current_assignment?.consultation_type ?? "Not recorded"], ["Accepted (Africa/Lagos)", hospitalTime(visit.current_assignment?.accepted_at ?? null)]].map(([label, value]) => <div key={label}><dt className="text-slate-500">{label}</dt><dd className="mt-1 break-words font-medium">{value}</dd></div>)}</dl>
       <div className="mt-5 flex flex-wrap gap-3">{canReadClinical(user?.permissions) && <Link className={primary} to={"/visits/" + visit.id + "/clinical"}>Open clinical record</Link>}
+      {!IS_DEMO && clinicalRole && canReadClinical(user?.permissions, "entry") &&
+        <Link className={secondary} to={`/${clinicalRole}/report-writing?visit=${visit.id}`}>Nursing reports</Link>}
+      {!IS_DEMO && clinicalRole && canReadClinical(user?.permissions, "prescription") && user?.permissions?.includes("medications.view") &&
+        <Link className={secondary} to={`/${clinicalRole}/dispensed-drugs?visit=${visit.id}`}>{clinicalRole === "nurse" ? "Medication administration" : "Dispensed medication"}</Link>}
+      {!IS_DEMO && user?.permissions?.includes("investigations.view") && <Link className={secondary} to={"/visits/" + visit.id + "/investigations"}>Investigations</Link>}
       {user?.permissions?.includes("admissions.view") && user.permissions.includes("admissions.create") && ["open", "in_progress"].includes(visit.status) && <Link className={secondary} to={"/admissions?visit=" + visit.id}>Admit this patient</Link>}
       {user?.permissions?.includes("care.view") && <Link className={secondary} to={"/care-programs?visit=" + visit.id}>Care programs for this visit</Link>}
       {visit.appointment_id && user?.permissions?.includes("appointments.view") && <Link className="inline-block text-sm text-[#573FD1] underline" to={"/appointments/" + visit.appointment_id}>Original booking #{visit.appointment_id}</Link>}</div>

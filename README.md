@@ -59,9 +59,9 @@ The persistent demo banner identifies the sample workspace. The normal API clien
 When the backend is ready, reconnect explicitly:
 
 1. Set `VITE_DATA_SOURCE=backend` and `VITE_API_BASE_URL=/api/v1` for that build. In Vercel, check the project's environment settings and redeploy after changing them.
-2. For local integration, set `EASYCARE_API_TARGET=http://127.0.0.1:8000` (or the intended local API). Vite enables the development proxy only in backend mode.
-3. For Vercel integration, review the inactive `vercel.backend.json` template, confirm its backend hostname, and copy its routing into `vercel.json`. The template is not active automatically. Changing only the data-source setting does not enable hosted forwarding.
-4. Resolve the backend Cloudflare/security block, then verify CSRF bootstrap, sign-in, `/auth/me`, sign-out, session cookies, patient isolation and private downloads through the proxy. A signed-out session check should return JSON `401`; a signed-in check should return JSON `200`.
+2. Set `EASYCARE_API_TARGET=https://easycare-development-api-production.up.railway.app` in `.env.development.local` to connect local Vite to Railway. Use `http://127.0.0.1:8000` for local Laravel. Keep `VITE_API_BASE_URL=/api/v1` so requests go through the development proxy.
+3. For a backend-enabled Vercel deployment, use the Railway rewrite in `vercel.backend.json` in the active `vercel.json` and enable backend mode in the deployment environment.
+4. Verify CSRF bootstrap, sign-in, `/auth/me`, sign-out, session cookies, patient isolation and private downloads through the proxy. Expect JSON `401` signed out and JSON `200` signed in.
 5. Verify every integrated screen against real saved records and hospital permissions before release. Dummy records are never imported into MySQL.
 
 The frontend's browser API path remains `/api/v1`. The backend retains its own CORS origin allowlist and session/CSRF protections. No Cloudflare rules or backend authentication controls are changed by demo mode.

@@ -8,6 +8,7 @@ import {
   UserRoundSearch,
 } from "lucide-react";
 import { BlockIcon } from "@/svgs/frontdesk/svg";
+import { IS_DEMO } from "@/config/dataSource";
 
 export type NavItem = {
   label: string;
@@ -41,7 +42,7 @@ export const REPORTS: NavItem[] = [
     link: "/diagnostics/request-logs",
   },
   {
-    label: "Visitation Logs",
+    label: IS_DEMO ? "Visitation Logs" : "Investigation Work Queue",
     icon: FileText,
     link: "/diagnostics/visitation-logs",
   },

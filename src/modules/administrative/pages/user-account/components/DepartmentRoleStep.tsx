@@ -1,6 +1,6 @@
 import DepartmentDropdown from "./DepartmentDropdown";
 import RoleDropdown from "./RoleDropdown";
-import { DEPARTMENTS, DEPARTMENT_ROLES } from "../data/departmentRoles";
+import type { StaffOptions } from "@/api/staff";
 
 export type DepartmentRoleData = {
   departmentId: string;
@@ -9,20 +9,20 @@ export type DepartmentRoleData = {
 
 type Props = {
   formData: DepartmentRoleData;
+  options: StaffOptions;
   onDepartmentChange: (id: string) => void;
   onRoleChange: (role: string) => void;
 };
 
 export default function DepartmentRoleStep({
   formData,
+  options,
   onDepartmentChange,
   onRoleChange,
 }: Props) {
-  const roles = formData.departmentId
-    ? (DEPARTMENT_ROLES[formData.departmentId] ?? [])
-    : [];
-
-  const roleDisabled = !formData.departmentId;
+  const departments = [{ id: "", label: "Unassigned" }, ...options.departments.map(({ id, name }) => ({ id: String(id), label: name }))];
+  const roles = options.roles.filter(({ assignable }) => assignable);
+  const labels = new Map(roles.map(({ code, name }) => [code, name]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,7 +40,7 @@ export default function DepartmentRoleStep({
             Department
           </label>
           <DepartmentDropdown
-            departments={DEPARTMENTS}
+            departments={departments}
             value={formData.departmentId}
             onChange={onDepartmentChange}
           />
@@ -50,10 +50,11 @@ export default function DepartmentRoleStep({
         <div className="flex flex-col gap-2">
           <label className="text-sm font-medium text-gray-900">Role</label>
           <RoleDropdown
-            roles={roles}
+            roles={["", ...labels.keys()]}
             value={formData.role}
             onChange={onRoleChange}
-            disabled={roleDisabled}
+            disabled={false}
+            getLabel={(code) => labels.get(code) ?? "No role"}
           />
         </div>
       </div>

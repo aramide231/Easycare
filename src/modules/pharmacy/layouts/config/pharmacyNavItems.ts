@@ -1,4 +1,5 @@
 import type { ElementType } from "react";
+import { IS_DEMO } from "@/config/dataSource";
 import {
   Archive,
   ArrowLeftRight,
@@ -31,10 +32,11 @@ export const STORE_MANAGEMENT: NavItem[] = [
   { label: "Purchases", icon: Tag, link: "/pharmacy/purchases" },
   { label: "Dispense Store", icon: Pill, link: "/pharmacy/dispense-store" },
   {
-    label: "Med. Tracking/Expiry",
+    label: IS_DEMO ? "Med. Tracking/Expiry" : "Medication Tracking",
     icon: Clock,
     link: "/pharmacy/med-tracking",
   },
+  ...(!IS_DEMO ? [{ label: "Stock Expiry", icon: Clock, link: "/pharmacy/stock-expiry" }] : []),
 ];
 
 export const PERFORM_ACTION: NavItem[] = [

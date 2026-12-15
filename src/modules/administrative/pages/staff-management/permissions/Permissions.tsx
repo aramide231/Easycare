@@ -1,6 +1,38 @@
 import { IS_DEMO } from "@/config/dataSource";
+import { getAccessCatalog } from "@/api/staff";
+import { LoadState, useLoad } from "@/components/visits/visitWorkspace";
 import PermissionsPreview from "./Permissions.preview";
 
 export default function Permissions() {
-  return IS_DEMO ? <PermissionsPreview /> : <PermissionsPreview />;
+  return IS_DEMO ? <PermissionsPreview /> : <SavedPermissions />;
+}
+
+function SavedPermissions() {
+  const catalog = useLoad("staff-access-catalog", getAccessCatalog);
+  const roles = catalog.data?.data.roles ?? [];
+  const names = new Map(catalog.data?.data.permissions.map(({ code, name }) => [code, name]));
+  return <section className="mt-6 rounded-lg border border-gray-300 bg-white px-6 py-4">
+    <h1 className="inline-block rounded-l rounded-tr-xl bg-[#573FD1] py-1 pl-4 pr-20 text-xs font-semibold uppercase tracking-wide text-white">Roles &amp; permission</h1>
+    <div className="mb-4 border border-[#573FD1]" />
+    <LoadState {...catalog} />
+    {catalog.data && <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-left text-sm">
+        <thead><tr className="border-b text-xs uppercase text-gray-500">
+          <th scope="col" className="px-4 py-3">Role</th>
+          <th scope="col" className="px-4 py-3">Permissions</th>
+        </tr></thead>
+        <tbody className="divide-y divide-gray-200">
+          {roles.map((role) => <tr key={role.code}>
+            <th scope="row" className="whitespace-nowrap px-4 py-4 align-top font-medium">{role.name}</th>
+            <td className="px-4 py-4">
+              {role.permissions.length ? <ul className="flex flex-wrap gap-2">
+                {role.permissions.map((code) => <li key={code} title={code} className="rounded bg-gray-100 px-2 py-1">{names.get(code) ?? code}</li>)}
+              </ul> : "No permissions"}
+            </td>
+          </tr>)}
+          {roles.length === 0 && <tr><td colSpan={2} className="px-4 py-8 text-center text-gray-500">No roles found</td></tr>}
+        </tbody>
+      </table>
+    </div>}
+  </section>;
 }

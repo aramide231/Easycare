@@ -34,6 +34,7 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
           <input
             type="text"
             name="firstName"
+            maxLength={64}
             placeholder="Eg : John"
             value={formData.firstName}
             onChange={handleChange}
@@ -47,6 +48,7 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
           <input
             type="text"
             name="surname"
+            maxLength={64}
             placeholder="Eg : Doe"
             value={formData.surname}
             onChange={handleChange}
@@ -62,6 +64,7 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
           <input
             type="text"
             name="middleName"
+            maxLength={64}
             placeholder="Eg : Chris"
             value={formData.middleName}
             onChange={handleChange}
@@ -84,7 +87,8 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
             <input
               type="tel"
               name="phoneNumber"
-              placeholder="8012345678"
+              placeholder="Not collected"
+              disabled
               value={formData.phoneNumber}
               onChange={handleChange}
               className="min-w-0 flex-1 bg-transparent py-2 pl-3 pr-4 text-sm text-gray-900 placeholder:text-[#A5A5A5] focus:outline-none"
@@ -100,6 +104,7 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
           <input
             type="email"
             name="email"
+            maxLength={255}
             placeholder="Eg : johndoe@mail.com"
             value={formData.email}
             onChange={handleChange}
@@ -112,12 +117,13 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
           <label className="text-sm font-medium text-gray-900">Gender</label>
           <select
             name="gender"
+            disabled
             value={formData.gender}
             onChange={handleChange}
             className="w-full rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="" disabled>
-              Select gender
+              Not collected
             </option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
@@ -133,7 +139,8 @@ export default function PersonalInfoStep({ formData, handleChange }: Props) {
           <input
             type="text"
             name="stateCountry"
-            placeholder="Eg : Kano, Nigeria"
+            placeholder="Not collected"
+            disabled
             value={formData.stateCountry}
             onChange={handleChange}
             className="w-full rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-900 placeholder:text-[#A5A5A5] focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"

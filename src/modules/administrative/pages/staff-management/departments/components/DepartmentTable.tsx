@@ -1,7 +1,10 @@
 import type { DepartmentRecord } from "../data/mockDepartmentRecords";
 
+type SavedDepartment = Pick<DepartmentRecord, "id" | "department" | "date" | "time"> & { code: string };
+
 type Props = {
-  records: DepartmentRecord[];
+  records: (DepartmentRecord | SavedDepartment)[];
+  saved?: boolean;
   currentPage: number;
   pageSize: number;
   tableRef: React.RefObject<HTMLTableElement>;
@@ -9,6 +12,7 @@ type Props = {
 
 const DepartmentTable = ({
   records,
+  saved = false,
   currentPage,
   pageSize,
   tableRef,
@@ -25,8 +29,9 @@ const DepartmentTable = ({
             DEPARTMENT
           </th>
           <th className="whitespace-nowrap px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-gray-400">
-            DATE | TIME
+            {saved ? "CREATED" : "DATE | TIME"}
           </th>
+          {saved ? <th className="whitespace-nowrap px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-gray-400">CODE</th> : <>
           <th className="whitespace-nowrap px-4 py-3 text-center text-[11px] font-medium uppercase tracking-wider text-gray-400">
             MALE
           </th>
@@ -36,13 +41,14 @@ const DepartmentTable = ({
           <th className="whitespace-nowrap px-4 py-3 text-center text-[11px] font-medium uppercase tracking-wider text-gray-400">
             TOTAL
           </th>
+          </>}
         </tr>
       </thead>
 
       <tbody>
         {records.length === 0 ? (
           <tr>
-            <td colSpan={6} className="py-10 text-center text-sm text-gray-400">
+            <td colSpan={saved ? 4 : 6} className="py-10 text-center text-sm text-gray-400">
               No departments found
             </td>
           </tr>
@@ -76,6 +82,7 @@ const DepartmentTable = ({
                   <p className="mt-0.5 text-xs text-gray-400">{record.time}</p>
                 </td>
 
+                {"code" in record ? <td className="whitespace-nowrap px-4 py-3.5 text-sm text-gray-600">{record.code}</td> : <>
                 {/* MALE */}
                 <td className="whitespace-nowrap px-4 py-3.5 text-center text-sm text-gray-600">
                   {record.male}
@@ -90,6 +97,7 @@ const DepartmentTable = ({
                 <td className="whitespace-nowrap px-4 py-3.5 text-center text-sm font-medium text-gray-700">
                   {record.total}
                 </td>
+                </>}
               </tr>
             );
           })

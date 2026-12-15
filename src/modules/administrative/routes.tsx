@@ -1,5 +1,6 @@
 import { lazy } from "react";
 import { Route } from "react-router-dom";
+import { IS_DEMO } from "@/config/dataSource";
 
 import AdministrativeLayout from "@administrative/layouts/AdministrativeLayout";
 
@@ -17,6 +18,11 @@ const AdminActiveStaffs = lazy(
 const AdminNotifications = lazy(
   () => import("@administrative/pages/notifications/NotificationsPage"),
 );
+const SavedNotifications = lazy(
+  () => import("@administrative/pages/notifications/SavedNotifications"),
+);
+const SavedRegistrationLog = lazy(() => import("@/pages/patients/PatientRegistry"));
+const SavedVisitationLog = lazy(() => import("@/pages/visits/VisitRegister"));
 
 // Staff Management
 const AdminAllStaffs = lazy(
@@ -133,7 +139,7 @@ export function AdministrativeRoutes() {
       <Route path="active-staffs" element={<AdminActiveStaffs />} />
 
       {/* Notifications — from Dashboard Notifications card */}
-      <Route path="notifications" element={<AdminNotifications />} />
+      <Route path="notifications" element={IS_DEMO ? <AdminNotifications /> : <SavedNotifications />} />
 
       {/* Staff Management */}
       <Route path="all-staffs" element={<AdminAllStaffs />} />
@@ -160,12 +166,12 @@ export function AdministrativeRoutes() {
       <Route path="doctor-logs" element={<AdminDoctorLogs />} />
       <Route path="report-writing-logs" element={<AdminReportWritingLogs />} />
       <Route path="requisition-logs" element={<AdminRequisitionLogs />} />
-      <Route path="registration-logs" element={<AdminRegistrationLogs />} />
+      <Route path="registration-logs" element={IS_DEMO ? <AdminRegistrationLogs /> : <SavedRegistrationLog />} />
       <Route
         path="ins-registration-logs"
         element={<AdminInsRegistrationLogs />}
       />
-      <Route path="visitation-logs" element={<AdminVisitationLogs />} />
+      <Route path="visitation-logs" element={IS_DEMO ? <AdminVisitationLogs /> : <SavedVisitationLog />} />
       <Route path="admission-logs" element={<AdminAdmissionLogs />} />
       <Route path="discharge-logs" element={<AdminDischargeLogs />} />
       <Route path="investigations-logs" element={<AdminInvestigationsLogs />} />

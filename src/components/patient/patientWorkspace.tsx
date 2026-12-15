@@ -42,7 +42,7 @@ export function PatientPermission({ permission = "patients.view", children }: { 
 }
 export function PatientLoadState({ loading, error, reload }: { loading: boolean; error: string; reload: () => void }) {
   return loading ? <p role="status" className="p-5">Loading patient records...</p> : error ? <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-    <p>{error}</p><button className={patientSecondary + " mt-3"} onClick={reload}>Try again</button></div> : null;
+    <p>{error}</p><button type="button" className={patientSecondary + " mt-3"} onClick={reload}>Try again</button></div> : null;
 }
 export function PatientPager({ meta, onPage }: { meta: PatientPage["meta"]; onPage: (page: number) => void }) {
   return <nav aria-label="Patient record pages" className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">

@@ -7,9 +7,10 @@ import DashboardSummaryCard from "./DashboardSummaryCard";
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 type Props = {
-  visitationCount: number;
-  staffCount: number;
-  notificationCount: number;
+  visitationCount?: number;
+  staffCount?: number;
+  notificationCount?: number;
+  saved?: boolean;
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -23,12 +24,17 @@ const DashboardSummarySection = ({
   visitationCount,
   staffCount,
   notificationCount,
+  saved = false,
 }: Props) => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
   const greeting = getTimeGreeting();
   const displayName = user?.fullName || "Administrative";
+  const permissions = user?.permissions ?? [];
+  const canSeeVisits = !saved || (permissions.includes("patients.view") && permissions.includes("encounters.view"));
+  const canSeeStaff = !saved || ["staff.manage", "staff.view_any", "staff.view_department"].some((permission) => permissions.includes(permission));
+  const canSeeNotifications = !saved || permissions.includes("notifications.view");
 
   return (
     <div className="mb-6 space-y-4">
@@ -45,31 +51,31 @@ const DashboardSummarySection = ({
       {/* Three Cards — matching the design screenshot */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* Card 1: Patients for Visitation */}
-        <DashboardSummaryCard
-          title="Patients for Visitation"
-          subtitle={`${visitationCount} patients`}
+        {canSeeVisits && <DashboardSummaryCard
+          title={saved ? "Visits" : "Patients for Visitation"}
+          subtitle={visitationCount === undefined ? "—" : `${visitationCount} ${saved ? "visits" : "patients"}`}
           icon={<FaUserCheck size={24} className="text-white" />}
           variant="dark"
-          onClick={() => navigate("/administrative/visitation-logs")}
-        />
+          onClick={() => navigate(saved ? "/visits" : "/administrative/visitation-logs")}
+        />}
 
         {/* Card 2: Staffs */}
-        <DashboardSummaryCard
-          title="Staffs"
-          subtitle={`${staffCount} staffs`}
+        {canSeeStaff && <DashboardSummaryCard
+          title={saved ? "Staff accounts" : "Staffs"}
+          subtitle={staffCount === undefined ? "—" : `${staffCount} ${saved ? "accounts" : "staffs"}`}
           icon={<FaUsers size={24} className="text-white" />}
           variant="dark"
-          onClick={() => navigate("/administrative/active-staffs")}
-        />
+          onClick={() => navigate(saved ? "/administrative/all-staffs" : "/administrative/active-staffs")}
+        />}
 
         {/* Card 3: Notifications */}
-        <DashboardSummaryCard
+        {canSeeNotifications && <DashboardSummaryCard
           title="Notifications"
-          subtitle={`${notificationCount} messages`}
+          subtitle={notificationCount === undefined ? "—" : `${notificationCount} ${saved ? "unread" : "messages"}`}
           icon={<FaBell size={22} className="text-[#FA7401]" />}
           variant="notification"
           onClick={() => navigate("/administrative/notifications")}
-        />
+        />}
       </div>
     </div>
   );

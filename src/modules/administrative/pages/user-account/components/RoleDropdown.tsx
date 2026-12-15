@@ -6,9 +6,10 @@ type Props = {
   value: string;            // selected role label
   onChange: (role: string) => void;
   disabled: boolean;        // true when no department chosen yet
+  getLabel?: (role: string) => string;
 };
 
-export default function RoleDropdown({ roles, value, onChange, disabled }: Props) {
+export default function RoleDropdown({ roles, value, onChange, disabled, getLabel = (role) => role }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -52,7 +53,7 @@ export default function RoleDropdown({ roles, value, onChange, disabled }: Props
             {disabled
               ? "Select a department first"
               : value
-                ? value
+                ? getLabel(value)
                 : "Select role"}
           </span>
           <ChevronDown
@@ -73,7 +74,7 @@ export default function RoleDropdown({ roles, value, onChange, disabled }: Props
                   onClick={() => handleSelect(role)}
                   className="w-full px-4 py-2.5 text-left text-sm text-gray-900 transition-colors hover:bg-gray-50"
                 >
-                  {role}
+                  {getLabel(role)}
                 </button>
               </li>
             ))}

@@ -116,7 +116,7 @@ const ModuleSelectionModal = ({ onSelect }: Props) => {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {moduleOptions
             .filter((option) =>
-              isModuleAllowed(`/${option.id}`, user?.roles || []),
+              isModuleAllowed(`/${option.id}`, user?.roles || [], user?.permissions || []),
             )
             .map((option) => (
               <button

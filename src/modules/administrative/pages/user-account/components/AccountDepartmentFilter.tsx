@@ -5,9 +5,10 @@ import { ACCOUNT_DEPARTMENTS } from "../data/mockAccountRecords";
 type Props = {
   value: string;
   onChange: (dept: string) => void;
+  departments?: string[];
 };
 
-export default function AccountDepartmentFilter({ value, onChange }: Props) {
+export default function AccountDepartmentFilter({ value, onChange, departments = ACCOUNT_DEPARTMENTS }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -45,7 +46,7 @@ export default function AccountDepartmentFilter({ value, onChange }: Props) {
       {/* Dropdown panel */}
       {open && (
         <ul className="absolute left-0 top-full z-20 mt-1 min-w-[180px] overflow-hidden rounded-lg border border-gray-200 bg-white shadow-md">
-          {ACCOUNT_DEPARTMENTS.map((dept) => (
+          {departments.map((dept) => (
             <li key={dept}>
               <button
                 type="button"
