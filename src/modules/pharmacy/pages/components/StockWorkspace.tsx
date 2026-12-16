@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useAuthStore } from "@/store/useAuthStore";
 import { usePatientLoad } from "@/components/patient/patientWorkspace";
@@ -150,7 +150,7 @@ function StockDecision({ row, action, onSaved }: { row: StockOperation; action: 
   </form>;
 }
 
-export function StockDocuments({ title, fixedKind, postedOnly = false }: { title: string; fixedKind?: StockKind; postedOnly?: boolean }) {
+export function StockDocuments({ title, fixedKind, postedOnly = false, readOnly = false }: { title: string; fixedKind?: StockKind; postedOnly?: boolean; readOnly?: boolean }) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
   const view = permissions.includes("stock.view");
@@ -164,12 +164,15 @@ export function StockDocuments({ title, fixedKind, postedOnly = false }: { title
   const stores = usePatientLoad("pharmacy-document-stores", (signal) => pharmacyRows<StockStore>("/stock/my-stores", signal), view && selection?.action === "edit");
   const saved = () => { setSelection(null); setNotice("Document saved."); operations.reload(); };
   const row = selection?.row;
+  const canChange = !postedOnly && !readOnly;
+  const [detailsId, setDetailsId] = useState<number>();
+  const details = operations.data?.find(({ id }) => id === detailsId);
   const status = <><PharmacyLoad {...operations} />{notice && <p role="status">{notice}</p>}</>;
 
   return <PharmacyCard title={title}>
     {!view ? <p role="alert">Your account needs stock access.</p> : <>
       {status}
-      {!postedOnly && !selection && permissions.includes("stock.catalog.view") && <div className="flex flex-wrap gap-3">
+      {canChange && !selection && permissions.includes("stock.catalog.view") && <div className="flex flex-wrap gap-3">
         {!fixedKind && <select className={field + " max-w-xs"} aria-label="Document type" value={kind} onChange={(event) => setKind(event.target.value as StockKind)}>{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
         {canPrepare(kind) && <button type="button" className={actionButton} onClick={() => { setNotice(""); setSelection({ action: "edit" }); }}>New draft</button>}
       </div>}
@@ -180,19 +183,26 @@ export function StockDocuments({ title, fixedKind, postedOnly = false }: { title
           : row && <StockDecision key={row.id + ":" + selection.action} row={row} action={selection.action} onSaved={saved} />}
         <button type="button" className="text-[#573FD1] underline" onClick={() => setSelection(null)}>Back to documents</button>
       </div>}
+      {!canChange && details && <div className="space-y-2 rounded-lg border p-4">
+        <h2 className="font-semibold">{details.reference}</h2>
+        {details.invoice_number && <p>Supplier invoice {details.invoice_number}</p>}
+        <p>{details.reason}</p>
+        <ul>{details.items.map((item) => <li key={item.batch_id}>Batch {item.batch_id} · {item.quantity} base units{item.unit_cost != null ? " · " + (details.currency ?? "") + " " + item.unit_cost + " per unit" : ""}</li>)}</ul>
+        <button type="button" className="text-[#573FD1] underline" onClick={() => setDetailsId(undefined)}>Close details</button>
+      </div>}
       {operations.data && <PharmacyTable columns={["Reference", "Type", "Status", "Items", "Action"]}>
         {operations.data.length ? operations.data.map((operation) => {
           const own = operation.prepared_by === user?.id;
           const actions: (StockAction | "edit")[] = [];
-          if (!postedOnly && own && canPrepare(operation.kind)) {
+          if (canChange && own && canPrepare(operation.kind)) {
             if (operation.status === "draft") { if (permissions.includes("stock.catalog.view")) actions.push("edit"); actions.push("submit"); }
             if (operation.status === "draft" || operation.status === "submitted") actions.push("cancel");
           }
-          if (!postedOnly && !own && operation.status === "submitted" && permissions.includes("stock.approve") &&
+          if (canChange && !own && operation.status === "submitted" && permissions.includes("stock.approve") &&
             (operation.kind !== "requisition" || permissions.includes("stock.requisitions.approve"))) actions.push("approve", "reject");
           return <tr key={operation.id}>
             {[operation.reference, kinds[operation.kind], operation.status, operation.items.length].map((value, index) => <td key={index} className={tableCell}>{value}</td>)}
-            <td className={tableCell}>{actions.map((action) => <button disabled={!!selection} type="button" className="mr-3 capitalize text-[#573FD1] underline disabled:opacity-50" key={action} onClick={() => setSelection({ row: operation, action })}>{action}</button>)}</td>
+            <td className={tableCell}>{!canChange && <button type="button" className="text-[#573FD1] underline" onClick={() => setDetailsId(operation.id)}>View details</button>}{actions.map((action) => <button disabled={!!selection} type="button" className="mr-3 capitalize text-[#573FD1] underline disabled:opacity-50" key={action} onClick={() => setSelection({ row: operation, action })}>{action}</button>)}</td>
           </tr>;
         }) : null}
       </PharmacyTable>}

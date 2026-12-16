@@ -56,7 +56,7 @@ function CancelAction({ reminder, reload }: { reminder: Reminder; reload: () => 
   </div>;
 }
 
-export default function SavedReminders() {
+export default function SavedReminders({ scheduleOnly = false }: { scheduleOnly?: boolean }) {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [saved, setSaved] = useState(false);
@@ -66,8 +66,8 @@ export default function SavedReminders() {
   if (!canView) return <p role="alert">Your account needs reminder access.</p>;
 
   return <section className="space-y-4">
-    <h1 className="text-xl font-semibold text-gray-900">Set Reminder</h1>
-    {canManage && typeof user?.id === "number" && user.permissions?.includes("notifications.view") && <ReminderForm staffId={user.id} onSaved={() => {
+    <h1 className="text-xl font-semibold text-gray-900">{scheduleOnly ? "Reminder Schedule" : "Set Reminder"}</h1>
+    {!scheduleOnly && canManage && typeof user?.id === "number" && user.permissions?.includes("notifications.view") && <ReminderForm staffId={user.id} onSaved={() => {
       setSaved(true); setPage(1); reminders.reload();
     }} />}
     {saved && <p role="status" className="text-sm text-green-700">Reminder scheduled.</p>}

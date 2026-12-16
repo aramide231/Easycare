@@ -70,6 +70,32 @@ export const hmoRecords = (patient: number, kind: HmoRecords, page: number, sign
 export const financialCatalog = (kind: "services" | "providers" | "plans" | "imports" | "remittances", page: number, signal: AbortSignal) =>
   rows(kind === "services" ? "/billing/catalog/services" : "/hmo/" + kind, page, signal);
 export const servicePrices = (service: number, page: number, signal: AbortSignal) => rows("/billing/catalog/services/" + id(service) + "/prices", page, signal);
+type CatalogSignature = { reason: string; current_password: string };
+export type ServiceInput = CatalogSignature & { code: string; name: string; category: string };
+export type ServicePriceInput = CatalogSignature & {
+  expected_version: number; unit_price: string; is_active: boolean; approval_reference: string; effective_at?: string;
+};
+
+export async function createBillingService(input: ServiceInput, key: string) {
+  const { data } = await apiFetch<{ data: LedgerRecord }>("/billing/catalog/services", {
+    method: "POST", data: input, headers: { "Idempotency-Key": key },
+  });
+  if (!patientId(data?.id) || data.code !== input.code || data.name !== input.name ||
+      data.category !== input.category || data.version !== 1 || data.is_active !== true) throw invalid();
+  return data;
+}
+
+export async function publishServicePrice(service: number, input: ServicePriceInput, key: string) {
+  const { data } = await apiFetch<{ data: LedgerRecord }>("/billing/catalog/services/" + id(service) + "/prices", {
+    method: "POST", data: input, headers: { "Idempotency-Key": key },
+  });
+  const [whole, fraction = ""] = input.unit_price.split(".");
+  const micros = Number(whole) * 1_000_000 + Number(fraction.padEnd(6, "0"));
+  if (!patientId(data?.id) || data.service_id !== service || data.version !== input.expected_version + 1 ||
+      data.currency !== "NGN" || data.is_active !== input.is_active || data.amount_micros !== micros) throw invalid();
+  return data;
+}
+
 export const tariffRows = (bundle: number, page: number, signal: AbortSignal) => rows("/hmo/imports/" + id(bundle) + "/rows", page, signal);
 export async function invoiceSources(patient: number, visit: number, source: BillingSource, page: number, signal: AbortSignal) {
   if (source === "accommodation") {

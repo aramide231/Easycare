@@ -68,7 +68,7 @@ function Details({ patient, selection, onClose }: { patient: number; selection: 
   </section>;
 }
 
-function Ledger({ patient, mode, insurer }: { patient: PatientRecord; mode: Mode; insurer: boolean }) {
+function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; mode: Mode; insurer: boolean; readOnly: boolean }) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
   const [page, setPage] = useState(1);
@@ -83,7 +83,7 @@ function Ledger({ patient, mode, insurer }: { patient: PatientRecord; mode: Mode
   const options: { action: FinancialAction; label: string }[] = [];
   if (mode === "receipts" && permissions.includes("billing.receipts.record")) options.push({ action: "receipt", label: "Record receipt" });
   if (mode === "allocations" && account.data?.id && permissions.includes("billing.allocate")) options.push({ action: "allocate", label: "Allocate credit" });
-  if (mode === "insurance" && intake.data?.coverage_id === null && permissions.includes("hmo.coverages.verify"))
+  if (!readOnly && mode === "insurance" && intake.data?.coverage_id === null && permissions.includes("hmo.coverages.verify"))
     options.push({ action: "hmo.coverage-create", label: "Verify coverage" });
   if (mode === "claims" && account.data?.id && permissions.includes("hmo.claims.submit")) options.push({ action: "hmo.claim-submit", label: "Record submitted claim" });
   if (mode === "invoices" && permissions.includes("encounters.view") && permissions.includes("billing.invoices.post") &&
@@ -144,8 +144,8 @@ function Ledger({ patient, mode, insurer }: { patient: PatientRecord; mode: Mode
   </div>;
 }
 
-export default function SavedPatientLedger({ mode = "account", insurer = false, title }: {
-  mode?: Mode; insurer?: boolean; title: string;
+export default function SavedPatientLedger({ mode = "account", insurer = false, title, readOnly = false }: {
+  mode?: Mode; insurer?: boolean; title: string; readOnly?: boolean;
 }) {
   const { user } = useAuth();
   const params = useParams();
@@ -163,7 +163,7 @@ export default function SavedPatientLedger({ mode = "account", insurer = false, 
     {!canView ? <p role="alert">Your account needs access to these financial records.</p> : <>
       {rawId ? requested ? <LoadState {...direct} /> : <p role="alert">Choose a saved patient.</p> :
         <PatientPicker value={patient} onChange={setPatient} />}
-      {selected && <Ledger key={`${selected.id}:${mode}:${insurer}`} patient={selected} mode={mode} insurer={insurer} />}
+      {selected && <Ledger key={`${selected.id}:${mode}:${insurer}`} patient={selected} mode={mode} insurer={insurer} readOnly={readOnly} />}
     </>}
   </section>;
 }

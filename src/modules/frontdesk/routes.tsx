@@ -4,6 +4,10 @@ import { PatientRouteRedirect } from "@/components/patient/patientWorkspace";
 import PatientRegistry from "@/pages/patients/PatientRegistry";
 import PatientEditor from "@/pages/patients/PatientEditor";
 import PatientAccess from "@/pages/patients/PatientAccess";
+import { CareProgramsPage } from "@/pages/visits/CarePrograms";
+import SavedNotifications from "@administrative/pages/notifications/SavedNotifications";
+import SavedReminders from "@administrative/pages/perform-action/set-reminder/SavedReminders";
+
 import { Route } from "react-router-dom";
 
 import FrontdeskLayout from "@frontdesk/layouts/FrontdeskLayout";
@@ -71,7 +75,7 @@ export function FrontdeskRoutes() {
           )
         }
       />
-      <Route path="notifications" element={<Notifications />} />
+      <Route path="notifications" element={IS_DEMO ? <Notifications /> : <SavedNotifications />} />
       <Route
         path="manage-access"
         element={IS_DEMO ? <ManageAccess /> : <PatientAccess />}
@@ -80,16 +84,16 @@ export function FrontdeskRoutes() {
         path="manage-card"
         element={IS_DEMO ? <ManageCard /> : <PatientRegistry />}
       />
-      <Route path="reminder" element={<ReminderPage />} />
-      <Route path="reminder/set-reminder" element={<SetReminder />} />
-      <Route path="reminder/view-schedule" element={<ViewReminder />} />
+      <Route path="reminder" element={IS_DEMO ? <ReminderPage /> : <SavedReminders />} />
+      <Route path="reminder/set-reminder" element={IS_DEMO ? <SetReminder /> : <SavedReminders />} />
+      <Route path="reminder/view-schedule" element={IS_DEMO ? <ViewReminder /> : <SavedReminders scheduleOnly />} />
       <Route path="book-appointment" element={<BookAppointment />} />
       <Route path="doctor-assignments" element={<DoctorAssignment />} />
-      <Route path="ante-natal" element={<AnteNatal />} />
-      <Route path="child-birth" element={<ChildBirth />} />
-      <Route path="post-natal" element={<PostNatal />} />
-      <Route path="immunization" element={<Immunization />} />
-      <Route path="family-planning" element={<FamilyPlanning />} />
+      <Route path="ante-natal" element={IS_DEMO ? <AnteNatal /> : <CareProgramsPage initialType="antenatal" reportTitle="Ante Natal" />} />
+      <Route path="child-birth" element={IS_DEMO ? <ChildBirth /> : <CareProgramsPage initialType="delivery" reportTitle="Child Birth" />} />
+      <Route path="post-natal" element={IS_DEMO ? <PostNatal /> : <CareProgramsPage initialType="postnatal" reportTitle="Post Natal" />} />
+      <Route path="immunization" element={IS_DEMO ? <Immunization /> : <CareProgramsPage initialType="immunization" reportTitle="Immunization" />} />
+      <Route path="family-planning" element={IS_DEMO ? <FamilyPlanning /> : <CareProgramsPage initialType="family_planning" reportTitle="Family Planning" />} />
       <Route
         path="registration-log"
         element={IS_DEMO ? <RegistrationLog /> : <PatientRegistry />}

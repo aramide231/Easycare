@@ -28,25 +28,28 @@ function OpenProgram({ initial, initialType, reload }: { initial: Visit | null; 
       <label className="block text-sm"><input type="checkbox" checked={verified} required onChange={(event) => setVerified(event.target.checked)} /> I verified the patient's identity and hospital card.</label><Reason value={reason} onChange={setReason} />
     </fieldset><CommandSubmit command={command} label="Open saved care program" disabled={!visit || !verified || !["open", "in_progress"].includes(visit.status)} /></form>;
 }
-function CareList({ initialType = "" }: { initialType?: string }) {
+function CareList({ initialType = "", reportTitle }: { initialType?: string; reportTitle?: string }) {
   const { user } = useAuth();
   const [params] = useSearchParams();
-  const initial = patientId(params.get("visit"));
+  const initial = reportTitle ? null : patientId(params.get("visit"));
   const [type, setType] = useState(initialType);
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(!!initial);
   const programs = useLoad("care-program-list-" + type + ":" + status + ":" + page, (signal) => listCarePrograms({ type, status, page }, signal));
   const visit = useLoad("new-care-initial-visit-" + initial, (signal) => getVisit(initial!, signal), !!initial && creating);
+  const canManage = !reportTitle && user?.permissions?.includes("care.manage");
   const reload = () => { setCreating(false); programs.reload(); };
-  return <section className="space-y-5"><HospitalNav /><header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-bold">Care programs and nursing records</h1><p className="mt-2 text-sm text-slate-600">Hospital-approved forms, saved visits and individual baby records. Times use Africa/Lagos.</p></div><button className={secondary} onClick={reload}>Refresh saved programs</button></header>
-    <div className="flex flex-wrap items-end gap-3"><label className="text-sm">Program type<select aria-label="Program type" className={control} value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option value="">All programs</option>{careTypes.map((value) => <option key={value} value={value}>{clinicalLabel(value)}</option>)}</select></label><label className="text-sm">Status<select aria-label="Status" className={control} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="active">Active</option><option value="completed">Completed</option></select></label>
-      {user?.permissions?.includes("care.manage") && <button className={primary} onClick={() => setCreating(true)}>Open care program</button>}</div>
-    {creating && user?.permissions?.includes("care.manage") && <><LoadState {...visit} />{(!initial || visit.data) && <OpenProgram key={initial + ":" + visit.data?.data.version} initial={visit.data?.data ?? null} initialType={careTypes.includes(type as CareType) ? type as CareType : "antenatal"} reload={reload} />}</>}
+  return <section className="space-y-5"><HospitalNav /><header className="flex flex-wrap justify-between gap-3"><div><h1 className="text-2xl font-bold">{reportTitle ?? "Care programs and nursing records"}</h1><p className="mt-2 text-sm text-slate-600">Hospital-approved forms, saved visits and individual baby records. Times use Africa/Lagos.</p></div><button className={secondary} onClick={reload}>Refresh saved programs</button></header>
+    <div className="flex flex-wrap items-end gap-3">{!reportTitle && <label className="text-sm">Program type<select aria-label="Program type" className={control} value={type} onChange={(event) => { setType(event.target.value); setPage(1); }}><option value="">All programs</option>{careTypes.map((value) => <option key={value} value={value}>{clinicalLabel(value)}</option>)}</select></label>}<label className="text-sm">Status<select aria-label="Status" className={control} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}><option value="">All statuses</option><option value="active">Active</option><option value="completed">Completed</option></select></label>
+      {canManage && <button className={primary} onClick={() => setCreating(true)}>Open care program</button>}</div>
+    {creating && canManage && <><LoadState {...visit} />{(!initial || visit.data) && <OpenProgram key={initial + ":" + visit.data?.data.version} initial={visit.data?.data ?? null} initialType={careTypes.includes(type as CareType) ? type as CareType : "antenatal"} reload={reload} />}</>}
     <LoadState {...programs} />{programs.data && <>{!programs.data.data.length && <p className="rounded-xl border bg-white p-5">No saved care programs match this view.</p>}<div className="grid gap-3 md:grid-cols-2">{programs.data.data.map((program) => <Link key={program.id} className="space-y-2 rounded-xl border bg-white p-5 hover:border-violet-400" to={"/care-programs/" + program.id}><h2 className="font-semibold">{clinicalLabel(program.type)} #{program.id}</h2><p>Patient #{program.patient_id} · {program.status}</p><p className="text-sm">{hospitalTime(program.started_at)} · Opening visit #{program.encounter_id}</p>{program.type === "delivery" && <p className="text-sm text-violet-700">Review individual babies and birth records</p>}</Link>)}</div><Pager meta={programs.data.meta} onPage={setPage} /></>}
   </section>;
 }
-export function CareProgramsPage({ initialType }: { initialType?: string }) { return <HospitalGate permission="care.view"><CareList initialType={initialType} /></HospitalGate>; }
+export function CareProgramsPage({ initialType, reportTitle }: { initialType?: string; reportTitle?: string }) {
+  return <HospitalGate permission="care.view"><CareList key={initialType} initialType={initialType} reportTitle={reportTitle} /></HospitalGate>;
+}
 
 function ProgramCommandForm({ program, action, baby, initialVisit, reload, unavailable }: {
   program: CareProgram; action: "complete" | "birth" | "link"; baby?: Baby; initialVisit: Visit; reload: () => void; unavailable: () => void;

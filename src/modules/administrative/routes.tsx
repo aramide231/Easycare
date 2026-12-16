@@ -23,6 +23,17 @@ const SavedNotifications = lazy(
 );
 const SavedRegistrationLog = lazy(() => import("@/pages/patients/PatientRegistry"));
 const SavedVisitationLog = lazy(() => import("@/pages/visits/VisitRegister"));
+const HelpDeskQueue = lazy(() => import("@/pages/staff/HelpDeskRecords"));
+
+const CarePrograms = lazy(() => import("@/pages/visits/CarePrograms").then(({ CareProgramsPage }) => ({ default: CareProgramsPage })));
+const Admissions = lazy(() => import("@/pages/visits/Admissions").then(({ AdmissionsPage }) => ({ default: AdmissionsPage })));
+const StockDocuments = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockDocuments }) => ({ default: StockDocuments })));
+const StockInventory = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockInventory }) => ({ default: StockInventory })));
+const MedicationRecords = lazy(() => import("@pharmacy/pages/components/MedicationReturns").then(({ VisitMedicationRecords }) => ({ default: VisitMedicationRecords })));
+const InvestigationsReport = lazy(() => import("@/pages/diagnostics/saved/InvestigationLists").then(({ InvestigationsReport }) => ({ default: InvestigationsReport })));
+const NursingReports = lazy(() => import("@/pages/nurse/reports/report-writing/SavedNursingReports"));
+const FinancialCatalog = lazy(() => import("@/pages/financial/SavedFinancialCatalog"));
+const PatientLedger = lazy(() => import("@/pages/financial/SavedPatientLedger"));
 
 // Staff Management
 const AdminAllStaffs = lazy(
@@ -144,43 +155,38 @@ export function AdministrativeRoutes() {
       {/* Staff Management */}
       <Route path="all-staffs" element={<AdminAllStaffs />} />
       <Route path="attendance" element={<AdminAttendance />} />
+      {!IS_DEMO && <Route path="help-desk" element={<HelpDeskQueue />} />}
       <Route path="departments" element={<AdminDepartments />} />
       <Route path="permissions" element={<AdminPermissions />} />
 
       {/* Perform Action */}
-      <Route path="setup-services" element={<AdminSetupServices />} />
+      <Route path="setup-services" element={IS_DEMO ? <AdminSetupServices /> : <FinancialCatalog initialKind="services" manageServices />} />
       <Route path="set-reminder" element={<AdminSetReminder />} />
 
       {/* User Account */}
       <Route path="user-account" element={<AdminUserAccount />} />
 
       {/* Reports */}
-      <Route path="ante-natal-logs" element={<AdminAnteNatalLogs />} />
-      <Route path="child-birth-logs" element={<AdminChildBirthLogs />} />
-      <Route path="post-natal-logs" element={<AdminPostNatalLogs />} />
-      <Route
-        path="family-planning-logs"
-        element={<AdminFamilyPlanningLogs />}
-      />
-      <Route path="immunization-logs" element={<AdminImmunizationLogs />} />
-      <Route path="doctor-logs" element={<AdminDoctorLogs />} />
-      <Route path="report-writing-logs" element={<AdminReportWritingLogs />} />
-      <Route path="requisition-logs" element={<AdminRequisitionLogs />} />
+      <Route path="ante-natal-logs" element={IS_DEMO ? <AdminAnteNatalLogs /> : <CarePrograms initialType="antenatal" reportTitle="Ante Natal Logs" />} />
+      <Route path="child-birth-logs" element={IS_DEMO ? <AdminChildBirthLogs /> : <CarePrograms initialType="delivery" reportTitle="Child Birth Logs" />} />
+      <Route path="post-natal-logs" element={IS_DEMO ? <AdminPostNatalLogs /> : <CarePrograms initialType="postnatal" reportTitle="Post Natal Logs" />} />
+      <Route path="family-planning-logs" element={IS_DEMO ? <AdminFamilyPlanningLogs /> : <CarePrograms initialType="family_planning" reportTitle="Family Planning Logs" />} />
+      <Route path="immunization-logs" element={IS_DEMO ? <AdminImmunizationLogs /> : <CarePrograms initialType="immunization" reportTitle="Immunization Logs" />} />
+      <Route path="doctor-logs" element={IS_DEMO ? <AdminDoctorLogs /> : <SavedVisitationLog completedOnly />} />
+      <Route path="report-writing-logs" element={IS_DEMO ? <AdminReportWritingLogs /> : <NursingReports readOnly />} />
+      <Route path="requisition-logs" element={IS_DEMO ? <AdminRequisitionLogs /> : <StockDocuments key="requisition" title="Requisition Logs" fixedKind="requisition" readOnly />} />
       <Route path="registration-logs" element={IS_DEMO ? <AdminRegistrationLogs /> : <SavedRegistrationLog />} />
-      <Route
-        path="ins-registration-logs"
-        element={<AdminInsRegistrationLogs />}
-      />
+      <Route path="ins-registration-logs" element={IS_DEMO ? <AdminInsRegistrationLogs /> : <PatientLedger title="Insurance Registration Logs" mode="insurance" insurer readOnly />} />
       <Route path="visitation-logs" element={IS_DEMO ? <AdminVisitationLogs /> : <SavedVisitationLog />} />
-      <Route path="admission-logs" element={<AdminAdmissionLogs />} />
-      <Route path="discharge-logs" element={<AdminDischargeLogs />} />
-      <Route path="investigations-logs" element={<AdminInvestigationsLogs />} />
-      <Route path="dispensed-med-logs" element={<AdminDispensedMedLogs />} />
-      <Route path="purchase-logs" element={<AdminPurchaseLogs />} />
-      <Route path="inventory" element={<AdminInventory />} />
-      <Route path="main-store-logs" element={<AdminMainStoreLogs />} />
-      <Route path="request-logs" element={<AdminRequestLogs />} />
-      <Route path="return-logs" element={<AdminReturnLogs />} />
+      <Route path="admission-logs" element={IS_DEMO ? <AdminAdmissionLogs /> : <Admissions reportTitle="Admission Logs" />} />
+      <Route path="discharge-logs" element={IS_DEMO ? <AdminDischargeLogs /> : <Admissions key="discharges" reportTitle="Discharge Logs" initialStatus="discharged" />} />
+      <Route path="investigations-logs" element={IS_DEMO ? <AdminInvestigationsLogs /> : <InvestigationsReport />} />
+      <Route path="dispensed-med-logs" element={IS_DEMO ? <AdminDispensedMedLogs /> : <MedicationRecords key="dispensed" issuesOnly />} />
+      <Route path="purchase-logs" element={IS_DEMO ? <AdminPurchaseLogs /> : <StockDocuments key="purchase" title="Purchase Logs" fixedKind="receipt" postedOnly />} />
+      <Route path="inventory" element={IS_DEMO ? <AdminInventory /> : <StockInventory title="Inventory" />} />
+      <Route path="main-store-logs" element={IS_DEMO ? <AdminMainStoreLogs /> : <StockInventory key="main-store" title="Main Store Logs" kind="main" movements />} />
+      <Route path="request-logs" element={IS_DEMO ? <AdminRequestLogs /> : <StockDocuments key="request" title="Request Logs" fixedKind="requisition" readOnly />} />
+      <Route path="return-logs" element={IS_DEMO ? <AdminReturnLogs /> : <MedicationRecords key="returns" ledger />} />
     </Route>
   );
 }

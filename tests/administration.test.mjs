@@ -11,6 +11,7 @@ const { isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
 const { listDepartments, listStaffDirectory, getAccessCatalog } = loadSource("src/api/staff.ts");
 const { setNotificationRead } = loadSource("src/api/notifications.ts");
 const { cancelReminder } = loadSource("src/api/reminders.ts");
+const { saveAttendance, sendHelpDeskRequest, closeHelpDeskRequest } = loadSource("src/api/staffWorkflows.ts");
 
 function session() {
   useAuthStore.getState().setUser({ id: 1, department: null, is_active: true, roles: [{ code: "admin" }], permissions: [] }, Date.now() + 60_000);
@@ -27,6 +28,7 @@ test("administration routes require their matching backend permissions", () => {
     ["all-staffs", "staff.view_any"], ["active-staffs", "staff.view_department"],
     ["departments", "reference-data.view"], ["permissions", "authorization.view"],
     ["user-account", "staff.manage"], ["notifications", "notifications.view"], ["set-reminder", "reminders.view"],
+    ["attendance", "staff.manage"], ["help-desk", "staff.manage"],
   ]) {
     const path = "/administrative/" + page;
     assert.equal(isModuleAllowed(path, ["admin"], []), false);
@@ -35,6 +37,60 @@ test("administration routes require their matching backend permissions", () => {
   assert.equal(isModuleAllowed("/administrative", ["admin"]), true);
   assert.equal(isModuleAllowed("/administrative/departments", ["administrative"], [], true), true);
   assert.equal(isModuleAllowed("/administrative/departments", ["doctor"], ["reference-data.view"], true), false);
+});
+
+test("staff clock-out and help desk writes validate the identity and version of saved records", async () => {
+  session();
+  const time = "2026-12-15T10:00:00Z";
+  const shift = { id: 31, user_id: 1, clock_in_at: time, clock_out_at: time, version: 2 };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/attendance/clock-out");
+    assert.equal(options.headers.get("Idempotency-Key"), "test-clock-out-key");
+    assert.deepEqual(JSON.parse(options.body), { attendance_id: 31 });
+    return Response.json({ data: shift });
+  };
+  assert.equal((await saveAttendance(1, 31, "test-clock-out-key")).clock_out_at, time);
+  await assert.rejects(saveAttendance(2, 31, "test-clock-out-key"), { code: "invalid_response" });
+
+  const request = { id: 41, user_id: 1, version: 1, kind: "restriction", status: "pending", message: null, response: null };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/help-desk/restrictions");
+    assert.deepEqual(JSON.parse(options.body), {});
+    return Response.json({ data: request }, { status: 201 });
+  };
+  assert.equal((await sendHelpDeskRequest(1, null, "test-request-key")).status, "pending");
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/help-desk/41/cancel");
+    assert.deepEqual(JSON.parse(options.body), { version: 1 });
+    return Response.json({ data: { ...request, status: "cancelled", version: 2 } });
+  };
+  assert.equal((await closeHelpDeskRequest(request, null, "test-cancel-key")).status, "cancelled");
+});
+
+test("administration reports require every permission for the underlying records", () => {
+  const visits = ["patients.view", "encounters.view"];
+  const care = [...visits, "care.view"];
+  const stock = ["stock.view"];
+  const medications = [...visits, "prescriptions.view", "medications.view"];
+  for (const [page, grants] of Object.entries({
+    "setup-services": ["billing.catalog.view"],
+    "ante-natal-logs": care, "child-birth-logs": care, "post-natal-logs": care,
+    "family-planning-logs": care, "immunization-logs": care,
+    "doctor-logs": visits, "report-writing-logs": [...visits, "clinical.view"],
+    "ins-registration-logs": ["patients.view", "billing.view", "hmo.view"],
+    "admission-logs": [...visits, "admissions.view"], "discharge-logs": [...visits, "admissions.view"],
+    "investigations-logs": [...visits, "investigations.view"],
+    "requisition-logs": stock, "purchase-logs": stock, inventory: stock,
+    "main-store-logs": stock, "request-logs": stock,
+    "dispensed-med-logs": medications, "return-logs": medications,
+  })) {
+    const path = "/administrative/" + page;
+    assert.equal(isModuleAllowed(path, ["admin"], grants), true, page);
+    for (const missing of grants) {
+      assert.equal(isModuleAllowed(path, ["admin"], grants.filter((grant) => grant !== missing)), false, page + " without " + missing);
+    }
+    assert.equal(isModuleAllowed(path, ["administrative"], [], true), true, page + " demo");
+  }
 });
 
 test("directory and department searches use their own endpoints and saved pagination", async () => {

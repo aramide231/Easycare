@@ -24,6 +24,33 @@ export const hasFinanceWorkspace = (permissions: readonly string[]) =>
 export const hasHmoWorkspace = (permissions: readonly string[]) =>
   permissions.includes("hmo.catalog.view") || (permissions.includes("hmo.view") && hasFinanceWorkspace(permissions));
 
+const visitRead = ["patients.view", "encounters.view"];
+const careRead = [...visitRead, "care.view"];
+const admissionRead = [...visitRead, "admissions.view"];
+const medicationRead = [...visitRead, "prescriptions.view", "medications.view"];
+const stockRead = ["stock.view"];
+const administrativeReports = new Map<string, readonly string[]>([
+  ["setup-services", ["billing.catalog.view"]],
+  ["ante-natal-logs", careRead],
+  ["child-birth-logs", careRead],
+  ["post-natal-logs", careRead],
+  ["family-planning-logs", careRead],
+  ["immunization-logs", careRead],
+  ["doctor-logs", visitRead],
+  ["report-writing-logs", [...visitRead, "clinical.view"]],
+  ["requisition-logs", stockRead],
+  ["ins-registration-logs", ["patients.view", "billing.view", "hmo.view"]],
+  ["admission-logs", admissionRead],
+  ["discharge-logs", admissionRead],
+  ["investigations-logs", [...visitRead, "investigations.view"]],
+  ["dispensed-med-logs", medicationRead],
+  ["purchase-logs", stockRead],
+  ["inventory", stockRead],
+  ["main-store-logs", stockRead],
+  ["request-logs", stockRead],
+  ["return-logs", medicationRead],
+]);
+
 export function isModuleAllowed(
   pathname: string,
   roles: string[],
@@ -52,12 +79,14 @@ export function isModuleAllowed(
     if (section === "departments") return permissions.includes("reference-data.view");
     if (section === "permissions") return permissions.includes("authorization.view");
     if (section === "notifications") return permissions.includes("notifications.view");
+    if (section === "attendance" || section === "help-desk") return permissions.includes("staff.manage");
     if (section === "set-reminder") return permissions.includes("reminders.view");
     if (section === "registration-logs") return permissions.includes("patients.view");
     if (section === "visitation-logs") {
       return permissions.includes("patients.view") && permissions.includes("encounters.view");
     }
-    if (section === "attendance") return roles.includes("administrative") || roles.includes("admin");
+    const reportGrants = administrativeReports.get(section);
+    if (reportGrants) return reportGrants.every((permission) => permissions.includes(permission));
     if (!section || section === "dashboard") {
       return roles.includes("administrative") || roles.includes("admin");
     }

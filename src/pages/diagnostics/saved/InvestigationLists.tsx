@@ -4,13 +4,28 @@ import { patientId } from "@/api/patients";
 import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { investigationCatalog, investigationOrders, investigationQueue, investigationResults, requestInvestigation,
   type InvestigationTest, type RequestedTest } from "@/api/investigations";
-import { CommandState, CommandSubmit, LoadState, Pager, control, useCommand, useLoad } from "@/components/visits/visitWorkspace";
+import { CommandState, CommandSubmit, LoadState, Pager, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
 import { activeVisit, canViewInvestigations, card, departmentFilter, diagnosticItemPath, diagnosticLink, diagnosticsModule } from "./diagnosticWorkspace";
 
 const cell = "whitespace-nowrap border-b border-gray-200 px-4 py-3";
 const statuses = ["requested", "collected", "processing", "completed", "cancelled"];
 const resultStatuses = ["draft", "submitted", "verified", "released", "voided"];
+
+export function InvestigationsReport() {
+  const { user } = useAuth();
+  const [showResults, setShowResults] = useState(false);
+  const canReadResults = user?.permissions?.includes("investigations.results.view");
+  const mode = canReadResults && showResults ? "results" : "orders";
+  return <section className="space-y-4">
+    <h1 className="text-xl font-semibold">Investigations Logs</h1>
+    {canReadResults && <div className="flex gap-2">
+      <button type="button" className={secondary} aria-pressed={mode === "orders"} onClick={() => setShowResults(false)}>Requests</button>
+      <button type="button" className={secondary} aria-pressed={mode === "results"} onClick={() => setShowResults(true)}>Results</button>
+    </div>}
+    <SavedDiagnosticsList key={mode} mode={mode} />
+  </section>;
+}
 
 export function SavedDiagnosticsList({ mode }: { mode: "queue" | "orders" | "results" | "catalog" }) {
   const { user } = useAuth();

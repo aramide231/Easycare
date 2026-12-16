@@ -6,7 +6,7 @@ globalThis.window = { localStorage: { removeItem() {} }, sessionStorage: { remov
 const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
-const { billingAccount, financialAccounts, invoiceSources, postFinancialCommand } = loadSource("src/api/financial.ts");
+const { billingAccount, createBillingService, financialAccounts, invoiceSources, postFinancialCommand, publishServicePrice } = loadSource("src/api/financial.ts");
 const { isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
 const account = { id: 13, patient_id: 7, currency: "NGN", version: 4, totals: {} };
 const page = (data) => ({ data, current_page: 1, last_page: 1, total: data.length });
@@ -23,6 +23,33 @@ test("finance access follows billing permissions and preserves the demo role bou
   assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"]), true);
   assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"], true), false);
   assert.equal(isModuleAllowed("/hmo", [], ["hmo.catalog.view"]), true);
+});
+
+test("service setup submits signed, idempotent commands and verifies saved prices", async () => {
+  session();
+  const signature = { reason: "Approved service setup", current_password: "test-password" };
+  const service = { ...signature, code: "new-service", name: "New service", category: "procedure" };
+  const price = { ...signature, expected_version: 2, unit_price: "410.123456", is_active: true, approval_reference: "approval-1" };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/billing/catalog/services");
+    assert.equal(options.method, "POST");
+    assert.equal(options.headers.get("Idempotency-Key"), "service-key");
+    assert.deepEqual(JSON.parse(options.body), service);
+    return Response.json({ data: { id: 12, code: service.code, name: service.name, category: service.category, version: 1, is_active: true } }, { status: 201 });
+  };
+  assert.equal((await createBillingService(service, "service-key")).id, 12);
+
+  const saved = { id: 31, service_id: 12, version: 3, amount_micros: 410123456, currency: "NGN", is_active: true };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/billing/catalog/services/12/prices");
+    assert.equal(options.method, "POST");
+    assert.equal(options.headers.get("Idempotency-Key"), "price-key");
+    assert.deepEqual(JSON.parse(options.body), price);
+    return Response.json({ data: saved }, { status: 201 });
+  };
+  assert.equal((await publishServicePrice(12, price, "price-key")).version, 3);
+  globalThis.fetch = async () => Response.json({ data: { ...saved, amount_micros: 410000000 } }, { status: 201 });
+  await assert.rejects(publishServicePrice(12, price, "price-key"), { code: "invalid_response" });
 });
 
 test("account reports and patient ledgers preserve backend scope and distinguish an unopened account", async () => {

@@ -1,4 +1,5 @@
 import type { ElementType } from "react";
+import { IS_DEMO } from "@/config/dataSource";
 import {
   LayoutDashboard,
   Users,
@@ -13,6 +14,7 @@ import {
   Syringe,
   FileText,
   ClipboardList,
+  MessageSquare,
   UserPlus,
   IdCard,
   Eye,
@@ -55,6 +57,7 @@ export const STAFF_MANAGEMENT: NavItem[] = [
     icon: CalendarCheck,
     link: "/administrative/attendance",
   },
+  ...(IS_DEMO ? [] : [{ label: "Help Desk", icon: MessageSquare, link: "/administrative/help-desk" }]),
   {
     label: "Department(s)",
     icon: Building2,

@@ -58,6 +58,7 @@ export default function Sidebar() {
     const staffPaths = [
       "/administrative/all-staffs",
       "/administrative/attendance",
+      "/administrative/help-desk",
       "/administrative/departments",
       "/administrative/permissions",
     ];

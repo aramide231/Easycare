@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
 import { formFieldTextareaClass } from "@/pages/doctor/patientProfile/lib/formFieldStyles";
+import { IS_DEMO } from "@/config/dataSource";
+import SavedHelpDeskTab from "./SavedHelpDeskTab";
 
 const HelpDeskTab = () => {
   const [message, setMessage] = useState("");
@@ -87,4 +89,6 @@ const HelpDeskTab = () => {
   );
 };
 
-export default HelpDeskTab;
+export default function HelpDesk() {
+  return IS_DEMO ? <HelpDeskTab /> : <SavedHelpDeskTab />;
+}

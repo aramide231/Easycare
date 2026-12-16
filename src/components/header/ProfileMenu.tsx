@@ -9,6 +9,8 @@ import { AUTH_SIGNIN_PATH, getActiveModuleRole } from "@/lib/authRoutes";
 import EditProfileModal from "./EditProfileModal";
 import { formatOrdinalDate } from "@/lib/dateTime";
 import { useAuthStore } from "@/store/useAuthStore";
+import { sendHelpDeskRequest } from "@/api/staffWorkflows";
+import { useCommand } from "@/components/visits/visitWorkspace";
 import clientimage from "@/assets/image/haywhy.jpg";
 
 const ProfileMenu = () => {
@@ -19,6 +21,11 @@ const ProfileMenu = () => {
   const [open, setOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [helpdeskMessage, setHelpdeskMessage] = useState("");
+  const helpdesk = useCommand((message: string, key) => sendHelpDeskRequest(user!.id!, message, key), () => {
+    toast.success("Message sent.");
+    setHelpdeskMessage("");
+    setOpen(false);
+  });
   const menuRef = useRef<HTMLDivElement>(null);
 
   const roleDisplayNames: Record<string, string> = {
@@ -67,16 +74,6 @@ const ProfileMenu = () => {
   const handleEdit = () => {
     setOpen(false);
     setEditProfileOpen(true);
-  };
-
-  const handleHelpdeskSubmit = () => {
-    if (!helpdeskMessage.trim()) {
-      toast.error("Please enter your message before submitting.");
-      return;
-    }
-    toast.success("Your message has been sent to the help desk.");
-    setHelpdeskMessage("");
-    setOpen(false);
   };
 
   const handleLogout = async () => {
@@ -145,7 +142,7 @@ const ProfileMenu = () => {
           </div>
 
           {/* Help desk */}
-          <div className="mb-4 border-t border-gray-100 pt-4">
+          {user?.roles?.includes("doctor") && <div className="mb-4 border-t border-gray-100 pt-4">
             <h4 className="mb-1 text-sm font-semibold text-gray-900">
               Help Desk
             </h4>
@@ -157,17 +154,30 @@ const ProfileMenu = () => {
               value={helpdeskMessage}
               onChange={(e) => setHelpdeskMessage(e.target.value)}
               rows={4}
+              maxLength={4000}
+              disabled={helpdesk.locked}
               className="mb-3 w-full resize-none rounded-lg border border-gray-200 px-3 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-[#573FD1] focus:outline-none focus:ring-2 focus:ring-[#573FD1]/20"
             />
             <button
               type="button"
-              onClick={handleHelpdeskSubmit}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#573FD1] py-2.5 text-sm font-medium text-white hover:bg-[#4a35b8]"
+              onClick={() => void helpdesk.submit(() => helpdeskMessage.trim())}
+              disabled={helpdesk.busy || helpdesk.blocked || (!helpdesk.uncertain && !helpdeskMessage.trim())}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#573FD1] py-2.5 text-sm font-medium text-white hover:bg-[#4a35b8] disabled:opacity-50"
             >
               <Send className="h-4 w-4" aria-hidden />
-              Submit
+              {helpdesk.busy ? "Sending…" : helpdesk.uncertain ? "Retry message" : "Submit"}
             </button>
-          </div>
+            {helpdesk.error && <p role="alert" className="mt-2 text-xs text-red-700">{helpdesk.error}</p>}
+            <button type="button" className="mt-2 text-sm text-[#573FD1] underline" onClick={() => {
+              setOpen(false);
+              navigate("/doctor/account?tab=helpdesk");
+            }}>Open Help Desk</button>
+          </div>}
+
+          <button type="button" onClick={() => { setOpen(false); navigate("/staff-attendance"); }}
+            className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]">
+            My attendance
+          </button>
 
           {user?.permissions?.includes("patients.view") && (
             <button

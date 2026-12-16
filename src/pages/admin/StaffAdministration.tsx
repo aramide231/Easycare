@@ -129,6 +129,8 @@ export default function StaffAdministration() {
       <div className="flex flex-wrap gap-2">
         <Link className={secondary} to="/administrative/all-staffs">Staff directory</Link>
         <Link className={secondary} to="/administrative/user-account">Onboarding wizard</Link>
+        <Link className={secondary} to="/administrative/attendance">Attendance</Link>
+        <Link className={secondary} to="/administrative/help-desk">Help Desk queue</Link>
         <button className={primary} disabled={!options || busy || loading} onClick={() => openEditor("new")}>Create staff account</button>
       </div>
     </div>
