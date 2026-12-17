@@ -18,6 +18,36 @@ function session() {
 }
 afterEach(() => { useAuthStore.getState().clearAuth(); globalThis.fetch = originalFetch; });
 
+test("performed services and coverage revocations use the current patient account", async () => {
+  session();
+  for (const [action, path, record] of [
+    ["performed", "billing/patients/7/performed-services"],
+    ["hmo.coverage-revoke", "hmo/patients/7/coverages/42/revoke", 42],
+  ]) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, "/api/v1/" + path);
+      assert.equal(options.method, "POST");
+      assert.equal(JSON.parse(options.body).account_version, 4);
+      return Response.json({ data: { ...account, version: 5, last_action: action, last_record_id: 52 } });
+    };
+    await postFinancialCommand(account, action, {}, "key", record);
+  }
+});
+
+test("HMO provider and plan edits publish revisions without changing identity", async () => {
+  session();
+  for (const kind of ["providers", "plans"]) {
+    for (const record of [undefined, { id: 9, version: 1 }]) {
+      globalThis.fetch = async (url, options) => {
+        assert.equal(url, "/api/v1/hmo/" + kind + (record ? "/9/revisions" : ""));
+        assert.equal(options.method, "POST");
+        return Response.json({ data: { id: 9, version: record ? 2 : 1, resource_kind: kind.slice(0, -1) } });
+      };
+      await postHmoCatalogCommand(kind, {}, "key", record);
+    }
+  }
+});
+
 test("finance access follows billing permissions and preserves the demo role boundary", () => {
   assert.equal(isModuleAllowed("/finance", [], ["billing.view"]), false);
   assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"]), true);

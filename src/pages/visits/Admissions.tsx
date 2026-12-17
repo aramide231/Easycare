@@ -47,7 +47,7 @@ function AdmissionList({ initialStatus = "", reportTitle }: { initialStatus?: st
   </section>;
 }
 export function AdmissionsPage({ initialStatus, reportTitle }: { initialStatus?: string; reportTitle?: string }) {
-  return <HospitalGate permission="admissions.view"><AdmissionList key={reportTitle} initialStatus={initialStatus} reportTitle={reportTitle} /></HospitalGate>;
+  return <HospitalGate permission="admissions.view"><AdmissionList key={JSON.stringify([reportTitle, initialStatus])} initialStatus={initialStatus} reportTitle={reportTitle} /></HospitalGate>;
 }
 
 function BedPicker({ selected, onSelect }: { selected: Bed | null; onSelect: (bed: Bed | null) => void }) {

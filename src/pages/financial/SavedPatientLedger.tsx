@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  billingAccount, billingRecords, financialRecord, hmoRecords, insuranceIntake,
+  allFinancialRows, billingAccount, billingRecords, financialRecord, hmoRecords, insuranceIntake,
   type BillingRecords, type FinancialAction, type HmoRecords, type LedgerRecord,
 } from "@/api/financial";
 import { getPatient, patientId, patientName, type PatientRecord } from "@/api/patients";
@@ -87,16 +87,19 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
   const records = useLoad(`ledger:${patient.id}:${mode}:${page}`, (signal) => insurer && mode !== "invoices" && mode !== "accommodation"
     ? hmoRecords(patient.id, mode as HmoRecords, page, signal) : billingRecords(patient.id, mode as BillingRecords, page, signal),
   Boolean(account.data?.id) && mode !== "account" && mode !== "insurance");
+  const revocations = useLoad("revocations:" + patient.id, (signal) =>
+    allFinancialRows((page) => hmoRecords(patient.id, "revocations", page, signal)),
+    !!account.data?.id && insurer && (mode === "coverages" || mode === "preauthorizations"));
   const options: { action: Exclude<FinancialAction, ReviewAction>; label: string }[] = [];
   if (mode === "receipts" && permissions.includes("billing.receipts.record")) options.push({ action: "receipt", label: "Record receipt" });
-  if (mode === "allocations" && account.data?.id && permissions.includes("billing.allocate")) options.push({ action: "allocate", label: "Allocate credit" });
+  if (!insurer && mode === "allocations" && account.data?.id && permissions.includes("billing.allocate")) options.push({ action: "allocate", label: "Allocate credit" });
   if (!readOnly && mode === "insurance" && intake.data?.coverage_id === null && permissions.includes("hmo.coverages.verify"))
     options.push({ action: "hmo.coverage-create", label: "Verify coverage" });
   if (mode === "claims" && account.data?.id && permissions.includes("hmo.claims.submit")) options.push({ action: "hmo.claim-submit", label: "Record submitted claim" });
   if (mode === "invoices" && permissions.includes("encounters.view") && permissions.includes("billing.invoices.post") &&
       (!insurer || account.data?.id && permissions.includes("hmo.invoices.post")))
     options.push({ action: insurer ? "hmo.invoice" : "invoice", label: insurer ? "Post HMO invoice" : "Post self-pay invoice" });
-  const refresh = () => { setAction(undefined); setReview(undefined); setSelection(undefined); account.reload(); intake.reload(); records.reload(); };
+  const refresh = () => { setAction(undefined); setReview(undefined); setSelection(undefined); account.reload(); intake.reload(); records.reload(); revocations.reload(); };
   const saved = () => { refresh(); setPage(1); setNotice("The hospital server confirmed the saved record."); };
   const columns = [{ label: "ID", cell: (row: LedgerRecord) => row.id }, ...columnsFor(mode),
     ...(insurer && mode === "invoices" ? [{ label: "Insurer share", cell: (row: LedgerRecord) => amount(nested(row.balance, "insurer_liability")) }] : [])];
@@ -106,7 +109,8 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
     : insurer && mode === "decisions" ? ["hmo.decision-record"]
     : insurer && mode === "allocations" ? ["hmo.allocation-record"] : [];
   const permitted = (command: ReviewAction) => !readOnly && permissions.includes(financeActions[command][1]) &&
-    (command !== "hmo.preauth-create" || permissions.includes("encounters.view"));
+    (command !== "performed" || permissions.includes("billing.catalog.view")) &&
+    (!["performed", "hmo.preauth-create"].includes(command) || permissions.includes("encounters.view"));
   const actionButton = (command: ReviewAction, row?: LedgerRecord) => permitted(command) &&
     <button type="button" key={command} className={secondary} onClick={() => {
       setReview({ action: command, row }); setNotice("");
@@ -130,7 +134,8 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
           <dd className="font-semibold">{amount(account.data?.totals[key])}</dd></div>)}
       </dl>
       {!account.data.id && mode !== "insurance" && <p className="text-sm text-slate-600">No financial account has been recorded for this patient yet.</p>}
-      {!action && !review && <div className="flex flex-wrap gap-2">
+      {!readOnly && !action && !review && <div className="flex flex-wrap gap-2">
+        {mode === "invoices" && actionButton("performed")}
         {account.data.id && createActions.map((command) => actionButton(command))}
         {options.map((option) => <button type="button" key={option.action} className={secondary}
           onClick={() => { setAction(option.action); setNotice(""); }}>{option.label}</button>)}
@@ -153,15 +158,19 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
       </dl> : <p className="text-sm text-gray-600">No insurance intake is recorded for this patient.</p>)}
     </>}
     <LoadState {...records} />
+    <LoadState {...revocations} />
     {records.data && !action && !review && <>
-      <RecordTable rows={records.data.data} columns={detail || ["receipts", "changes", "preauthorizations", "decisions", "allocations"].includes(mode)
+      <RecordTable rows={records.data.data} columns={detail || ["receipts", "changes", "coverages", "preauthorizations", "decisions", "allocations"].includes(mode)
         ? [...columns, { label: "Actions", cell: (row) => <div className="flex flex-wrap gap-2">
           {detail && <button type="button" className={secondary} onClick={() => setSelection({ kind: detail, id: row.id })}>View details</button>}
           {mode === "receipts" && !insurer && <DocumentExport input={{ kind: "receipt", format: "html", source_id: row.id }} />}
           {mode === "receipts" && !insurer && actionButton("refund-request", row)}
           {mode === "changes" && !row.decision && Number(row.actor_id) !== user?.id &&
             (row.kind === "refund" || row.kind === "credit") && <>{actionButton("approve", row)}{actionButton("reject", row)}</>}
-          {insurer && mode === "preauthorizations" && row.status === "approved" && actionButton("hmo.preauth-revoke", row)}
+          {revocations.data && (mode === "coverages" || mode === "preauthorizations") &&
+            (revocations.data.some((item) => item.kind === (mode === "coverages" ? "coverage" : "preauth") && item.record_id === row.id)
+              ? "Revoked" : mode === "coverages" ? actionButton("hmo.coverage-revoke", row)
+              : row.status === "approved" && actionButton("hmo.preauth-revoke", row))}
           {insurer && mode === "decisions" && Number(row.version) === 1 && Number(row.actor_id) !== user?.id && actionButton("hmo.decision-review", row)}
           {insurer && mode === "allocations" && Number(row.version) === 1 && Number(row.actor_id) !== user?.id && actionButton("hmo.allocation-review", row)}
           {insurer && ["decisions", "allocations"].includes(mode) && Array.isArray(row.lines) && <details>

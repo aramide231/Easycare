@@ -38,5 +38,5 @@ function Register({ initialQueues, mineOnly, completedOnly }: { initialQueues: b
 }
 export default function VisitRegister({ initialQueues = false, mineOnly = false, completedOnly = false }: { initialQueues?: boolean; mineOnly?: boolean; completedOnly?: boolean }) {
   const [params] = useSearchParams();
-  return <VisitPermission><Register key={params.toString()} initialQueues={!completedOnly && initialQueues} mineOnly={mineOnly || completedOnly} completedOnly={completedOnly} /></VisitPermission>;
+  return <VisitPermission><Register key={JSON.stringify([params.toString(), initialQueues, mineOnly, completedOnly])} initialQueues={!completedOnly && initialQueues} mineOnly={mineOnly || completedOnly} completedOnly={completedOnly} /></VisitPermission>;
 }

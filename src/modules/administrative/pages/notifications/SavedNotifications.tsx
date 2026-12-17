@@ -1,18 +1,32 @@
 import { useState } from "react";
-import { listNotifications, setNotificationRead, type StaffNotification } from "@/api/notifications";
-import { hospitalTime } from "@/api/visits";
-import { LoadState, useCommand, useLoad } from "@/components/visits/visitWorkspace";
+import { listNotifications, setNotificationRead, snoozeNotification, type StaffNotification } from "@/api/notifications";
+import { hospitalInstant, hospitalTime } from "@/api/visits";
+import { control, secondary, LoadState, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
 import TablePagination from "@administrative/shared/components/TablePagination";
 
 function ReadAction({ message, reload }: { message: StaffNotification; reload: () => void }) {
-  const command = useCommand((_input: boolean, key) => setNotificationRead(message, key), reload);
+  const [snoozing, setSnoozing] = useState(false);
+  const [until, setUntil] = useState("");
+  const command = useCommand((time: string, key) => time ? snoozeNotification(message, time, key) : setNotificationRead(message, key), reload);
   return <div className="mt-2">
     {command.error && <p role="alert" className="text-sm text-red-700">{command.error}</p>}
+    {snoozing ? <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      void command.submit(() => hospitalInstant(until));
+    }}>
+      <label className="text-sm">Snooze until (Africa/Lagos)<input type="datetime-local" className={control} required
+        disabled={command.locked} value={until} onChange={(event) => setUntil(event.target.value)} /></label>
+      <button className={secondary} disabled={command.busy || command.blocked}>{command.uncertain ? "Retry" : "Save"}</button>
+      <button className={secondary} type="button" disabled={command.locked} onClick={() => setSnoozing(false)}>Cancel</button>
+    </form> : <>
     <button type="button" disabled={command.busy || command.blocked} className="text-sm text-[#573FD1] underline disabled:opacity-50"
-      onClick={() => void command.submit(() => true)}>
+      onClick={() => void command.submit(() => "")}>
       {command.busy ? "Saving…" : command.uncertain ? "Retry update" : message.is_read ? "Mark unread" : "Mark read"}
     </button>
+    {message.is_current && <button type="button" className="ml-3 text-sm text-[#573FD1] underline" disabled={command.locked}
+      onClick={() => setSnoozing(true)}>Snooze</button>}
+    </>}
     {command.blocked && <button type="button" className="ml-3 text-sm underline" onClick={reload}>Reload</button>}
   </div>;
 }

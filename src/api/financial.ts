@@ -66,7 +66,7 @@ export async function billingAccount(patient: number, signal: AbortSignal) {
   return data;
 }
 export const billingRecords = (patient: number, kind: BillingRecords, page: number, signal: AbortSignal) => rows(billing(patient) + "/" + kind, page, signal);
-export const hmoRecords = (patient: number, kind: HmoRecords, page: number, signal: AbortSignal) => rows(hmo(patient) + "/" + kind, page, signal);
+export const hmoRecords = (patient: number, kind: HmoRecords | "revocations", page: number, signal: AbortSignal) => rows(hmo(patient) + "/" + kind, page, signal);
 export const financialCatalog = (kind: "services" | "providers" | "plans" | "imports" | "remittances", page: number, signal: AbortSignal) =>
   rows(kind === "services" ? "/billing/catalog/services" : "/hmo/" + kind, page, signal);
 export const servicePrices = (service: number, page: number, signal: AbortSignal) => rows("/billing/catalog/services/" + id(service) + "/prices", page, signal);
@@ -124,7 +124,18 @@ export async function financialAccounts(page: number, signal: AbortSignal) {
   return checkedPage(data);
 }
 
+export async function allFinancialRows(load: (page: number) => Promise<FinancialPage>) {
+  const records: LedgerRecord[] = [];
+  for (let page = 1; ; page++) {
+    const result = await load(page);
+    if (result.current_page !== page) throw invalid();
+    records.push(...result.data);
+    if (page >= result.last_page) return records;
+  }
+}
+
 const commandPaths = {
+  performed: "performed-services", "hmo.coverage-revoke": "coverages",
   receipt: "receipts", allocate: "allocations", invoice: "invoices", "hmo.invoice": "invoices",
   "hmo.coverage-create": "coverages", "hmo.claim-submit": "claims", "hmo.claim-resubmit": "claims",
   "credit-request": "credits", "refund-request": "refunds", approve: "changes", reject: "changes",
@@ -136,7 +147,7 @@ export type FinancialAction = keyof typeof commandPaths;
 export async function postFinancialCommand(account: BillingAccount, action: FinancialAction, input: object, key: string, record?: number) {
   const prefix = action.startsWith("hmo.") ? hmo(account.patient_id) : billing(account.patient_id);
   const recordAction = {
-    "hmo.claim-resubmit": "resubmit", "hmo.preauth-revoke": "revoke",
+    "hmo.claim-resubmit": "resubmit", "hmo.coverage-revoke": "revoke", "hmo.preauth-revoke": "revoke",
     "hmo.decision-review": "review", "hmo.allocation-review": "review", approve: "approve", reject: "reject",
   } as Partial<Record<FinancialAction, string>>;
   const suffix = recordAction[action] ? "/" + id(record ?? 0) + "/" + recordAction[action] : "";
@@ -148,10 +159,12 @@ export async function postFinancialCommand(account: BillingAccount, action: Fina
   return data;
 }
 
-export async function postHmoCatalogCommand(kind: "imports" | "remittances", body: object, key: string, record?: LedgerRecord) {
-  const path = "/hmo/" + kind + (record ? "/" + id(record.id) + "/review" : "");
+export async function postHmoCatalogCommand(kind: "providers" | "plans" | "imports" | "remittances", body: object, key: string, record?: LedgerRecord) {
+  const resource = { providers: "provider", plans: "plan", imports: "tariff", remittances: "remittance" }[kind];
+  const suffix = kind === "providers" || kind === "plans" ? "/revisions" : "/review";
+  const path = "/hmo/" + kind + (record ? "/" + id(record.id) + suffix : "");
   const { data } = await apiFetch<{ data: LedgerRecord }>(path, { method: "POST", data: body, headers: { "Idempotency-Key": key } });
-  if (!patientId(data?.id) || data.resource_kind !== (kind === "imports" ? "tariff" : "remittance") ||
+  if (!patientId(data?.id) || data.resource_kind !== resource ||
     (record ? data.id !== record.id || data.version !== Number(record.version) + 1 : data.version !== 1)) throw invalid();
   return data;
 }

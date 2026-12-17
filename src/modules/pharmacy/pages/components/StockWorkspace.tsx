@@ -150,7 +150,13 @@ function StockDecision({ row, action, onSaved }: { row: StockOperation; action: 
   </form>;
 }
 
-export function StockDocuments({ title, fixedKind, postedOnly = false, readOnly = false }: { title: string; fixedKind?: StockKind; postedOnly?: boolean; readOnly?: boolean }) {
+type StockDocumentProps = { title: string; fixedKind?: StockKind; postedOnly?: boolean; readOnly?: boolean };
+
+export function StockDocuments(props: StockDocumentProps) {
+  return <DocumentList key={JSON.stringify([props.fixedKind, props.postedOnly, props.readOnly])} {...props} />;
+}
+
+function DocumentList({ title, fixedKind, postedOnly = false, readOnly = false }: StockDocumentProps) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
   const view = permissions.includes("stock.view");
@@ -176,7 +182,7 @@ export function StockDocuments({ title, fixedKind, postedOnly = false, readOnly 
         {!fixedKind && <select className={field + " max-w-xs"} aria-label="Document type" value={kind} onChange={(event) => setKind(event.target.value as StockKind)}>{Object.entries(kinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}
         {canPrepare(kind) && <button type="button" className={actionButton} onClick={() => { setNotice(""); setSelection({ action: "edit" }); }}>New draft</button>}
       </div>}
-      {selection && <div className="space-y-3 rounded-lg border border-gray-200 p-4">
+      {canChange && selection && <div className="space-y-3 rounded-lg border border-gray-200 p-4">
         {row && <div className="space-y-1"><strong>{row.reference}</strong><p>{row.kind === "receipt" && row.invoice_number ? "Supplier invoice " + row.invoice_number + " · " : ""}{row.reason}</p>
           <ul>{row.items.map((item) => <li key={item.batch_id}>Batch {item.batch_id} · {item.quantity} base units{item.unit_cost != null ? " · " + (row.currency ?? "") + " " + item.unit_cost + " per unit" : ""}</li>)}</ul></div>}
         {selection.action === "edit" ? <><PharmacyLoad {...stores} />{stores.data && <StockDraftForm key={row?.id ?? kind} kind={row?.kind ?? kind} stores={stores.data} previous={row} onSaved={saved} />}</>

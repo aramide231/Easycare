@@ -2,11 +2,11 @@ import Topbar from "@/layouts/doctor/components/Topbar";
 import Sidebar from "@/layouts/doctor/components/Sidebar";
 import { PatientManagementProvider } from "@doctor-shared/context/PatientManagementContext";
 import { DOCTOR_DISCHARGED_SEED } from "@/pages/doctor/discharge/data/dischargedSeed";
+import { IS_DEMO } from "@/config/dataSource";
 import { Outlet } from "react-router-dom";
 
 const DoctorLayout = () => {
-  return (
-    <PatientManagementProvider initialDischarged={DOCTOR_DISCHARGED_SEED}>
+  const content = (
       <div className="flex min-h-screen w-full flex-col bg-gray-50/30">
         <Topbar />
 
@@ -20,8 +20,8 @@ const DoctorLayout = () => {
           </div>
         </main>
       </div>
-    </PatientManagementProvider>
   );
+  return IS_DEMO ? <PatientManagementProvider initialDischarged={DOCTOR_DISCHARGED_SEED}>{content}</PatientManagementProvider> : content;
 };
 
 export default DoctorLayout;

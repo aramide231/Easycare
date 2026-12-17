@@ -9,8 +9,8 @@ const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
 const { isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
 const { listDepartments, listStaffDirectory, getAccessCatalog } = loadSource("src/api/staff.ts");
-const { setNotificationRead } = loadSource("src/api/notifications.ts");
-const { cancelReminder } = loadSource("src/api/reminders.ts");
+const { setNotificationRead, snoozeNotification } = loadSource("src/api/notifications.ts");
+const { cancelReminder, reminderRecipients, updateReminder } = loadSource("src/api/reminders.ts");
 const { saveAttendance, sendHelpDeskRequest, closeHelpDeskRequest } = loadSource("src/api/staffWorkflows.ts");
 
 function session() {
@@ -111,6 +111,41 @@ test("directory and department searches use their own endpoints and saved pagina
   assert.equal((await listDepartments("Staff & Care", 2)).meta.last_page, 3);
   await getAccessCatalog();
   assert.deepEqual(paths, ["/api/v1/staff", "/api/v1/departments", "/api/v1/access-control"]);
+});
+
+test("reminder edits keep staff assignments across pages and require a new active version", async () => {
+  session();
+  globalThis.fetch = async (url) => {
+    const page = Number(new URL(url, "http://localhost").searchParams.get("page"));
+    assert.equal(url, "/api/v1/reminders/recipients?per_page=100&page=" + page);
+    return Response.json({ current_page: page, last_page: 2, data: [{ id: page, name: "Staff " + page }] });
+  };
+  const people = await reminderRecipients(new AbortController().signal);
+  const input = { title: "Shift", recipient_ids: people.map(({ id }) => id) };
+  const reminder = { id: 9, version: 3 };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/reminders/9");
+    assert.equal(options.method, "PATCH");
+    assert.deepEqual(JSON.parse(options.body), { title: "Shift", recipient_ids: [1, 2], version: 3 });
+    return Response.json({ data: { ...input, id: 9, version: 4, is_active: true } });
+  };
+  await updateReminder(reminder, input, "edit");
+  globalThis.fetch = async () => Response.json({ data: { ...reminder, ...input, is_active: true } });
+  await assert.rejects(updateReminder(reminder, input, "edit"), (error) => error.code === "invalid_response");
+});
+
+test("notification snooze confirms the requested instant and unread state", async () => {
+  session();
+  const until = "2030-01-01T10:00:00+01:00";
+  const message = { id: 7, version: 3, is_read: true };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/notifications/7/snooze");
+    assert.deepEqual(JSON.parse(options.body), { version: 3, snooze_until: until });
+    return Response.json({ data: { id: 7, version: 4, is_read: false, available_at: "2030-01-01T09:00:00.000000Z" } });
+  };
+  await snoozeNotification(message, until, "snooze");
+  globalThis.fetch = async () => Response.json({ data: { id: 7, version: 4, is_read: false, available_at: until } });
+  await assert.rejects(snoozeNotification(message, "2030-01-02T10:00:00+01:00", "later"), (error) => error.code === "invalid_response");
 });
 
 test("notification and reminder updates require versioned confirmations", async () => {

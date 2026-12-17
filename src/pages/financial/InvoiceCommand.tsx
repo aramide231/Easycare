@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { hmoRecords, invoiceSources, postFinancialCommand, type BillingAccount, type BillingSource } from "@/api/financial";
+import { allFinancialRows, hmoRecords, invoiceSources, postFinancialCommand, type BillingAccount, type BillingSource } from "@/api/financial";
 import { patientId } from "@/api/patients";
 import { hospitalTime, listVisits, type Visit } from "@/api/visits";
 import { CommandState, CommandSubmit, LoadState, Pager, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
@@ -20,6 +20,10 @@ function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
   const [lines, setLines] = useState<Line[]>([]);
   const sources = useLoad(`invoice-sources:${account.patient_id}:${visit.id}:${source}:${page}`,
     (signal) => invoiceSources(account.patient_id, visit.id, source, page, signal));
+  const revoked = useLoad("invoice-revocations:" + account.patient_id, async (signal) => {
+    const records = await allFinancialRows((page) => hmoRecords(account.patient_id, "revocations", page, signal));
+    return new Set(records.filter((row) => row.kind === "coverage").map((row) => row.record_id));
+  }, insurer && account.id !== null);
   const coverages = useLoad(`invoice-coverages:${account.patient_id}:${coveragePage}`,
     (signal) => hmoRecords(account.patient_id, "coverages", coveragePage, signal), insurer && account.id !== null);
   const command = useCommand((input: object, key) => postFinancialCommand(account, insurer ? "hmo.invoice" : "invoice", input, key), onSaved);
@@ -54,13 +58,14 @@ function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
     <fieldset disabled={command.locked} className="space-y-4">
       {insurer && <div className="space-y-2">
         <LoadState {...coverages} />
+        <LoadState {...revoked} />
         <label className="block text-sm">Verified coverage<select className={control} value={coverage?.id ?? ""} required onChange={(event) => {
           const row = coverages.data?.data.find((item) => item.id === patientId(event.target.value));
           setCoverage(row ? { id: row.id, label: `#${row.id} · ${text(row.valid_from)} to ${text(row.valid_until)}` } : undefined);
         }}>
           <option value="">Choose coverage</option>
           {coverage && !coverages.data?.data.some((row) => row.id === coverage.id) && <option value={coverage.id}>{coverage.label}</option>}
-          {coverages.data?.data.map((row) => <option key={row.id} value={row.id}>#{row.id} · {text(row.valid_from)} to {text(row.valid_until)}</option>)}
+          {revoked.data && coverages.data?.data.filter((row) => !revoked.data?.has(row.id)).map((row) => <option key={row.id} value={row.id}>#{row.id} · {text(row.valid_from)} to {text(row.valid_until)}</option>)}
         </select></label>
         {coverages.data && <FinancialPager data={coverages.data} onPage={setCoveragePage} />}
       </div>}

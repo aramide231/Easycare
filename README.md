@@ -1,6 +1,6 @@
 # EasyCare frontend
 
-The default is a disconnected dummy-data preview. See [Disconnected demo and future API connection](#disconnected-demo-and-future-api-connection) for setup. The saved-record workflows below describe the prepared backend integration and earlier verification; they contact Laravel only after backend mode and routing are explicitly enabled.
+Production builds connect to Laravel through the Vercel API rewrite. Local development can use a disconnected demo. See [Deployment and local preview](#deployment-and-local-preview).
 
 The read-only audit viewer is available at `/admin/audit` to staff with `audit.view`. It filters staff/security activity by action, outcome, source, actor/record IDs and UTC dates. Pagination retains the current history boundary; Refresh includes new activity. Reviewers can access this screen without staff-management permission. Run the backend migrations and seeder for the independent audit grant baseline before using it. Audit history does not display submitted credentials or personal profile values.
 
@@ -8,7 +8,7 @@ Private files are available at `/admin/files` to staff with `files.view_own`; up
 
 ## Combined nursing, radiology and saved-record workflows
 
-The team-designed module screens run in disconnected demo mode. Nursing retains patient selection, date filters, patient cards, profile navigation, category-scoped records and admission report previews. Radiology retains its dashboard, requisitions, investigation results and patient screens. Demo changes are sample data only.
+The team-designed module screens also support disconnected demo mode. Nursing retains patient selection, date filters, patient cards, profile navigation, category-scoped records and admission report previews. Radiology retains its dashboard, requisitions, investigation results and patient screens. Demo changes are sample data only.
 
 Backend mode retains the existing session/CSRF client, permission checks, saved patient/visit/clinical workspaces, staff administration, audit and private files. Shared `/patients`, `/appointments`, `/visits`, `/admissions`, `/wards` and `/care-programs` routes remain available in both modes using the selected transport. Module routes use their saved-record implementations in backend mode. All modules use the same identity provider and account cleanup boundary.
 
@@ -48,23 +48,24 @@ Task 14 verification: seventeen frontend tests and fifty-two browser checks pass
 
 TypeScript follow-up: all 125 previously reported errors have been resolved. Fixes cover stale copied-screen imports, navigation icon props, form component contracts, React effect cleanup, nullable medication prices, typed report rows and mock record IDs. Legacy registration-step URLs enter the state-owning registration wizard, and requisition calendars now filter the records. No new packages or relaxed compiler flags are required. Verification: zero TypeScript errors, twenty-one regression tests, fifteen browser checks with no page errors, and a passing production build.
 
-## Disconnected demo and future API connection
+## Deployment and local preview
 
-The frontend currently runs with **dummy data and no backend connection**. `VITE_DATA_SOURCE=demo` is checked in and is also the default when the setting is absent. Choose a sample role on the sign-in screen, or use the demo workspace selector at the bottom of the app. No real account is needed. Use `demo-only` in password-confirmation fields. Use fictional data only.
+Production builds use the Laravel API through the same-origin Railway rewrite in `vercel.json`. For a disconnected local preview, use `VITE_DATA_SOURCE=demo` with the development server. Choose a sample role on the sign-in screen, or use the demo workspace selector at the bottom of the app. No real account is needed. Use `demo-only` in password-confirmation fields. Use fictional data only.
 
 Patient records, bookings, visits, clinical notes, admissions, wards, care programs and administration use a local in-memory demo transport. Changes remain in the current tab and reset on reload or **Reset demo**. The selected demo role is the only demo preference saved in session storage. Existing module-specific sample dashboards remain available. Unsupported demo actions show a local message and never fall through to the backend. Demo behavior is for interface previews; it does not establish clinical approval, enforce production hospital policy or replace backend workflow tests.
 
-The persistent demo banner identifies the sample workspace. The normal API client, session handling, response validation and backend endpoints remain available for later integration. Backend mode never falls back to dummy data when an API request fails. The default Vercel configuration serves only the frontend; it has no external API rewrite. The local Vite backend proxy is also off in demo mode.
+The persistent demo banner identifies the sample workspace. The normal API client, session handling, response validation and backend endpoints remain available for later integration. Backend mode never falls back to dummy data when an API request fails. The development proxy is off in demo mode.
 
-When the backend is ready, reconnect explicitly:
+To verify the backend deployment
 
-1. Set `VITE_DATA_SOURCE=backend` and `VITE_API_BASE_URL=/api/v1` for that build. In Vercel, check the project's environment settings and redeploy after changing them.
-2. Set `EASYCARE_API_TARGET=https://easycare-development-api-production.up.railway.app` in `.env.development.local` to connect local Vite to Railway. Use `http://127.0.0.1:8000` for local Laravel. Keep `VITE_API_BASE_URL=/api/v1` so requests go through the development proxy.
-3. For a backend-enabled Vercel deployment, use the Railway rewrite in `vercel.backend.json` in the active `vercel.json` and enable backend mode in the deployment environment.
-4. Verify CSRF bootstrap, sign-in, `/auth/me`, sign-out, session cookies, patient isolation and private downloads through the proxy. Expect JSON `401` signed out and JSON `200` signed in.
-5. Verify every integrated screen against real saved records and hospital permissions before release. Dummy records are never imported into MySQL.
+1. Vercel builds in backend mode with `VITE_API_BASE_URL=/api/v1`. Keep the API rewrite ahead of the SPA fallback.
+2. For local backend development set `VITE_DATA_SOURCE=backend` and `EASYCARE_API_TARGET=http://127.0.0.1:8000` in `.env.development.local`.
+3. Verify CSRF bootstrap, sign-in, `/auth/me`, sign-out, session cookies, patient isolation and private downloads through the proxy. Expect JSON `401` signed out and JSON `200` signed in.
+4. Verify every integrated screen against real saved records and hospital permissions before release. Dummy records are never imported into MySQL.
 
 The frontend's browser API path remains `/api/v1`. The backend retains its own CORS origin allowlist and session/CSRF protections. No Cloudflare rules or backend authentication controls are changed by demo mode.
+
+Run `npm run audit:backend` from the frontend root to list potential unhandled controls and unmatched static routes. Pass `-- audit.json` to save the inventory. The scan follows local imports and simple demo conditions. A clean scan does not prove that handlers succeed. Run `npm run check:deployment` to check the public health endpoint, session bootstrap and signed-out access on Vercel without submitting patient data.
 
 Run `npm test` to check both the prepared backend client contracts and the disconnected sample transport. `npm run build` runs strict TypeScript and creates the frontend build.
 

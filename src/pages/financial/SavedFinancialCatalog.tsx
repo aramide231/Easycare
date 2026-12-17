@@ -63,10 +63,11 @@ export default function SavedFinancialCatalog({ initialKind, manageServices = fa
   const hmoView = permissions.includes("hmo.view");
   const canView = kind === "services" ? permissions.includes("billing.catalog.view") : kind === "remittances" ? hmoView : hmoCatalog;
   const canManage = manageServices && kind === "services" && canView && permissions.includes("billing.catalog.manage");
-  const workflowKind = kind === "imports" || kind === "remittances" ? kind : null;
+  const identity = kind === "providers" || kind === "plans";
+  const workflowKind = kind === "services" ? null : kind;
   const canCreateWorkflow = workflowKind && canView &&
-    permissions.includes(workflowKind === "imports" ? "hmo.tariffs.import" : "hmo.settlements.record");
-  const canReview = workflowKind && canView &&
+    permissions.includes(identity ? "hmo.catalog.manage" : workflowKind === "imports" ? "hmo.tariffs.import" : "hmo.settlements.record");
+  const canReview = !identity && workflowKind && canView &&
     permissions.includes(workflowKind === "imports" ? "hmo.tariffs.publish" : "hmo.settlements.approve");
   const rows = useLoad(`financial-catalog:${kind}:${page}`, (signal) => financialCatalog(kind, page, signal), canView);
   const types: Kind[] = initialKind === "services" ? ["services"] :
@@ -92,7 +93,7 @@ export default function SavedFinancialCatalog({ initialKind, manageServices = fa
     {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
     {canCreateWorkflow && !workflow && <button type="button" className={secondary} onClick={() => {
       setWorkflow({}); setSelected(undefined); setNotice("");
-    }}>{workflowKind === "imports" ? "Import tariff" : "Record remittance"}</button>}
+    }}>{kind === "providers" ? "Add provider" : kind === "plans" ? "Add plan" : workflowKind === "imports" ? "Import tariff" : "Record remittance"}</button>}
     {workflowKind && workflow && <HmoCatalogCommand kind={workflowKind} record={workflow.record}
       onClose={() => setWorkflow(undefined)} onReload={() => { setWorkflow(undefined); rows.reload(); }}
       onSaved={() => { setWorkflow(undefined); setPage(1); rows.reload(); setNotice("The hospital server confirmed the saved record."); }} />}
@@ -115,13 +116,13 @@ export default function SavedFinancialCatalog({ initialKind, manageServices = fa
           { label: "Name", cell: (row: Record<string, unknown>) => text(row.name) },
           { label: "Status", cell: (row: Record<string, unknown>) => row.is_active ? "Active" : "Inactive" },
         ]),
-        ...((kind === "services" || workflowKind) ? [{ label: "Actions", cell: (row: LedgerRecord) =>
-          <div className="flex gap-3">{kind !== "remittances" && <button type="button" disabled={creating} className="text-[#573FD1] underline disabled:opacity-50" onClick={() => setSelected(row.id)}>
+        ...((!identity || canCreateWorkflow) ? [{ label: "Actions", cell: (row: LedgerRecord) =>
+          <div className="flex gap-3">{!identity && kind !== "remittances" && <button type="button" disabled={creating} className="text-[#573FD1] underline disabled:opacity-50" onClick={() => setSelected(row.id)}>
             {kind === "services" ? "View prices" : "View tariff rows"}
-          </button>}{canReview && row.status === "pending" && Number(row.actor_id) !== user?.id &&
+          </button>}{(identity && canCreateWorkflow || canReview && row.status === "pending" && Number(row.actor_id) !== user?.id) &&
             <button type="button" className={secondary} onClick={() => {
               setWorkflow({ record: row }); setSelected(undefined); setNotice("");
-            }}>Review</button>}</div> }] : []),
+            }}>{identity ? "Edit" : "Review"}</button>}</div> }] : []),
       ]} />
       <FinancialPager data={rows.data} onPage={(next) => { setPage(next); setSelected(undefined); }} />
     </>}

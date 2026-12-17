@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ListFilter, Check } from "lucide-react";
-import { ACCOUNT_DEPARTMENTS } from "../data/mockAccountRecords";
 
 type Props = {
   value: string;
   onChange: (dept: string) => void;
-  departments?: string[];
+  departments: string[];
 };
 
-export default function AccountDepartmentFilter({ value, onChange, departments = ACCOUNT_DEPARTMENTS }: Props) {
+export default function AccountDepartmentFilter({ value, onChange, departments }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 

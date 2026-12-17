@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { postFinancialCommand, type BillingAccount, type FinancialAction, type LedgerRecord } from "@/api/financial";
+import { allFinancialRows, financialCatalog, postFinancialCommand, type BillingAccount, type FinancialAction, type LedgerRecord } from "@/api/financial";
 import SignedForm, { fieldText, formValues, FormField, type FieldSpec } from "@/components/visits/SignedForm";
-import { secondary } from "@/components/visits/visitWorkspace";
+import { control, LoadState, secondary, useLoad } from "@/components/visits/visitWorkspace";
 import { VisitChooser } from "@/components/visits/HospitalRecords";
 import type { Visit } from "@/api/visits";
 import { amount, text } from "./FinancialRecords";
 
 export const financeActions = {
+  performed: ["Record performed service", "billing.sources.record"],
+  "hmo.coverage-revoke": ["Revoke coverage", "hmo.coverages.verify"],
   "credit-request": ["Request credit", "billing.credits.request"],
   "refund-request": ["Request refund", "billing.refunds.request"],
   approve: ["Approve request", "billing.changes.approve"],
@@ -29,6 +31,12 @@ export const reviewFields: FieldSpec[] = [
   { name: "externally_verified", label: "I verified the external record", type: "checkbox" },
 ];
 const definitions: Record<ReviewAction, FieldSpec[]> = {
+  performed: [
+    { name: "quantity", label: "Quantity", type: "decimal", value: "1" },
+    time("occurred_at", "Performed at"), { name: "reference", label: "Service reference", maxLength: 128 },
+    { name: "performed_confirmed", label: "I confirm this service was performed", type: "checkbox" },
+  ],
+  "hmo.coverage-revoke": [],
   "credit-request": [idField("item_id", "Invoice line ID"), money("amount", "Credit amount (NGN)"),
     { name: "replacement_quantity", label: "Corrected quantity", type: "decimal", optional: true }],
   "refund-request": [idField("receipt_id", "Receipt ID"), money("amount", "Refund amount (NGN)")],
@@ -60,6 +68,9 @@ export default function FinancialActions({ account, action, record, onSaved, onC
 }) {
   const [lineCount, setLineCount] = useState(1);
   const [visit, setVisit] = useState<Visit | null>(null);
+  const needsVisit = action === "performed" || action === "hmo.preauth-create";
+  const services = useLoad("performed-services-catalog", (signal) =>
+    allFinancialRows((page) => financialCatalog("services", page, signal)), action === "performed");
   const decision = action === "hmo.decision-record";
   const hasLines = decision || action === "hmo.allocation-record";
   const refund = action === "approve" && record?.kind === "refund";
@@ -67,8 +78,9 @@ export default function FinancialActions({ account, action, record, onSaved, onC
     action === "refund-request" && record && field.name === "receipt_id" ? { ...field, value: record.id } : field);
   return <SignedForm title={financeActions[action][0]} fields={fields} build={(data) => {
     const values = formValues(fields, data);
-    if (action === "hmo.preauth-create") {
+    if (needsVisit) {
       if (!visit || visit.patient_id !== account.patient_id) throw new Error("Choose a saved visit for this patient.");
+      if (action === "performed") values.service_id = Number(data.get("service_id"));
       return { ...values, encounter_id: visit.id, encounter_version: visit.version };
     }
     if (refund) {
@@ -86,7 +98,15 @@ export default function FinancialActions({ account, action, record, onSaved, onC
     }
     return values;
   }} send={(data, key) => postFinancialCommand(account, action, data, key, record?.id)} onSaved={onSaved} onReload={onReload} onClose={onClose}>
-    {action === "hmo.preauth-create" && <VisitChooser value={visit} onSelect={setVisit} patient={account.patient_id} includeClosed />}
+    {action === "performed" && <>
+      <LoadState {...services} />
+      <label className="block text-sm">Service<select required className={control} name="service_id">
+        <option value="">Choose a service</option>
+        {services.data?.filter((row) => row.is_active !== false && !["laboratory", "radiology"].includes(String(row.category)))
+          .map((row) => <option key={row.id} value={row.id}>{text(row.name)} ({text(row.code)})</option>)}
+      </select></label>
+    </>}
+    {needsVisit && <VisitChooser value={visit} onSelect={setVisit} patient={account.patient_id} includeClosed />}
     {record && <div className="rounded-lg bg-gray-50 p-3 text-sm">
       <p>Record #{record.id}{record.kind ? " · " + text(record.kind) : ""}{record.amount ? " · " + amount(record.amount) : ""}</p>
       {Array.isArray(record.lines) && <ul>{record.lines.map((line: LedgerRecord) =>

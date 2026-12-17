@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { HOSPITAL_TIMEZONE } from "@/api/visits";
 
 // ─── Build once at module level — stable across re-renders ───────────────────
-const STAFFS = buildActiveStaffs();
+const STAFFS = IS_DEMO ? buildActiveStaffs() : [];
 
 function SavedActiveStaff() {
   const { user } = useAuth();

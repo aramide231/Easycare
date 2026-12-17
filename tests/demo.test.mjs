@@ -28,9 +28,14 @@ const login = async (role = "doctor") => {
 beforeEach(() => { values.clear(); resetDemoData(); useAuthStore.getState().clearAuth(); networkCalls = 0; });
 after(() => { globalThis.fetch = originalFetch; });
 
-test("the default deployment has no external API forwarding and demo is the default data source", () => {
+test("Vercel routes backend requests before SPA navigation and local previews stay explicit", () => {
   const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
-  assert.ok(config.rewrites.every((row) => !/^https?:/.test(row.destination)));
+  assert.deepEqual(config.rewrites, [
+    { source: "/api/v1/:path*", destination: "https://easycare-development-api-production.up.railway.app/api/v1/:path*" },
+    { source: "/(.*)", destination: "/index.html" },
+  ]);
+  assert.match(config.buildCommand, /VITE_DATA_SOURCE=backend VITE_API_BASE_URL=\/api\/v1/);
+  assert.match(readFileSync(new URL("../.env.production", import.meta.url), "utf8"), /^VITE_DATA_SOURCE=backend$/m);
   assert.equal(loadSource("src/config/dataSource.ts", "").IS_DEMO, true);
   assert.equal(loadSource("src/config/dataSource.ts", "backend").IS_DEMO, false);
   assert.throws(() => loadSource("src/config/dataSource.ts", "invalid"), /must be demo or backend/);
