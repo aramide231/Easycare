@@ -93,6 +93,8 @@ export function HmoRoutes() {
       {!IS_DEMO && <>
         <Route path="coverages" element={<SavedPatientLedger insurer mode="coverages" title="Verified Coverages" />} />
         <Route path="remittances" element={<SavedFinancialCatalog key="remittances" initialKind="remittances" />} />
+        <Route path="claim-decisions" element={<SavedPatientLedger insurer mode="decisions" title="Claim Decisions" />} />
+        <Route path="settlement-allocations" element={<SavedPatientLedger insurer mode="allocations" title="Settlement Allocations" />} />
       </>}
       <Route
         path="admission"

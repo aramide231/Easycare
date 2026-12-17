@@ -6,7 +6,7 @@ globalThis.window = { localStorage: { removeItem() {} }, sessionStorage: { remov
 const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
-const { billingAccount, createBillingService, financialAccounts, invoiceSources, postFinancialCommand, publishServicePrice } = loadSource("src/api/financial.ts");
+const { billingAccount, createBillingService, financialAccounts, invoiceSources, postFinancialCommand, postHmoCatalogCommand, publishServicePrice } = loadSource("src/api/financial.ts");
 const { isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
 const account = { id: 13, patient_id: 7, currency: "NGN", version: 4, totals: {} };
 const page = (data) => ({ data, current_page: 1, last_page: 1, total: data.length });
@@ -78,6 +78,44 @@ test("financial writes preserve the account version and require a matching saved
   }
   globalThis.fetch = async () => Response.json({ data: { ...account, version: 5, last_action: "allocate", last_record_id: 14 } });
   await assert.rejects(postFinancialCommand(account, "receipt", {}, "synthetic-key"), { code: "invalid_response" });
+});
+
+test("credit, refund and insurance actions target the saved patient account and record", async () => {
+  session();
+  const actions = [
+    ["credit-request", "billing/patients/7/credits", undefined],
+    ["refund-request", "billing/patients/7/refunds", undefined],
+    ["approve", "billing/patients/7/changes/22/approve", 22],
+    ["reject", "billing/patients/7/changes/22/reject", 22],
+    ["hmo.preauth-create", "hmo/patients/7/preauthorizations", undefined],
+    ["hmo.preauth-revoke", "hmo/patients/7/preauthorizations/22/revoke", 22],
+    ["hmo.decision-record", "hmo/patients/7/decisions", undefined],
+    ["hmo.decision-review", "hmo/patients/7/decisions/22/review", 22],
+    ["hmo.allocation-record", "hmo/patients/7/allocations", undefined],
+    ["hmo.allocation-review", "hmo/patients/7/allocations/22/review", 22],
+  ];
+  for (const [action, expectedPath, record] of actions) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, "/api/v1/" + expectedPath);
+      assert.equal(options.method, "POST");
+      assert.equal(options.headers.get("Idempotency-Key"), "workflow-key");
+      assert.equal(JSON.parse(options.body).account_version, 4);
+      return Response.json({ data: { ...account, version: 5, last_action: action, last_record_id: 25 } });
+    };
+    assert.equal((await postFinancialCommand(account, action, {}, "workflow-key", record)).last_record_id, 25);
+  }
+});
+
+test("catalog reviews require a confirmation for the correct record and new version", async () => {
+  session();
+  const record = { id: 54, version: 1 };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/hmo/imports/54/review");
+    assert.equal(options.headers.get("Idempotency-Key"), "workflow-key");
+    return Response.json({ data: { id: 54, version: 2, resource_kind: "tariff" } }, { status: 201 });
+  };
+  assert.equal((await postHmoCatalogCommand("imports", { version: 1 }, "workflow-key", record)).version, 2);
+  await assert.rejects(postHmoCatalogCommand("imports", { version: 2 }, "workflow-key", { ...record, version: 2 }), { code: "invalid_response" });
 });
 
 test("invoice sources are scoped to the visit and only ready accommodation is selectable", async () => {

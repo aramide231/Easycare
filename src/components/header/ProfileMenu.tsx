@@ -178,6 +178,11 @@ const ProfileMenu = () => {
             className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]">
             My attendance
           </button>
+          {["exports.generate", "exports.download"].every((permission) => user?.permissions?.includes(permission)) &&
+            <button type="button" onClick={() => { setOpen(false); navigate("/report-exports"); }}
+              className="mb-3 w-full rounded-lg border border-[#573FD1] py-2.5 text-sm font-medium text-[#573FD1]">
+              Print and export reports
+            </button>}
 
           {user?.permissions?.includes("patients.view") && (
             <button

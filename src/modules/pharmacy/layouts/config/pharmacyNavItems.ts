@@ -40,6 +40,7 @@ export const STORE_MANAGEMENT: NavItem[] = [
 ];
 
 export const PERFORM_ACTION: NavItem[] = [
+  ...(!IS_DEMO ? [{ label: "Pharmacy Catalog", icon: Pill, link: "/pharmacy/catalog" }] : []),
   {
     label: "Store Request",
     icon: PackagePlus,

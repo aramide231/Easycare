@@ -10,6 +10,7 @@ import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { createSessionObjectUrl, revokeSessionObjectUrl } from "@/lib/sessionScope";
 import { CommandState, CommandSubmit, LoadState, Pager, Reason, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
+import DocumentExport from "@/components/exports/DocumentExport";
 import { activeVisit, canViewInvestigations, card, diagnosticLink, diagnosticsModule } from "./diagnosticWorkspace";
 
 function ItemCommand({ visit, order, item, action, onSaved }: {
@@ -138,6 +139,7 @@ function ResultSummary({ result }: { result: InvestigationResult }) {
   }
   return <div className="space-y-3 rounded-lg border border-gray-200 p-4">
     <h3 className="font-semibold">{result.definition.title} · {result.status} · Result version {result.sequence}</h3>
+    {result.status === "released" && !result.superseded_by && <DocumentExport input={{ kind: "result", format: "html", source_id: result.id }} />}
     <p className="text-sm">Author #{result.author_id}{result.verified_by ? " · Verified by staff #" + result.verified_by : ""}</p>
     <dl className="grid gap-3 sm:grid-cols-2">{result.definition.field_order.map((name) => {
       const value = result.fields[name];

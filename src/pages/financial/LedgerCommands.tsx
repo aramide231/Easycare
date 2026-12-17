@@ -44,7 +44,7 @@ function ReceiptFields({ method, onMethod }: { method: string; onMethod: (method
   </>;
 }
 
-type LedgerAction = Exclude<FinancialAction, "invoice" | "hmo.invoice">;
+type LedgerAction = Exclude<FinancialAction, "invoice" | "hmo.invoice" | import("./FinancialActions").ReviewAction>;
 
 export default function LedgerCommand({ account, action, intake, record, onSaved, onReload }: {
   account: BillingAccount; action: LedgerAction; intake?: InsuranceIntake; record?: number; onSaved: () => void; onReload: () => void;

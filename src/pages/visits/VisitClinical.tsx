@@ -10,6 +10,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { LoadState, Pager, VisitPermission, WorkflowNav, primary, secondary, useLoad } from "@/components/visits/visitWorkspace";
 import ClinicalForm from "@/components/visits/ClinicalForm";
 import { ClinicalSummary, ClinicalValues } from "@/components/visits/ClinicalValues";
+import DocumentExport from "@/components/exports/DocumentExport";
 
 function SavedRecord({ visit, kind, id, options, onReload, onSaved, checked }: {
   visit: Visit; kind: ClinicalKind; id: number; options: ClinicalOptions; onReload: () => void; onSaved: (record: ClinicalRecord) => void;
@@ -42,6 +43,7 @@ function SavedRecord({ visit, kind, id, options, onReload, onSaved, checked }: {
   const labels: Partial<Record<ClinicalAction, string>> = { update: "Edit draft", sign: "Sign draft", amend: "Correct signed record", void: ownDraft ? "Void draft" : "Retract signed record", stop: "Stop prescription", complete: "Complete prescription" };
   return <section className="space-y-4" aria-label="Selected clinical record"><LoadState {...current} />{record && <>
     <ClinicalSummary record={record} />
+    {currentSigned && <DocumentExport input={{ kind: kind === "prescription" ? "prescription" : "clinical", format: "html", source_id: record.id }} />}
     {record.amends_id && <Link className="inline-block text-sm text-[#573FD1] underline" to={"/visits/" + visit.id + "/clinical?kind=" + kind + "&record=" + record.amends_id}>Review preceding record #{record.amends_id}</Link>}
     <div className="flex flex-wrap gap-3"><button className={secondary} onClick={() => { setReview(true); setAction(null); }}>Review corrections and history</button>{Object.entries(actions).filter(([, allowed]) => allowed).map(([name]) => <button key={name} className={secondary} onClick={() => setAction(name as ClinicalAction)}>{labels[name as ClinicalAction]}</button>)}</div>
     {review && <div className="space-y-4 rounded-xl border bg-white p-5"><h3 className="text-lg font-semibold">Record history</h3>{record.superseded && <p className="text-sm">This record has a finalized replacement. Return to the current records to review the latest head.</p>}{!has("review") ? <p className="text-sm text-slate-600">Your account does not have permission to view private draft revisions. Signed predecessors remain available through authorized patient history.</p> : <><LoadState {...revisions} />{revisions.data && <>{!revisions.data.data.length && <p>No private revisions were recorded for this earlier record.</p>}{revisions.data.data.map((revision) => <details key={revision.id} className="rounded-lg border p-4"><summary className="cursor-pointer text-sm font-semibold">Version {revision.version} · {clinicalLabel(revision.operation)} · {hospitalTime(revision.recorded_at)}</summary><div className="mt-4 space-y-3"><p className="text-sm">{revision.actor_name ?? "Staff #" + revision.actor_id}{revision.reason ? " · " + revision.reason : ""}</p><ClinicalValues payload={revision.snapshot.payload} kind={revision.snapshot.kind} /></div></details>)}<Pager meta={revisions.data.meta} onPage={setPage} /></>}</>}</div>}

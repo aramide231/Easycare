@@ -5,6 +5,7 @@ import { hospitalInput } from "@/api/visits";
 import { LoadState, control, secondary, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
 import { amount, FinancialPager, panel, RecordTable, text } from "./FinancialRecords";
+import DocumentExport from "@/components/exports/DocumentExport";
 
 export default function SavedFinancialReports({ mode }: { mode: "revenue" | "refunds" | "hmo" }) {
   const { user } = useAuth();
@@ -37,8 +38,9 @@ export default function SavedFinancialReports({ mode }: { mode: "revenue" | "ref
   return <section className={panel}>
     <h1 className="text-xl font-semibold">{insurer ? "HMO dashboard" : mode === "refunds" ? "Refunds and credits" : "Billing and revenue"}</h1>
     <nav className="flex flex-wrap gap-2" aria-label="Financial links">
-      {(insurer ? [["HMO accounts", "/hmo/account-review"], ["Claims", "/hmo/claims-processor"], ["Providers and plans", "/hmo/registration"]] :
-        [["Patient accounts", "/finance/account-review"], ["Invoices", "/finance/invoice-logs"], ["Receipts", "/finance/receipt-logs"]]
+      {(insurer ? [["HMO accounts", "/hmo/account-review"], ["Claims", "/hmo/claims-processor"], ["Providers and plans", "/hmo/registration"],
+        ["Preauthorizations", "/hmo/pre-authorisation-logs"], ["Claim decisions", "/hmo/claim-decisions"], ["Remittances", "/hmo/remittances"], ["Settlement allocations", "/hmo/settlement-allocations"]] :
+        [["Patient accounts", "/finance/account-review"], ["Invoices", "/finance/invoice-logs"], ["Receipts", "/finance/receipt-logs"], ["Credits and refunds", "/finance/billing-changes"]]
       ).map(([label, path]) => <Link key={path} className={secondary} to={path}>{label}</Link>)}
     </nav>
     {!canView ? <p role="alert">Your account needs financial reporting access.</p> : <>
@@ -47,6 +49,10 @@ export default function SavedFinancialReports({ mode }: { mode: "revenue" | "ref
         <label className="text-sm">To (Africa/Lagos)<input className={control} type="date" value={end} min={start} required onChange={(event) => setEnd(event.target.value)} /></label>
         <button className={secondary}>Apply dates</button>
       </form>
+      {(finance || insurance) && <div className="flex flex-wrap gap-2">
+        <DocumentExport input={{ kind: "report", format: "csv", report_key: insurer ? "hmo" : "billing", filters: range }} />
+        <DocumentExport input={{ kind: "report", format: "html", report_key: insurer ? "hmo" : "billing", filters: range }} />
+      </div>}
       <LoadState {...(insurer ? hmo : billing)} />
       {metrics.length > 0 && <dl className="grid gap-4 md:grid-cols-3">
         {metrics.map(([label, total]) => <div key={label} className="rounded-lg border bg-violet-50 p-4">

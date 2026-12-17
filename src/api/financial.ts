@@ -127,15 +127,31 @@ export async function financialAccounts(page: number, signal: AbortSignal) {
 const commandPaths = {
   receipt: "receipts", allocate: "allocations", invoice: "invoices", "hmo.invoice": "invoices",
   "hmo.coverage-create": "coverages", "hmo.claim-submit": "claims", "hmo.claim-resubmit": "claims",
+  "credit-request": "credits", "refund-request": "refunds", approve: "changes", reject: "changes",
+  "hmo.preauth-create": "preauthorizations", "hmo.preauth-revoke": "preauthorizations",
+  "hmo.decision-record": "decisions", "hmo.decision-review": "decisions",
+  "hmo.allocation-record": "allocations", "hmo.allocation-review": "allocations",
 } as const;
 export type FinancialAction = keyof typeof commandPaths;
 export async function postFinancialCommand(account: BillingAccount, action: FinancialAction, input: object, key: string, record?: number) {
   const prefix = action.startsWith("hmo.") ? hmo(account.patient_id) : billing(account.patient_id);
-  const suffix = action === "hmo.claim-resubmit" ? "/" + id(record ?? 0) + "/resubmit" : "";
+  const recordAction = {
+    "hmo.claim-resubmit": "resubmit", "hmo.preauth-revoke": "revoke",
+    "hmo.decision-review": "review", "hmo.allocation-review": "review", approve: "approve", reject: "reject",
+  } as Partial<Record<FinancialAction, string>>;
+  const suffix = recordAction[action] ? "/" + id(record ?? 0) + "/" + recordAction[action] : "";
   const { data } = await apiFetch<{ data: BillingAccount }>(prefix + "/" + commandPaths[action] + suffix, {
     method: "POST", data: { ...input, account_version: account.version }, headers: { "Idempotency-Key": key },
   });
   if (!data || data.patient_id !== account.patient_id || !patientId(data.id) || account.id !== null && data.id !== account.id ||
       data.version !== account.version + 1 || data.last_action !== action || !patientId(data.last_record_id)) throw invalid();
+  return data;
+}
+
+export async function postHmoCatalogCommand(kind: "imports" | "remittances", body: object, key: string, record?: LedgerRecord) {
+  const path = "/hmo/" + kind + (record ? "/" + id(record.id) + "/review" : "");
+  const { data } = await apiFetch<{ data: LedgerRecord }>(path, { method: "POST", data: body, headers: { "Idempotency-Key": key } });
+  if (!patientId(data?.id) || data.resource_kind !== (kind === "imports" ? "tariff" : "remittance") ||
+    (record ? data.id !== record.id || data.version !== Number(record.version) + 1 : data.version !== 1)) throw invalid();
   return data;
 }

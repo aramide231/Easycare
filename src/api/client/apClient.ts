@@ -2,7 +2,7 @@ import { useAuthStore } from "@/store/useAuthStore";
 import { registerSessionCleanup } from "@/lib/sessionScope";
 import { IS_DEMO } from "@/config/dataSource";
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/$/, "");
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/$/, "");
 let csrfToken: string | null = null;
 let csrfRequest: Promise<void> | null = null;
 const requests = new Set<AbortController>();

@@ -100,6 +100,7 @@ export function FinanceRoutes() {
       <Route path="bill-summary" element={IS_DEMO ? <FinanceBillSummary /> : <SavedPatientLedger mode="invoices" title="Bill Summary" />} />
       <Route path="claims-processor" element={IS_DEMO ? <FinanceClaimsProcessor /> : <SavedPatientLedger insurer mode="claims" title="HMO Claims" />} />
       <Route path="defaulters-list" element={IS_DEMO ? <FinanceDefaultersList /> : <SavedOpenBalances />} />
+      {!IS_DEMO && <Route path="billing-changes" element={<SavedPatientLedger mode="changes" title="Credits and Refunds" />} />}
 
       {/* Patient Management */}
       <Route

@@ -58,6 +58,7 @@ export function isModuleAllowed(
   demo = false,
 ): boolean {
   const module = pathname.split("/")[1];
+  if (!demo && module === "pharmacy" && pathname.split("/")[2] === "catalog") return permissions.includes("stock.catalog.view");
   if (module === "appointments")
     return permissions.includes("appointments.view");
   if (module === "visits")

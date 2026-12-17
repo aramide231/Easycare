@@ -29,6 +29,7 @@ const ReminderPage = lazy(
   () => import("@pharmacy/vendor/reminder/ReminderPage"),
 );
 const Inventory = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockInventory }) => ({ default: StockInventory })));
+const StockCatalog = lazy(() => import("@pharmacy/pages/components/StockCatalogManagement"));
 const Documents = lazy(() => import("@pharmacy/pages/components/StockWorkspace").then(({ StockDocuments }) => ({ default: StockDocuments })));
 const MedicationRecords = lazy(() => import("@pharmacy/pages/components/MedicationReturns").then(({ VisitMedicationRecords }) => ({ default: VisitMedicationRecords })));
 const SavedPurchases = lazy(() => import("@pharmacy/pages/purchases/SavedPurchases"));
@@ -49,6 +50,7 @@ export function PharmacyRoutes() {
       <Route path="dispense-store" element={IS_DEMO ? <DispenseStore /> : <Inventory title="Dispense Store" kind="dispensary" />} />
       <Route path="med-tracking" element={IS_DEMO ? <MedTracking /> : <MedicationRecords issuesOnly allowDispense />} />
       {!IS_DEMO && <Route path="stock-expiry" element={<Inventory title="Stock Expiry" expiryOnly />} />}
+      {!IS_DEMO && <Route path="catalog" element={<StockCatalog />} />}
       <Route
         path="store-request"
         element={IS_DEMO ? <ComingSoonPage title="Store Request" /> : <Documents title="Store Request" fixedKind="requisition" />}

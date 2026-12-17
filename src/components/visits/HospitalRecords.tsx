@@ -21,7 +21,9 @@ export function HospitalNav() {
     {user?.permissions?.includes("encounters.view") && <Link className="underline" to="/visits">Saved visits</Link>}
   </nav>;
 }
-export function VisitChooser({ value, onSelect, patient }: { value: Visit | null; onSelect: (visit: Visit | null) => void; patient?: number }) {
+export function VisitChooser({ value, onSelect, patient, includeClosed = false }: {
+  value: Visit | null; onSelect: (visit: Visit | null) => void; patient?: number; includeClosed?: boolean;
+}) {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
@@ -30,7 +32,7 @@ export function VisitChooser({ value, onSelect, patient }: { value: Visit | null
   return <section className="space-y-3 rounded-xl border bg-white p-4" aria-label="Choose saved visit">{value
     ? <><p className="font-semibold">{value.patient.first_name} {value.patient.last_name} · {value.patient.mrn}</p><p className="text-sm">Visit #{value.id} · {value.status} · Version {value.version}</p><button type="button" className={secondary} onClick={() => onSelect(null)}>Choose another visit</button></>
     : <><h2 className="font-semibold">Choose a saved visit</h2>{!patient && <div className="flex flex-wrap gap-2"><label className="text-sm">Patient ID filter<input className={control} type="number" min="1" value={search} onChange={(event) => setSearch(event.target.value)} /></label><button type="button" className={secondary} onClick={() => { setFilter(search); setPage(1); }}>Filter visits</button></div>}
-      <LoadState {...visits} />{visits.data && <>{!visits.data.data.length && <p>No visible visits match this page.</p>}<div className="grid gap-2 sm:grid-cols-2">{visits.data.data.map((visit) => <button type="button" className={secondary + " text-left"} key={visit.id} disabled={!["open", "in_progress"].includes(visit.status)} onClick={() => onSelect(visit)}>
+      <LoadState {...visits} />{visits.data && <>{!visits.data.data.length && <p>No visible visits match this page.</p>}<div className="grid gap-2 sm:grid-cols-2">{visits.data.data.map((visit) => <button type="button" className={secondary + " text-left"} key={visit.id} disabled={!includeClosed && !["open", "in_progress"].includes(visit.status)} onClick={() => onSelect(visit)}>
         <span>{visit.patient.first_name} {visit.patient.last_name} · {visit.patient.mrn}<span className="block text-xs">Visit #{visit.id} · {visit.status} · {hospitalTime(visit.opened_at)}</span></span>
       </button>)}</div><Pager meta={visits.data.meta} onPage={setPage} /></>}</>}</section>;
 }

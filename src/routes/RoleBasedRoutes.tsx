@@ -111,6 +111,7 @@ import PrivateFiles from "@/pages/admin/PrivateFiles";
 import AuditHistory from "@/pages/admin/AuditHistory";
 import StaffAdministration from "@/pages/admin/StaffAdministration";
 import StaffAttendance from "@/pages/staff/StaffAttendance";
+import ReportExports from "@/pages/exports/ReportExports";
 import StaffRecovery from "@/pages/auth/components/StaffRecovery";
 import { AuthGuard } from "@/components/guards/AuthGuard";
 import { AUTH_SIGNIN_PATH, getRoleHomePath } from "@/lib/authRoutes";
@@ -171,6 +172,7 @@ const RoleBasedRoutes = () => {
 
       <Route element={<AuthGuard />}>
         {!IS_DEMO && <Route path="/staff-attendance" element={<StaffAttendance />} />}
+        {!IS_DEMO && <Route path="/report-exports" element={<ReportExports />} />}
         <Route path="/access-pending" element={<AccountAccess />} />
         <Route path="/modules" element={<PreviewEntry />} />
         <Route path="/patients" element={<PatientWorkspace />}>
