@@ -14,7 +14,7 @@ interface FormData {
   password: string;
 }
 
-const Signin = () => {
+const Signin = ({ adminLogin = false }: { adminLogin?: boolean }) => {
   const navigate = useNavigate();
   const { signIn } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
@@ -30,7 +30,11 @@ const Signin = () => {
     setServerError(null);
     try {
       const loggedInUser = await signIn(data.username.trim(), data.password);
-      if (loggedInUser) navigate(getRoleHomePath(loggedInUser.userRole), { replace: true });
+      if (loggedInUser) {
+        const destination = adminLogin && loggedInUser.permissions?.includes("staff.manage")
+          ? "/admin/users" : getRoleHomePath(loggedInUser.userRole);
+        navigate(destination, { replace: true });
+      }
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
     }

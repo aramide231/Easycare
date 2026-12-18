@@ -157,6 +157,9 @@ const RoleBasedRoutes = () => {
   return (
     <Routes>
       <Route path="/" element={<Navigate to={homePath} replace />} />
+      <Route path="/admin/login" element={user
+        ? <Navigate to={user.permissions?.includes("staff.manage") ? "/admin/users" : homePath} replace />
+        : <AuthenticationPage adminLogin />} />
 
       <Route
         path="/auth"

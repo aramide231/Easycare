@@ -1,30 +1,22 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
-import { getRoleHomePath } from "@/lib/authRoutes";
 
 import Logo from "@/assets/icon/Frame 121.svg";
 import Signin from "./components/Signin.tsx";
 import hospitalIcon from "@/assets/icon/Frame 5.svg";
 import ImageCarousel from "@/components/ui/carousel";
 
-const AuthenticationPage = () => {
+const AuthenticationPage = ({ adminLogin = false }: { adminLogin?: boolean }) => {
   const [activeTab, setActiveTab] = useState<"Signup" | "Signin">("Signin");
-  const { user, loading } = useAuth();
-  const navigate = useNavigate();
+  const { loading } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     setActiveTab(params.get("tab") === "signup" ? "Signup" : "Signin");
   }, [location.search]);
-
-  useEffect(() => {
-    if (!loading && user) {
-      navigate(getRoleHomePath(user.userRole));
-    }
-  }, [user, loading, navigate]);
 
   if (loading) {
     return (
@@ -67,10 +59,10 @@ const AuthenticationPage = () => {
             <img src={hospitalIcon} alt="hospital icon" className="w-10 h-10" />
             <div>
               <h4 className="text-lg font-semibold text-gray-900">
-                Welcome to St James
+                {adminLogin ? "Administrator sign in" : "Welcome to St James"}
               </h4>
               <p className="text-xs text-gray-500">
-                {activeTab === "Signup"
+                {adminLogin ? "Sign in to manage staff accounts" : activeTab === "Signup"
                   ? "Request a staff account from your administrator"
                   : "Access your hospital dashboard instantly"}
               </p>
@@ -78,7 +70,7 @@ const AuthenticationPage = () => {
           </div>
 
           {/* Tabs as Segmented Control */}
-          <div className="flex justify-center mb-6 bg-gray-100 rounded-full p-1">
+          {!adminLogin && <div className="flex justify-center mb-6 bg-gray-100 rounded-full p-1">
             {["Signup", "Signin"].map((tab) => (
               <button
                 key={tab}
@@ -92,7 +84,7 @@ const AuthenticationPage = () => {
                 {tab === "Signup" ? "Request Account" : "Sign In"}
               </button>
             ))}
-          </div>
+          </div>}
 
           {/* Form Container */}
           <motion.div
@@ -102,7 +94,7 @@ const AuthenticationPage = () => {
             transition={{ duration: 0.4 }}
             className="flex-1 overflow-y-auto scrollbar-hide min-h-0"
           >
-            {activeTab === "Signup" ? <p className="text-sm text-gray-700">Contact your hospital administrator to create your staff account and assign access.</p> : <Signin />}
+            {!adminLogin && activeTab === "Signup" ? <p className="text-sm text-gray-700">Contact your hospital administrator to create your staff account and assign access.</p> : <Signin adminLogin={adminLogin} />}
           </motion.div>
         </div>
       </motion.div>
