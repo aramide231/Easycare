@@ -23,10 +23,7 @@ const EMPTY_PERSONAL_INFO: PersonalInfoData = {
   firstName: "",
   surname: "",
   middleName: "",
-  phoneNumber: "",
   email: "",
-  gender: "",
-  stateCountry: "",
 };
 
 const EMPTY_DEPT_ROLE: DepartmentRoleData = {

@@ -1,8 +1,11 @@
 import type { StaffRecord } from "../data/mockStaffRecords";
+import { AccountStatus, adminRowAction } from "@/components/admin/adminUi";
 import StaffActionMenu from "./StaffActionMenu";
 
 type Props = {
-  records: StaffRecord[];
+  /** `active` is known for saved accounts only; demo records show a phone number instead. */
+  records: (StaffRecord & { active?: boolean })[];
+  saved?: boolean;
   currentPage: number;
   pageSize: number;
   tableRef: React.RefObject<HTMLTableElement>;
@@ -13,6 +16,7 @@ type Props = {
 
 const StaffTable = ({
   records,
+  saved = false,
   currentPage,
   pageSize,
   tableRef,
@@ -44,7 +48,7 @@ const StaffTable = ({
               ROLE
             </th>
             <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-gray-500">
-              TEL
+              {saved ? "STATUS" : "TEL"}
             </th>
             <th className="px-4 py-3 text-xs font-medium uppercase tracking-wide text-gray-500">
               EMAIL
@@ -103,18 +107,22 @@ const StaffTable = ({
                     {record.role}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
-                    {record.tel}
+                    {saved ? <AccountStatus active={record.active ?? false} /> : record.tel}
                   </td>
                   <td className="px-4 py-3 text-gray-700">
                     {record.email}
                   </td>
                   <td className="px-4 py-3">
-                    <StaffActionMenu
-                      staff={record}
-                      onEdit={onEdit}
-                      onDetails={onDetails}
-                      onDelete={onDelete}
-                    />
+                    {saved ? (
+                      <button type="button" className={adminRowAction} aria-label={"View " + record.name} onClick={() => onDetails(record)}>View</button>
+                    ) : (
+                      <StaffActionMenu
+                        staff={record}
+                        onEdit={onEdit}
+                        onDetails={onDetails}
+                        onDelete={onDelete}
+                      />
+                    )}
                   </td>
                 </tr>
               );

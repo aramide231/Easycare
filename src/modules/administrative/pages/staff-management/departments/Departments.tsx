@@ -5,6 +5,7 @@ import { HOSPITAL_TIMEZONE } from "@/api/visits";
 import { LoadState, useLoad } from "@/components/visits/visitWorkspace";
 import ExportButton from "@finance/shared/ExportButton";
 import TablePagination from "@administrative/shared/components/TablePagination";
+import { adminSecondary } from "@/components/admin/adminUi";
 import DepartmentsPreview from "./Departments.preview";
 import DepartmentTable from "./components/DepartmentTable";
 import StaffSearchBar from "../all-staffs/components/StaffSearchBar";
@@ -27,9 +28,9 @@ function SavedDepartments() {
         setQuery(search.trim().slice(0, 100));
         setPage(1);
       }}>
-        <h2 className="shrink-0 text-base font-semibold text-gray-800">Department</h2>
+        <h2 className="shrink-0 text-base font-semibold text-gray-800">Departments</h2>
         <StaffSearchBar value={search} onChange={setSearch} placeholder="Search by department name or code" />
-        <button className="rounded-lg border px-3 py-2 text-sm">Search</button>
+        <button className={adminSecondary}>Search</button>
       </form>
       {!!departments.data?.data.length && <ExportButton reportTitle="Department Report" tableRef={tableRef} />}
     </div>

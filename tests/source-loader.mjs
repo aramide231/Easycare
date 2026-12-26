@@ -27,6 +27,8 @@ export function loadSource(relative, dataSource = "backend") {
     fileName: filename,
   }).outputText;
   const requireSource = (specifier) => {
+    // Icons are never drawn in these tests, and lucide-react cannot be loaded with require.
+    if (specifier === "lucide-react") return new Proxy({}, { get: () => () => null });
     if (specifier.startsWith("@hmo/")) return loadSource("src/modules/hmo/" + specifier.slice(5), dataSource);
     if (specifier.startsWith("@/")) return loadSource("src/" + specifier.slice(2), dataSource);
     if (specifier.startsWith("@doctor-shared/")) return loadSource("src/pages/doctor/shared/" + specifier.slice(15), dataSource);

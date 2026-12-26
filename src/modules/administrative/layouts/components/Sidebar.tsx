@@ -1,274 +1,144 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutGrid, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import easyCareLogoFull from "@hmo/assets/icon/Frame 121.svg";
 import hospitalLogo from "@hmo/assets/icon/Frame 5.svg";
-import ChevronToggle from "./ChevronToggle";
+import { IS_DEMO } from "@/config/dataSource";
+import { useAuth } from "@/context/AuthContext";
+import { getRoleHomePath, isModuleAllowed } from "@/lib/authRoutes";
 import EasyCareMark from "@administrative/layouts/components/EasyCareMark";
+import ChevronToggle from "./ChevronToggle";
 import { useSidebar } from "../hooks/useSidebar";
-import {
-  MAIN_MENU,
-  STAFF_MANAGEMENT,
-  PERFORM_ACTION,
-  REPORTS,
-  type NavItem,
-} from "../config/adminNavItems";
+import { NAV_SECTIONS, isNavActive, type NavItem } from "../config/adminNavItems";
 
-type SidebarProp = NavItem & {
-  active?: boolean;
-  isCollapsed: boolean;
-};
-
-type MenuSection = "mainMenu" | "staffManagement" | "action" | "reports";
-
-export default function Sidebar() {
-  const location = useLocation();
-  const { width, isDragging, isCollapsed, startResizing, toggleCollapse } =
-    useSidebar();
-
-  const [openMenus, setOpenMenus] = useState({
-    mainMenu: true,
-    staffManagement: true,
-    action: false,
-    reports: false,
-  });
-
-  const roleLabel = "Administrative";
-
-  const toggleMenu = (menuName: MenuSection) => {
-    if (isCollapsed) return;
-    setOpenMenus((prev) => ({ ...prev, [menuName]: !prev[menuName] }));
-  };
-
-  const isNavActive = (path: string) => {
-    if (path === "/administrative") {
-      return (
-        location.pathname === "/administrative" ||
-        location.pathname === "/administrative/dashboard" ||
-        location.pathname === "/administrative/notifications" ||
-        location.pathname === "/administrative/active-staffs"
-      );
-    }
-    return (
-      location.pathname === path || location.pathname.startsWith(`${path}/`)
-    );
-  };
-
-  useEffect(() => {
-    const staffPaths = [
-      "/administrative/all-staffs",
-      "/administrative/attendance",
-      "/administrative/help-desk",
-      "/administrative/departments",
-      "/administrative/permissions",
-    ];
-    if (staffPaths.some((p) => location.pathname.startsWith(p))) {
-      setOpenMenus((prev) => ({ ...prev, staffManagement: true }));
-    }
-
-    const actionPaths = [
-      "/administrative/setup-services",
-      "/administrative/set-reminder",
-    ];
-    if (actionPaths.some((p) => location.pathname.startsWith(p))) {
-      setOpenMenus((prev) => ({ ...prev, action: true }));
-    }
-
-    const reportPaths = [
-      "/administrative/ante-natal-logs",
-      "/administrative/child-birth-logs",
-      "/administrative/post-natal-logs",
-      "/administrative/family-planning-logs",
-      "/administrative/immunization-logs",
-      "/administrative/doctor-logs",
-      "/administrative/report-writing-logs",
-      "/administrative/requisition-logs",
-      "/administrative/registration-logs",
-      "/administrative/ins-registration-logs",
-      "/administrative/visitation-logs",
-      "/administrative/admission-logs",
-      "/administrative/discharge-logs",
-      "/administrative/investigations-logs",
-      "/administrative/dispensed-med-logs",
-      "/administrative/purchase-logs",
-      "/administrative/inventory",
-      "/administrative/main-store-logs",
-      "/administrative/request-logs",
-      "/administrative/return-logs",
-    ];
-    if (reportPaths.some((p) => location.pathname.startsWith(p))) {
-      setOpenMenus((prev) => ({ ...prev, reports: true }));
-    }
-  }, [location.pathname]);
-
-  const NavItem = ({
-    icon: Icon,
-    label,
-    link,
-    active,
-    isCollapsed: collapsed,
-  }: SidebarProp) => {
-    const content = (
-      <div
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-all duration-200 group ${
-          active
-            ? "bg-indigo-50 text-[#573FD1] border border-[#573FD1]/20"
-            : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
-        } ${collapsed ? "justify-center" : "justify-start"}`}
-        title={collapsed ? label : undefined}
-      >
-        <Icon
-          className={`w-5 h-5 shrink-0 transition-colors ${
-            active
-              ? "text-[#573FD1]"
-              : "text-gray-500 group-hover:text-gray-700"
-          }`}
-          strokeWidth={active ? 2.5 : 2}
-        />
-        {!collapsed && (
-          <span
-            className={`text-sm font-medium truncate ${
-              active ? "text-[#573FD1]" : ""
-            }`}
-          >
-            {label}
-          </span>
-        )}
-      </div>
-    );
-
-    return <Link to={link}>{content}</Link>;
-  };
-
-  const renderSection = (
-    title: string,
-    menuKey: MenuSection,
-    items: NavItem[],
-  ) => (
-    <div>
-      {!isCollapsed && (
-        <div className="flex justify-between items-center px-2 mb-2">
-          <h1 className="font-semibold text-gray-400 text-xs tracking-wider uppercase">
-            {title}
-          </h1>
-          <button
-            type="button"
-            onClick={() => toggleMenu(menuKey)}
-            className="p-1 hover:bg-gray-50 rounded"
-          >
-            <ChevronToggle isOpen={openMenus[menuKey]} />
-          </button>
-        </div>
-      )}
-      {(openMenus[menuKey] || isCollapsed) && (
-        <div className="space-y-1">
-          {items.map((m) => (
-            <NavItem
-              key={m.label}
-              {...m}
-              isCollapsed={isCollapsed}
-              active={isNavActive(m.link)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+function SidebarLink({ icon: Icon, label, link, active, collapsed, onNavigate }: NavItem & {
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <Link
+      to={link}
+      onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className={`group flex items-center gap-3 rounded-lg border px-3 py-2.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#573FD1] ${
+        active
+          ? "border-[#573FD1]/20 bg-indigo-50 text-[#573FD1]"
+          : "border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+      } ${collapsed ? "justify-center" : "justify-start"}`}
+    >
+      <Icon
+        className={`h-5 w-5 shrink-0 ${active ? "text-[#573FD1]" : "text-gray-500 group-hover:text-gray-700"}`}
+        strokeWidth={active ? 2.5 : 2}
+      />
+      {!collapsed && <span className="truncate text-sm font-medium">{label}</span>}
+    </Link>
   );
+}
+
+/** Pass `onClose` when the sidebar is shown as the small-screen drawer. */
+export default function Sidebar({ onClose }: { onClose?: () => void }) {
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+  const { width, isDragging, isCollapsed, startResizing, toggleCollapse } = useSidebar();
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const drawer = onClose !== undefined;
+  const collapsed = !drawer && isCollapsed;
+
+  // Only list pages this account can open; a section with nothing to open is left out.
+  const sections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter(({ link }) => isModuleAllowed(link, user?.roles ?? [], user?.permissions ?? [], IS_DEMO)),
+  })).filter(({ items }) => items.length > 0);
+  const home = isModuleAllowed("/administrative", user?.roles ?? [], user?.permissions ?? [], IS_DEMO)
+    ? "/administrative" : getRoleHomePath(user?.userRole ?? "");
 
   return (
-    <aside
-      style={{ width: `${width}px` }}
-      className={`relative flex h-full min-h-0 flex-col shrink-0 border-r border-gray-200 bg-white ${
+    <div
+      style={{ width: drawer ? "100%" : `${width}px` }}
+      className={`relative flex h-full min-h-0 shrink-0 flex-col border-r border-gray-200 bg-white ${
         !isDragging && "transition-[width] duration-300 ease-in-out"
       }`}
     >
-      {/* Drag handle */}
-      <div
-        role="presentation"
-        onMouseDown={startResizing}
-        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-[#573FD1]/40 active:bg-[#573FD1] transition-colors z-50"
-      />
+      {!drawer && (
+        <div
+          role="presentation"
+          onMouseDown={startResizing}
+          className="absolute right-0 top-0 z-10 h-full w-1.5 cursor-col-resize transition-colors hover:bg-[#573FD1]/40 active:bg-[#573FD1]"
+        />
+      )}
 
-      {/* Logo */}
-      <div
-        className={`px-4 pt-6 pb-4 flex items-center justify-between ${
-          isCollapsed && "flex-col gap-4"
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="flex min-w-0 items-center gap-2 overflow-hidden rounded-md transition hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-[#573FD1]/30"
-          aria-label="Reload page"
-          title="Reload page"
+      <div className={`flex items-center justify-between px-4 pb-4 pt-6 ${collapsed && "flex-col gap-4"}`}>
+        <Link
+          to={home}
+          onClick={onClose}
+          className="flex min-w-0 items-center overflow-hidden rounded-md transition hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#573FD1]"
+          aria-label="EasyCare dashboard"
         >
-          {isCollapsed ? (
+          {collapsed ? (
             <EasyCareMark className="h-8 w-8 shrink-0" />
           ) : (
-            <img
-              className="h-8 w-auto max-w-[140px] shrink-0 object-contain object-left"
-              src={easyCareLogoFull}
-              alt="EasyCare"
-            />
+            <img className="h-8 w-auto max-w-[140px] shrink-0 object-contain object-left" src={easyCareLogoFull} alt="EasyCare" />
           )}
-        </button>
-
+        </Link>
         <button
           type="button"
-          onClick={toggleCollapse}
-          className="p-1.5 rounded-md hover:bg-gray-100 text-gray-500 shrink-0"
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          onClick={drawer ? onClose : toggleCollapse}
+          className="shrink-0 rounded-md p-1.5 text-gray-500 hover:bg-gray-100"
+          aria-label={drawer ? "Close menu" : collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {isCollapsed ? (
-            <PanelLeftOpen size={20} />
-          ) : (
-            <PanelLeftClose size={20} />
-          )}
+          {drawer ? <X size={20} /> : collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
         </button>
       </div>
 
-      <div className="px-4 mb-4">
-        <div className="w-full border-b border-gray-200" />
-      </div>
-
-      {/* Hospital / role badge */}
-      <div className="px-4 mb-4">
-        <div
-          className={`bg-[#FAFAFA] border border-gray-200 rounded-xl p-2.5 flex items-center gap-3 ${
-            isCollapsed && "justify-center"
-          }`}
-        >
-          <div className="w-10 h-10 shrink-0 rounded-lg bg-white border border-gray-100 flex items-center justify-center shadow-sm p-1">
-            <img
-              src={hospitalLogo}
-              alt="St James Hospital"
-              className="w-full h-full object-contain"
-            />
+      <div className="mx-4 mb-4 border-y border-gray-200 py-4">
+        <div className={`flex items-center gap-3 rounded-xl border border-gray-200 bg-[#FAFAFA] p-2.5 ${collapsed && "justify-center"}`}>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-100 bg-white p-1 shadow-sm">
+            <img src={hospitalLogo} alt="St James Hospital" className="h-full w-full object-contain" />
           </div>
-          {!isCollapsed && (
-            <div className="overflow-hidden min-w-0">
-              <div className="text-sm font-semibold text-gray-900 truncate">
-                St James Hospital
-              </div>
-              <div className="text-[11px] text-gray-500 font-medium truncate">
-                {roleLabel}
-              </div>
+          {!collapsed && (
+            <div className="min-w-0 overflow-hidden">
+              <div className="truncate text-sm font-semibold text-gray-900">St James Hospital</div>
+              <div className="truncate text-[11px] font-medium text-gray-500">Administrative</div>
             </div>
           )}
         </div>
       </div>
 
-      <div className="px-4 mb-4">
-        <div className="w-full border-b border-gray-200" />
-      </div>
-
-      {/* Nav */}
-      <nav className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto hide-scrollbar px-3 pb-6 space-y-6">
-        {renderSection("Main Menu", "mainMenu", MAIN_MENU)}
-        {renderSection("Staff Management", "staffManagement", STAFF_MANAGEMENT)}
-        {renderSection("Perform Action", "action", PERFORM_ACTION)}
-        {renderSection("Reports", "reports", REPORTS)}
+      <nav aria-label="Administration" className="hide-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 pb-6">
+        {sections.map(({ title, items, open }) => {
+          const expanded = collapsed || (toggled[title] ?? (open || items.some(({ link }) => isNavActive(link, pathname))));
+          return (
+            <div key={title}>
+              {!collapsed && (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setToggled((old) => ({ ...old, [title]: !expanded }))}
+                  className="mb-1 flex w-full items-center justify-between rounded px-2 py-1 text-xs font-semibold uppercase tracking-wider text-gray-500 hover:bg-gray-50"
+                >
+                  {title}
+                  <ChevronToggle isOpen={expanded} />
+                </button>
+              )}
+              {expanded && (
+                <div className="space-y-1">
+                  {items.map((item) => (
+                    <SidebarLink key={item.link} {...item} collapsed={collapsed} active={isNavActive(item.link, pathname)} onNavigate={onClose} />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </nav>
-    </aside>
+      {!IS_DEMO && (
+        <div className="border-t border-gray-200 px-3 py-3">
+          <SidebarLink icon={LayoutGrid} label="All Modules" link="/modules" active={false} collapsed={collapsed} onNavigate={onClose} />
+        </div>
+      )}
+    </div>
   );
 }

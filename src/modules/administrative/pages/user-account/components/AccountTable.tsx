@@ -27,10 +27,7 @@ export default function AccountTable({
               "DATE | TIME",
               "NAME",
               "EMAIL",
-              "GENDER",
               "DEPT / ROLE",
-              "STATE / COUNTRY",
-              "PHONE",
               "USERNAME",
             ].map((col) => (
               <th
@@ -48,7 +45,7 @@ export default function AccountTable({
           {records.length === 0 ? (
             <tr>
               <td
-                colSpan={9}
+                colSpan={6}
                 className="px-4 py-10 text-center text-sm text-gray-400"
               >
                 No accounts found
@@ -86,26 +83,12 @@ export default function AccountTable({
                   {/* EMAIL */}
                   <td className="px-4 py-3 text-gray-700">{record.email}</td>
 
-                  {/* GENDER */}
-                  <td className="px-4 py-3 text-gray-700">{record.gender}</td>
-
                   {/* DEPT / ROLE */}
                   <td className="whitespace-nowrap px-4 py-3">
                     <p className="font-medium text-gray-900">
                       {record.department}
                     </p>
                     <p className="text-xs text-[#A5A5A5]">{record.role}</p>
-                  </td>
-
-                  {/* STATE / COUNTRY */}
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <p className="font-medium text-gray-900">{record.state}</p>
-                    <p className="text-xs text-[#A5A5A5]">{record.country}</p>
-                  </td>
-
-                  {/* PHONE */}
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-700">
-                    {record.phone}
                   </td>
 
                   {/* USERNAME */}

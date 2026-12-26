@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { auditActions, listAuditEvents, type AuditEvent, type AuditFilters, type AuditPage } from "@/api/audit";
 import { useAuth } from "@/context/AuthContext";
+import { RefreshCw, SlidersHorizontal } from "lucide-react";
+import { AdminModal, Badge, DetailList, EmptyState, ModalBody, ModalFooter, Notice, PageFooter, PageHeader, TableSkeleton, adminCard, adminControl as control, adminPrimary, adminRowAction, adminSecondary as button, adminTh, type Tone } from "@/components/admin/adminUi";
 
 const blank: AuditFilters = { action: "", outcome: "", channel: "", actor_id: "", subject_type: "", subject_id: "", from: "", to: "" };
-const control = "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#573FD1]";
-const button = "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm disabled:opacity-50";
 const labels: Record<string, string> = {
   record_id: "Related record ID",
   category_id: "Patient category ID", contact_count: "Emergency contacts", contacts_changed: "Emergency contacts changed",
@@ -23,7 +23,11 @@ const subjects: Record<AuditEvent["subject_type"], string> = {
   staff: "Staff account", role: "Role", patient: "Patient", appointment: "Appointment", encounter: "Visit",
   clinical: "Clinical record", admission: "Admission", ward: "Ward", bed: "Bed", file: "File", audit: "Audit history", care_program: "Care program", care_form: "Care form", investigation_test: "Investigation test", investigation_order: "Investigation request", investigation_result: "Investigation result",
 };
-const outcomeStyle = { succeeded: "bg-green-50 text-green-800", denied: "bg-amber-50 text-amber-900", failed: "bg-red-50 text-red-800" };
+const outcomeTone: Record<AuditEvent["outcome"], Tone> = { succeeded: "green", denied: "amber", failed: "red" };
+const label = "block text-sm font-medium text-gray-700";
+const when = (value: string) => new Date(value).toLocaleString("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "medium" });
+const source = (event: AuditEvent) => event.channel === "console" ? "Server console" : "Web app";
+const record = (event: AuditEvent) => (subjects[event.subject_type] || event.subject_type) + (event.subject_id !== null ? " #" + event.subject_id : "");
 function summaryValue(value: AuditEvent["safe_summary"][string]): string {
   if (Array.isArray(value)) return value.map((item) => labels[item] || item).join(", ") || "None";
   if (value === null) return "None";
@@ -40,18 +44,22 @@ export default function AuditHistory() {
   const [result, setResult] = useState<AuditPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [more, setMore] = useState(false);
+  const [selected, setSelected] = useState<AuditEvent | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setResult(null); setError(""); setLoading(true);
-    if (!canRead) { setLoading(false); return; }
+    setError(""); setLoading(true);
+    if (!canRead) { setResult(null); setLoading(false); return; }
     listAuditEvents(query.filters, query.page, query.throughId, controller.signal).then((response) => {
       if (active) setResult(response);
     }).catch((cause: unknown) => {
-      if (active) setError(cause instanceof Error ? cause.message : "Unable to load audit history.");
+      if (active) { setResult(null); setError(cause instanceof Error ? cause.message : "Unable to load audit history."); }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; controller.abort(); };
   }, [query, revision, canRead, user?.id]);
+
+  useEffect(() => { setResult(null); setSelected(null); }, [user?.id]);
 
   const field = (key: keyof AuditFilters, value: string) => setDraft((old) => ({ ...old, [key]: value, ...(key === "subject_type" && !value ? { subject_id: "" } : {}) }));
   const search = (event: FormEvent) => { event.preventDefault(); setQuery({ filters: { ...draft }, page: 1 }); };
@@ -59,54 +67,76 @@ export default function AuditHistory() {
   const refresh = () => { setQuery((old) => ({ filters: old.filters, page: 1 })); setRevision((value) => value + 1); };
   const page = (number: number) => { if (result) setQuery((old) => ({ ...old, page: number, throughId: result.through_id })); };
 
+  const actor = (event: AuditEvent) => event.actor_id === null ? event.channel === "console" ? "Server console" : "Not signed in"
+    : event.actor_id === user?.id ? "You" : "Staff #" + event.actor_id;
+  const filtered = Object.values(query.filters).some(Boolean);
+  const hiddenFilters = [query.filters.channel, query.filters.actor_id, query.filters.subject_type, query.filters.subject_id].filter(Boolean).length;
+
   if (!canRead) return <p role="alert">Your account does not have permission to review audit history.</p>;
   return <section aria-labelledby="audit-title">
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div><h1 id="audit-title" className="text-2xl font-bold">Audit history</h1>
-        <p className="mt-2 max-w-3xl text-sm text-slate-600">Review admission, ward, visit, appointment, patient, staff, recovery, sign-in and file activity. Times use UTC. Select Refresh to include new activity.</p></div>
-      <button className={button} disabled={loading} onClick={refresh}>Refresh</button>
+    <PageHeader id="audit-title" title="Audit History" description="Who did what, newest first: sign-ins, staff, patient, visit, ward and file activity. Times are in UTC.">
+      <button type="button" className={button} disabled={loading} onClick={refresh}><RefreshCw className={"h-4 w-4" + (loading ? " animate-spin" : "")} aria-hidden />Refresh</button>
+    </PageHeader>
+    <div className={adminCard}>
+      <form onSubmit={search} className="border-b border-gray-200 p-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className={label}>Action<select aria-label="Action" className={control} value={draft.action} onChange={(event) => field("action", event.target.value)}>
+            <option value="">All actions</option>{Object.entries(auditActions).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+          <label className={label}>Outcome<select aria-label="Outcome" className={control} value={draft.outcome} onChange={(event) => field("outcome", event.target.value)}>
+            <option value="">All outcomes</option>{Object.entries(outcomes).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+          <label className={label}>From date<input className={control} type="date" value={draft.from} max={draft.to || undefined} onChange={(event) => field("from", event.target.value)} /></label>
+          <label className={label}>To date<input className={control} type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => field("to", event.target.value)} /></label>
+          {more && <>
+            <label className={label}>Source<select aria-label="Source" className={control} value={draft.channel} onChange={(event) => field("channel", event.target.value)}>
+              <option value="">All sources</option><option value="http">Web app</option><option value="console">Server console</option></select></label>
+            <label className={label}>Staff ID number<input className={control} inputMode="numeric" pattern="[1-9][0-9]*" title="Numbers only" value={draft.actor_id} onChange={(event) => field("actor_id", event.target.value)} /></label>
+            <label className={label}>Record type<select aria-label="Record type" className={control} value={draft.subject_type} onChange={(event) => field("subject_type", event.target.value)}>
+              <option value="">All record types</option>{Object.entries(subjects).map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></label>
+            <label className={label}>Record ID number<input className={control} inputMode="numeric" pattern="[1-9][0-9]*" title="Numbers only" placeholder={draft.subject_type ? "" : "Choose a record type first"} disabled={!draft.subject_type} value={draft.subject_id} onChange={(event) => field("subject_id", event.target.value)} /></label>
+          </>}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button className={adminPrimary} disabled={loading}>Apply filters</button>
+          <button type="button" className={button} aria-expanded={more} onClick={() => setMore(!more)}><SlidersHorizontal className="h-4 w-4" aria-hidden />{more ? "Fewer filters" : "More filters"}{!more && hiddenFilters > 0 && " (" + hiddenFilters + ")"}</button>
+          {(filtered || Object.values(draft).some(Boolean)) && <button className={button} type="button" disabled={loading} onClick={reset}>Clear</button>}
+        </div>
+      </form>
+      {error && <div className="p-4"><Notice tone="error"><p>{error}</p><button type="button" className="mt-2 font-medium underline" onClick={refresh}>Try again</button></Notice></div>}
+      {loading && !result && <TableSkeleton label="Loading audit history..." />}
+      {result && <div aria-busy={loading} className={loading ? "opacity-60" : ""}>
+        {result.data.length === 0 ? <EmptyState title="No activity found">{filtered ? "No audit events match these filters." : "Activity appears here as staff use the system."}</EmptyState> :
+          <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm">
+            <caption className="sr-only">Staff and security audit events, newest first</caption>
+            <thead className="border-b border-gray-200 bg-gray-50"><tr>{["Time (UTC)", "Action", "Done by", "Record", "Outcome", "Details"].map((heading) => <th scope="col" key={heading} className={adminTh}>{heading}</th>)}</tr></thead>
+            <tbody className="divide-y divide-gray-100">{result.data.map((event) => <tr key={event.id} className="hover:bg-gray-50">
+              <td className="whitespace-nowrap px-5 py-3 text-gray-700"><time dateTime={event.occurred_at}>{when(event.occurred_at)}</time></td>
+              <td className="px-5 py-3 font-medium text-gray-900">{auditActions[event.action] || event.action}</td>
+              <td className="whitespace-nowrap px-5 py-3 text-gray-700">{actor(event)}</td>
+              <td className="whitespace-nowrap px-5 py-3 text-gray-700">{record(event)}</td>
+              <td className="px-5 py-3"><Badge tone={outcomeTone[event.outcome]}>{outcomes[event.outcome]}</Badge></td>
+              <td className="px-5 py-3"><button type="button" className={adminRowAction} aria-label={"View event " + event.id} onClick={() => setSelected(event)}>View</button></td>
+            </tr>)}</tbody>
+          </table></div>}
+        <PageFooter label="Audit history pages" summary={result.meta.total + " event" + (result.meta.total === 1 ? "" : "s")} page={result.meta.current_page} lastPage={result.meta.last_page} disabled={loading} onPage={page} />
+      </div>}
     </div>
-    <form onSubmit={search} className="mb-6 rounded-xl border bg-white p-5">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div><label htmlFor="audit-action" className="text-sm font-medium">Action</label><select id="audit-action" className={control} value={draft.action} onChange={(event) => field("action", event.target.value)}>
-          <option value="">All actions</option>{Object.entries(auditActions).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></div>
-        <div><label htmlFor="audit-outcome" className="text-sm font-medium">Outcome</label><select id="audit-outcome" className={control} value={draft.outcome} onChange={(event) => field("outcome", event.target.value)}>
-          <option value="">All outcomes</option>{Object.entries(outcomes).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></div>
-        <div><label htmlFor="audit-channel" className="text-sm font-medium">Source</label><select id="audit-channel" className={control} value={draft.channel} onChange={(event) => field("channel", event.target.value)}>
-          <option value="">All sources</option><option value="http">Web app</option><option value="console">Server console</option></select></div>
-        <label className="text-sm font-medium">Staff actor ID<input className={control} inputMode="numeric" pattern="[1-9][0-9]*" value={draft.actor_id} onChange={(event) => field("actor_id", event.target.value)} /></label>
-        <div><label htmlFor="audit-subject_type" className="text-sm font-medium">Record type</label><select id="audit-subject_type" className={control} value={draft.subject_type} onChange={(event) => field("subject_type", event.target.value)}>
-          <option value="">All record types</option>{Object.entries(subjects).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></div>
-        <label className="text-sm font-medium">Record ID<input className={control} inputMode="numeric" pattern="[1-9][0-9]*" disabled={!draft.subject_type} value={draft.subject_id} onChange={(event) => field("subject_id", event.target.value)} /></label>
-        <label className="text-sm font-medium">From date (UTC)<input className={control} type="date" value={draft.from} max={draft.to || undefined} onChange={(event) => field("from", event.target.value)} /></label>
-        <label className="text-sm font-medium">To date (UTC)<input className={control} type="date" value={draft.to} min={draft.from || undefined} onChange={(event) => field("to", event.target.value)} /></label>
-      </div>
-      <div className="mt-4 flex gap-3"><button className="rounded-lg bg-[#573FD1] px-4 py-2 text-sm font-medium text-white disabled:opacity-50" disabled={loading}>Apply filters</button>
-        <button className={button} type="button" disabled={loading} onClick={reset}>Clear filters</button></div>
-    </form>
-    {loading && <p role="status">Loading audit history...</p>}
-    {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800"><p>{error}</p><button className="mt-2 underline" onClick={refresh}>Try again</button></div>}
-    {result && <>
-      <p role="status" className="mb-3 text-sm text-slate-600">{result.meta.total} matching events</p>
-      {result.data.length === 0 ? <p className="rounded-xl border bg-white p-8 text-center">No audit events match these filters.</p> :
-        <div className="overflow-x-auto rounded-xl border bg-white"><table className="w-full min-w-[840px] text-left text-sm">
-          <caption className="sr-only">Staff and security audit events, newest first</caption>
-          <thead className="bg-slate-100 text-slate-600"><tr>{["Time (UTC)", "Action", "Actor", "Record", "Outcome", "Details"].map((heading) => <th scope="col" key={heading} className="px-4 py-3 font-medium">{heading}</th>)}</tr></thead>
-          <tbody>{result.data.map((event) => <tr key={event.id} className="border-t align-top">
-            <td className="whitespace-nowrap px-4 py-4"><time dateTime={event.occurred_at}>{event.occurred_at.slice(0, 19).replace("T", " ")}</time><p className="mt-1 text-xs text-slate-500">Event #{event.id}</p></td>
-            <td className="px-4 py-4">{auditActions[event.action] || event.action}<p className="mt-1 text-xs text-slate-500">{event.channel === "console" ? "Server console" : "Web app"}</p></td>
-            <td className="px-4 py-4">{event.actor_id !== null ? "Staff #" + event.actor_id : event.channel === "console" ? "Server console" : "Unauthenticated"}</td>
-            <td className="px-4 py-4">{subjects[event.subject_type] || event.subject_type}{event.subject_id !== null && " #" + event.subject_id}</td>
-            <td className="px-4 py-4"><span className={"rounded-full px-2 py-1 text-xs font-medium " + outcomeStyle[event.outcome]}>{outcomes[event.outcome]}</span></td>
-            <td className="max-w-xs px-4 py-4">{Object.keys(event.safe_summary).length > 0 ? <details><summary className="cursor-pointer text-[#573FD1]">View details</summary>
-              <dl className="mt-3 space-y-2">{Object.entries(event.safe_summary).map(([key, value]) => <div key={key}><dt className="text-xs font-medium text-slate-500">{labels[key] || key}</dt><dd className="break-words">{summaryValue(value)}</dd></div>)}</dl></details> : <span className="text-slate-500">No additional details</span>}</td>
-          </tr>)}</tbody>
-        </table></div>}
-      <nav aria-label="Audit history pages" className="mt-4 flex items-center justify-between gap-4">
-        <button className={button} disabled={loading || result.meta.current_page <= 1} onClick={() => page(result.meta.current_page - 1)}>Previous</button>
-        <span className="text-sm">Page {result.meta.current_page} of {result.meta.last_page}</span>
-        <button className={button} disabled={loading || result.meta.current_page >= result.meta.last_page} onClick={() => page(result.meta.current_page + 1)}>Next</button>
-      </nav>
-    </>}
+    {selected && <AdminModal open onClose={() => setSelected(null)} title={auditActions[selected.action] || selected.action} description={"Event #" + selected.id}>
+      <ModalBody>
+        <DetailList items={[
+          { label: "Time (UTC)", value: when(selected.occurred_at) },
+          { label: "Outcome", value: <Badge tone={outcomeTone[selected.outcome]}>{outcomes[selected.outcome]}</Badge> },
+          { label: "Done by", value: actor(selected) },
+          { label: "Source", value: source(selected) },
+          { label: "Record", value: record(selected) },
+        ]} />
+        <div>
+          <h3 className="text-sm font-semibold text-gray-900">What was recorded</h3>
+          {Object.keys(selected.safe_summary).length > 0
+            ? <DetailList items={Object.entries(selected.safe_summary).map(([key, value]) => ({ label: labels[key] || key.replace(/_/g, " "), value: summaryValue(value) }))} />
+            : <p className="mt-2 text-sm text-gray-500">No additional details.</p>}
+        </div>
+      </ModalBody>
+      <ModalFooter><button type="button" className={button} onClick={() => setSelected(null)}>Close</button></ModalFooter>
+    </AdminModal>}
   </section>;
 }

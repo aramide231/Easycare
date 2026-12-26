@@ -69,7 +69,7 @@ const ActiveStaffsTable = ({ staffs, saved = false }: Props) => {
       <div className="flex items-center gap-4 border-b border-gray-100 px-6 py-4">
         {/* Title */}
         <h2 className="shrink-0 text-base font-semibold text-gray-800">
-          Active Staffs
+          Active Staff
         </h2>
 
         {/* Search — icon + divider + input */}
@@ -100,7 +100,7 @@ const ActiveStaffsTable = ({ staffs, saved = false }: Props) => {
                 "S/N",
                 "NAME",
                 saved ? "LAST LOGIN" : "LOGIN DATE | TIME",
-                "GENDER",
+                ...(saved ? [] : ["GENDER"]),
                 "DEPARTMENT",
                 "ROLE",
               ].map((col) => (
@@ -154,9 +154,9 @@ const ActiveStaffsTable = ({ staffs, saved = false }: Props) => {
                     </td>
 
                     {/* GENDER — plain text */}
-                    <td className="whitespace-nowrap px-4 py-3.5 text-sm text-gray-600">
+                    {!saved && <td className="whitespace-nowrap px-4 py-3.5 text-sm text-gray-600">
                       {staff.gender}
-                    </td>
+                    </td>}
 
                     {/* DEPARTMENT — plain text */}
                     <td className="whitespace-nowrap px-4 py-3.5 text-sm text-gray-600">
@@ -173,7 +173,7 @@ const ActiveStaffsTable = ({ staffs, saved = false }: Props) => {
             ) : (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={saved ? 5 : 6}
                   className="py-10 text-center text-sm text-gray-400"
                 >
                   No staff found{searchTerm ? ` for "${searchTerm}"` : ""}.

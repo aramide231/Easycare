@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { attendanceRecords, saveAttendance, type AttendanceRecord } from "@/api/staffWorkflows";
 import { hospitalTime } from "@/api/visits";
-import { CommandState, CommandSubmit, LoadState, Pager, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
+import { CommandState, CommandSubmit, LoadState, Pager, useCommand, useLoad } from "@/components/visits/visitWorkspace";
+import { Badge, adminControl as control, adminSecondary as secondary } from "@/components/admin/adminUi";
 import { useAuth } from "@/context/AuthContext";
 import { getRoleHomePath } from "@/lib/authRoutes";
 import { panel, RecordTable } from "@/pages/financial/FinancialRecords";
@@ -59,6 +60,7 @@ export default function StaffAttendance({ report = false }: { report?: boolean }
         <input type="date" className={control} value={draft.to} min={draft.from || undefined} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
       </label>
       <button className={secondary}>Apply filters</button>
+      {Object.values(filters).some(Boolean) && <button type="button" className={secondary} onClick={() => { setDraft(emptyFilters); setFilters(emptyFilters); setPage(1); }}>Clear</button>}
     </form>
     <p className="text-sm text-gray-600">Dates filter by clock-in time in Africa/Lagos.</p>
     <LoadState {...rows} />
@@ -66,7 +68,7 @@ export default function StaffAttendance({ report = false }: { report?: boolean }
       <RecordTable rows={rows.data.data} columns={[
         ...(report ? [{ label: "Staff", cell: (row: AttendanceRecord) => row.staff_name + (row.staff_code ? " · " + row.staff_code : "") }] : []),
         { label: "Clock in", cell: (row) => hospitalTime(row.clock_in_at) },
-        { label: "Clock out", cell: (row) => row.clock_out_at ? hospitalTime(row.clock_out_at) : "On shift" },
+        { label: "Clock out", cell: (row) => row.clock_out_at ? hospitalTime(row.clock_out_at) : <Badge tone="green">On shift</Badge> },
       ]} />
       <Pager meta={rows.data} onPage={setPage} />
     </>}

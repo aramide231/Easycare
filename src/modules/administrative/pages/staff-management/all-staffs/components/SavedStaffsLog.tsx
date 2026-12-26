@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { listStaff, listStaffDirectory, STAFF_PAGE_SIZE, type DirectoryPage, type DirectoryStaff, type ManagedStaff } from "@/api/staff";
+import { hospitalTime } from "@/api/visits";
+import { AccountStatus, AdminModal, DetailList, ModalBody, ModalFooter, adminPrimary, adminSecondary } from "@/components/admin/adminUi";
 import { LoadState, useLoad } from "@/components/visits/visitWorkspace";
 import ExportButton from "@/constant/ExportButton";
 import { useAuth } from "@/context/AuthContext";
@@ -27,23 +29,23 @@ export default function SavedStaffsLog() {
         <form className="flex min-w-0 flex-1 flex-wrap items-center gap-3" onSubmit={(event) => {
           event.preventDefault();
           setQuery(search.trim().slice(0, 100));
-          setSelectedId(null);
           setPage(1);
         }}>
-          <h2 className="shrink-0 text-lg font-semibold text-gray-900">Staffs List</h2>
+          <h2 className="shrink-0 text-lg font-semibold text-gray-900">Staff Directory</h2>
           <StaffSearchBar value={search} onChange={setSearch} placeholder="Search by name or username" />
-          <button className="rounded-lg border px-3 py-2 text-sm">Search</button>
+          <button className={adminSecondary}>Search</button>
         </form>
         {records.length > 0 && <ExportButton reportTitle="Staff Directory" tableRef={tableRef} />}
       </div>
       <LoadState {...staff} />
       {staff.data && <>
         <StaffTable
+          saved
           records={records.map((record) => ({
             id: String(record.id), dp: "", name: record.name,
             department: record.department?.name ?? "—",
             role: ("roles" in record ? record.roles.map((role) => role.name).join(", ") : "") || "—",
-            tel: "—", email: ("email" in record ? record.email : null) ?? "—",
+            tel: "", email: ("email" in record ? record.email : null) ?? "—", active: record.is_active,
           }))}
           currentPage={staff.data.meta.current_page}
           pageSize={STAFF_PAGE_SIZE}
@@ -51,21 +53,27 @@ export default function SavedStaffsLog() {
           onDetails={(record) => setSelectedId(Number(record.id))}
         />
         <TablePagination currentPage={staff.data.meta.current_page} totalPages={staff.data.meta.last_page}
-          onPageChange={(nextPage) => { setSelectedId(null); setPage(nextPage); }} className="mt-4" />
+          onPageChange={setPage} className="mt-4" />
       </>}
-      {selected && <section className="mt-4 rounded-lg border p-4 text-sm" aria-label="Staff details">
-        <div className="flex justify-between gap-3">
-          <h3 className="font-semibold">{selected.name}</h3>
-          <button type="button" className="text-[#573FD1] underline" onClick={() => setSelectedId(null)}>Close</button>
-        </div>
-        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          <dt>Username</dt><dd>{selected.username}</dd>
-          <dt>Staff code</dt><dd>{selected.staff_code ?? "—"}</dd>
-          <dt>Account status</dt><dd>{selected.is_active ? "Active" : "Inactive"}</dd>
-        </dl>
-        {canManage && <Link className="mt-3 inline-block text-[#573FD1] underline"
-          to={"/admin/users?" + new URLSearchParams({ q: selected.username })}>Manage account</Link>}
-      </section>}
+      {selected && <AdminModal open onClose={() => setSelectedId(null)} title={selected.name} description="Staff details">
+        <ModalBody>
+          <DetailList items={[
+            { label: "Username", value: selected.username },
+            { label: "Staff code", value: selected.staff_code ?? "—" },
+            { label: "Department", value: selected.department?.name ?? "Unassigned" },
+            ...("roles" in selected ? [
+              { label: "Roles", value: selected.roles.map((role) => role.name).join(", ") || "No roles" },
+              { label: "Email", value: selected.email ?? "—" },
+              { label: "Last sign-in", value: selected.last_login_at ? hospitalTime(selected.last_login_at) : "Never" },
+            ] : []),
+            { label: "Account status", value: <AccountStatus active={selected.is_active} /> },
+          ]} />
+        </ModalBody>
+        <ModalFooter>
+          <button type="button" className={adminSecondary} onClick={() => setSelectedId(null)}>Close</button>
+          {canManage && <Link className={adminPrimary} to={"/admin/users?" + new URLSearchParams({ q: selected.username })}>Manage account</Link>}
+        </ModalFooter>
+      </AdminModal>}
     </div>
   );
 }
