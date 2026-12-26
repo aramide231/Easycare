@@ -1,4 +1,5 @@
 import { demoRoles, demoUser, seedDemoData } from "./data";
+import { demoDepartments, demoTitles } from "./staffTitles";
 import type { ClinicalKind, ClinicalRecord, Payload } from "@/api/clinical";
 import type { PatientRecord } from "@/api/patients";
 import type { Booking, Visit, Assignment } from "@/api/visits";
@@ -383,8 +384,8 @@ export function createDemoTransport() {
     }
     if (root === "staff-management") {
       if (parts[1] === "options") {
-        const departments = new Map(state.staff.flatMap(({ department }) => department ? [[department.id, department] as const] : []));
-        return { data: { departments: [...departments.values()], roles: demoRoles.map((role) => ({ code: role.code, name: role.label, assignable: true })) } };
+        return { data: { departments: demoDepartments, roles: [...demoRoles.map((role) => ({ code: role.code, name: "Access only: " + role.label,
+          assignable: true, type: "access", title: role.label, department: null, access: null })), ...demoTitles] } };
       }
       if (method === "GET") return id ? { data: find(state.staff, id) } : page(filtered(state.staff, query, []), query);
       const original = id ? find(state.staff, id) : null;
@@ -393,13 +394,19 @@ export function createDemoTransport() {
         return { data: { user: row, reset_code: "d".repeat(48), expires_at: new Date(Date.now() + 900000).toISOString() } };
       }
       const data = body as unknown as StaffInput;
+      const department = demoDepartments.find((row) => row.id === data.department_id) ?? null;
+      const titles = demoTitles.filter(({ code }) => data.role_codes.includes(code));
+      if (titles.some((title) => title.department !== department?.code)) throw new DemoFault("Choose a role from the selected department.", 422, "validation_failed");
+      const added = titles.flatMap(({ code, access }) => access && !original?.roles.some((role) => role.code === code) ? [access] : []);
+      const codes = [...new Set([...data.role_codes, ...added])];
+      const access = demoRoles.filter(({ code }) => codes.includes(code));
       const profile = trimBody(body);
       delete profile.current_password;
-      const row: ManagedStaff = { ...demoUser(data.role_codes[0] || "frontdesk"), ...original, ...profile,
+      const row: ManagedStaff = { ...demoUser(access[0]?.code ?? "frontdesk"), ...original, ...profile,
         id: original?.id ?? nextId(state.staff), username: original?.username ?? text(body.username),
         version: original ? original.version + 1 : 1, name: [data.first_name, data.middle_name, data.last_name].filter(Boolean).join(" "),
-        roles: data.role_codes.map((code) => ({ code, name: demoRoles.find((role) => role.code === code)?.label ?? code })),
-        department: state.staff.find((staff) => staff.department?.id === data.department_id)?.department ?? null };
+        roles: [...access.map(({ code, label }) => ({ code, name: label })), ...titles.map(({ code, title }) => ({ code, name: title }))],
+        permissions: [...new Set(access.flatMap(({ code }) => demoUser(code).permissions))], department };
       if (original) Object.assign(original, row); else state.staff.push(row);
       return { data: row };
     }
@@ -408,7 +415,7 @@ export function createDemoTransport() {
       http_status: 200, request_id: "demo-event", occurred_at: now() }], query,
       ["action", "actor_id", "subject_type", "subject_id", "outcome", "channel"]), query), through_id: 1 };
     if (root === "staff") return id ? { data: find(state.staff, id) } : page(state.staff, query);
-    if (root === "departments") return { data: state.staff.map((row) => row.department) };
+    if (root === "departments") return page(demoDepartments, query);
     throw new DemoFault("This sample action is not available in the disconnected preview. No backend request was sent.", 422, "demo_only");
   }
 

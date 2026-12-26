@@ -82,7 +82,7 @@ export default function CreateAccountForm({ onViewAccounts }: Props) {
   }
 
   function handleDepartmentChange(id: string) {
-    setDeptRole((prev) => ({ ...prev, departmentId: id }));
+    setDeptRole((prev) => prev.departmentId === id ? prev : { departmentId: id, role: "" });
   }
 
   function handleRoleChange(role: string) {

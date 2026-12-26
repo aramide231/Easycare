@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { WriteAttempt, isUncertainWrite, writeErrorMessage } from "@/api/client/writeAttempt";
 import { ApiError } from "@/api/client/apClient";
 import { issueResetCode, listStaff, saveStaff, staffOptions, type ManagedStaff, type StaffInput, type StaffOptions, type StaffPage } from "@/api/staff";
+import { accessLabel, accessRoles, changeTitle, departmentTitles, heldTitle } from "@/lib/staffRoles";
 import { useAuth } from "@/context/AuthContext";
 import { restoreSession } from "@/api/auth/session";
 import { Link, useSearchParams } from "react-router-dom";
@@ -68,6 +69,12 @@ export default function StaffAdministration() {
     if (key !== "current_password") attempt.current.reset();
     setDraft((old) => ({ ...old, [key]: value }));
   }
+  const setTitle = (code: string) => options && field("role_codes", changeTitle(options, draft.role_codes, code));
+  const setDepartment = (departmentId: number | null) => {
+    field("department_id", departmentId);
+    if (options && heldTitle(options, draft.role_codes)) setTitle("");
+  };
+  const title = options && heldTitle(options, draft.role_codes);
   const closePanels = () => {
     attempt.current.reset(); resetAttempt.current.reset();
     setUncertain(false); setResetUncertain(false);
@@ -148,15 +155,19 @@ export default function StaffAdministration() {
             maxLength={key === "email" ? 255 : 64} className={control} value={draft[key] ?? ""}
             onChange={(e) => field(key, e.target.value || (key === "first_name" || key === "last_name" ? "" : null))}
           /></label>)}
-          <label className="text-sm font-medium">Department<select aria-label="Department" disabled={self} className={control} value={draft.department_id ?? ""} onChange={(e) => field("department_id", e.target.value ? Number(e.target.value) : null)}><option value="">Unassigned</option>{options.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+          <label className="text-sm font-medium">Department<select aria-label="Department" disabled={self} className={control} value={draft.department_id ?? ""} onChange={(e) => setDepartment(e.target.value ? Number(e.target.value) : null)}><option value="">Unassigned</option>{options.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+          <label className="text-sm font-medium">Job title<select aria-label="Job title" disabled={self || draft.department_id === null} className={control} value={title?.code ?? ""} onChange={(e) => setTitle(e.target.value)}>
+            <option value="">{draft.department_id === null ? "Select a department first" : "No job title"}</option>
+            {departmentTitles(options, draft.department_id).map((role) => <option key={role.code} value={role.code} disabled={!role.assignable && role.code !== title?.code}>{role.title} — {accessLabel(options.roles, role)}</option>)}
+          </select><span className="mt-1 block text-xs font-normal text-slate-500">Choosing a title updates the access below. Changing department clears the title and its access.</span></label>
         </fieldset>
         <fieldset disabled={busy || self || uncertain} className="rounded-lg border p-4">
-          <legend className="px-1 text-sm font-medium">Assigned roles</legend>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{options.roles.map((role) => <label key={role.code} className="flex items-center gap-2 text-sm">
+          <legend className="px-1 text-sm font-medium">Access</legend>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{accessRoles(options).map((role) => <label key={role.code} className="flex items-center gap-2 text-sm">
             <input type="checkbox" disabled={!role.assignable} checked={draft.role_codes.includes(role.code)} onChange={(e) => field("role_codes", e.target.checked ? [...draft.role_codes, role.code] : draft.role_codes.filter((code) => code !== role.code))} />
-            {role.name}{!role.assignable && " (restricted)"}
+            {role.title}{!role.assignable && " (restricted)"}
           </label>)}</div>
-          <p className="mt-3 text-xs text-slate-500">No roles means no module access. Assign only the access this staff member needs.</p>
+          <p className="mt-3 text-xs text-slate-500">No access selected means they can sign in but cannot open any module. Assign only the access this staff member needs.</p>
         </fieldset>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={busy || self || uncertain} checked={draft.is_active} onChange={(e) => field("is_active", e.target.checked)} />Account active</label>
         {self && <p className="text-sm text-slate-600">Another administrator must change your roles, department or active status.</p>}

@@ -6,9 +6,21 @@ export interface ManagedStaff extends StaffUser {
   last_login_at: string | null;
   created_at: string;
 }
+export interface StaffRoleDetails {
+  type: "title" | "access";
+  title: string;
+  /** Department and access role codes; null for plain access roles. */
+  department: string | null;
+  access: string | null;
+}
+export interface StaffRoleOption extends StaffRoleDetails {
+  code: string;
+  name: string;
+  assignable: boolean;
+}
 export interface StaffOptions {
   departments: { id: number; code: string; name: string }[];
-  roles: { code: string; name: string; assignable: boolean }[];
+  roles: StaffRoleOption[];
 }
 export interface StaffDepartment {
   id: number;
@@ -23,7 +35,7 @@ export interface DirectoryPage<T> {
 }
 export interface AccessCatalog {
   permissions: { code: string; name: string }[];
-  roles: { code: string; name: string; permissions: string[] }[];
+  roles: ({ code: string; name: string; permissions: string[] } & StaffRoleDetails)[];
 }
 export interface StaffPage {
   data: ManagedStaff[];

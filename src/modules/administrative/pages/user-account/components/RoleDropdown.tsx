@@ -11,6 +11,7 @@ type Props = {
 
 export default function RoleDropdown({ roles, value, onChange, disabled, getLabel = (role) => role }: Props) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,6 +34,9 @@ export default function RoleDropdown({ roles, value, onChange, disabled, getLabe
     setOpen(false);
   }
 
+  const term = search.trim().toLowerCase();
+  const matches = term ? roles.filter((role) => role && getLabel(role).toLowerCase().includes(term)) : roles;
+
   return (
     <div className="flex flex-col gap-1">
       <div className="relative w-full" ref={ref}>
@@ -40,7 +44,8 @@ export default function RoleDropdown({ roles, value, onChange, disabled, getLabe
         <button
           type="button"
           disabled={disabled}
-          onClick={() => setOpen((prev) => !prev)}
+          aria-expanded={open}
+          onClick={() => { setSearch(""); setOpen((prev) => !prev); }}
           className={`flex w-full items-center justify-between rounded-md border px-4 py-2 text-sm transition-colors ${
             disabled
               ? "cursor-not-allowed border-gray-300 bg-gray-50 text-[#A5A5A5]"
@@ -66,8 +71,19 @@ export default function RoleDropdown({ roles, value, onChange, disabled, getLabe
 
         {/* Dropdown panel */}
         {open && !disabled && (
-          <ul className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-md">
-            {roles.map((role) => (
+          <div className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-md border border-gray-200 bg-white shadow-md">
+          <input
+            autoFocus
+            type="search"
+            aria-label="Search roles"
+            placeholder="Search roles"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+            className="w-full border-b border-gray-200 px-4 py-2.5 text-sm focus:outline-none"
+          />
+          <ul className="max-h-60 overflow-y-auto">
+            {matches.map((role) => (
               <li key={role}>
                 <button
                   type="button"
@@ -78,7 +94,9 @@ export default function RoleDropdown({ roles, value, onChange, disabled, getLabe
                 </button>
               </li>
             ))}
+            {matches.length === 0 && <li className="px-4 py-2.5 text-sm text-[#A5A5A5]">No matching roles</li>}
           </ul>
+          </div>
         )}
       </div>
 

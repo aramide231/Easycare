@@ -143,6 +143,10 @@ test("Administrative onboarding saves a staff account and issues a separate one-
   assert.equal((await staff.saveStaff(null, input, createKey)).data.id, created.id);
   assert.equal((await staff.listStaff(input.username, 1)).meta.total, 1);
   assert.ok((await staff.staffOptions()).data.departments.every((department) => department?.id));
+  const titled = { ...input, username: "synthetic.cardiologist", department_id: 3, role_codes: ["title.cardiologist"] };
+  const { data: cardiologist } = await staff.saveStaff(null, titled, "demo-create-titled");
+  assert.deepEqual(cardiologist.roles.map(({ code }) => code), ["doctor", "title.cardiologist"]);
+  await assert.rejects(staff.saveStaff(null, { ...titled, username: "synthetic.other", department_id: 4 }, "demo-create-mismatch"), (error) => error.status === 422);
   const { data: issued } = await staff.issueResetCode(created, "demo-only", resetKey);
   assert.equal(issued.user.id, created.id);
   assert.match(issued.reset_code, /^[a-f0-9]{48}$/);

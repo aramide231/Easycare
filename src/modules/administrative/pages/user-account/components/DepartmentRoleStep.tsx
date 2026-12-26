@@ -1,6 +1,7 @@
 import DepartmentDropdown from "./DepartmentDropdown";
 import RoleDropdown from "./RoleDropdown";
 import type { StaffOptions } from "@/api/staff";
+import { accessLabel, departmentTitles, titledDepartments } from "@/lib/staffRoles";
 
 export type DepartmentRoleData = {
   departmentId: string;
@@ -20,9 +21,10 @@ export default function DepartmentRoleStep({
   onDepartmentChange,
   onRoleChange,
 }: Props) {
-  const departments = [{ id: "", label: "Unassigned" }, ...options.departments.map(({ id, name }) => ({ id: String(id), label: name }))];
-  const roles = options.roles.filter(({ assignable }) => assignable);
-  const labels = new Map(roles.map(({ code, name }) => [code, name]));
+  const departments = [{ id: "", label: "Unassigned" }, ...titledDepartments(options).map(({ id, name }) => ({ id: String(id), label: name }))];
+  const roles = departmentTitles(options, Number(formData.departmentId) || null).filter(({ assignable }) => assignable);
+  const labels = new Map(roles.map(({ code, title }) => [code, title]));
+  const selected = roles.find(({ code }) => code === formData.role);
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,9 +55,14 @@ export default function DepartmentRoleStep({
             roles={["", ...labels.keys()]}
             value={formData.role}
             onChange={onRoleChange}
-            disabled={false}
+            disabled={!formData.departmentId}
             getLabel={(code) => labels.get(code) ?? "No role"}
           />
+          {formData.departmentId && <p role="status" className="text-xs text-gray-600">
+            {selected?.access
+              ? <>Gives: <strong>{accessLabel(options.roles, selected)}</strong></>
+              : <><strong>No access yet.</strong> They can sign in but cannot open any module until access is added.</>}
+          </p>}
         </div>
       </div>
     </div>

@@ -7,6 +7,8 @@ import type { CareProgram, Baby } from "@/api/care";
 import type { ManagedStaff } from "@/api/staff";
 import type { PrivateFile } from "@/api/files";
 
+import { demoDepartments } from "./staffTitles";
+
 export const demoRoles = [
   { code: "frontdesk", label: "Front desk", id: 2 },
   { code: "doctor", label: "Doctor", id: 3 },
@@ -79,7 +81,7 @@ export function demoUser(code: string): StaffUser {
     name: "Demo " + role.label,
     email: null,
     is_active: true,
-    department: { id: role.id, code, name: role.label },
+    department: demoDepartments.find((row) => row.code === (code === "administrative" ? "admin" : code)) ?? null,
     roles: [{ code, name: role.label }],
     permissions: demoPermissions.filter(
       (permission) =>
