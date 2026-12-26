@@ -31,7 +31,7 @@ after(() => { globalThis.fetch = originalFetch; });
 test("Vercel routes backend requests before SPA navigation and local previews stay explicit", () => {
   const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
   assert.deepEqual(config.rewrites, [
-    { source: "/api/v1/:path*", destination: "https://easycare-development-api-production.up.railway.app/api/v1/:path*" },
+    { source: "/api/v1/:path*", destination: "https://easycare-development-api-production-5cee6ddf.up.railway.app/api/v1/:path*" },
     { source: "/(.*)", destination: "/index.html" },
   ]);
   assert.match(config.buildCommand, /VITE_DATA_SOURCE=backend VITE_API_BASE_URL=\/api\/v1/);
