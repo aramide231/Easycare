@@ -7,6 +7,7 @@ import { CommandState, CommandSubmit, LoadState, Pager, Reason, control, onForm,
 import { clinicalPayload, diagnosisFields, initialClinicalPayload, medicationFields, procedureFields, vitalFields, type ClinicalField } from "./clinicalFields";
 import { ClinicalSummary } from "./ClinicalValues";
 import { careForms } from "@/api/care";
+import { useAllergyCheck } from "@/components/patient/PatientAllergies";
 
 function Field({ field, value, onChange }: { field: ClinicalField; value: unknown; onChange: (value: string) => void }) {
   const common = { "aria-label": field.label, className: control, required: field.required, maxLength: field.max, value: field.type === "datetime-local" ? typeof value === "string" && (value.endsWith("Z") || /[+-]\d\d:\d\d$/.test(value)) ? hospitalInput(value) : String(value ?? "") : String(value ?? ""), onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value) };
@@ -44,6 +45,7 @@ export default function ClinicalForm({ visit, kind, action, original = null, opt
     (signal) => care ? careForms(care.birth_id === null ? care.type : "birth", templatePage, signal) : clinicalTemplates(templatePage, signal), canChooseTemplate);
   const procedures = useLoad("clinical-procedure-picker-" + visit.id + ":" + procedurePage,
     (signal) => listClinical(visit.id, visit.patient_id, "procedure", { page: procedurePage, status: "signed" }, signal), kind === "entry" && action === "store" && draft.section === "procedure_findings");
+  const allergies = useAllergyCheck(visit.patient_id, kind !== "prescription" ? "off" : ["sign", "amend"].includes(action) ? "confirm" : ["store", "update"].includes(action) ? "show" : "off");
   const set = (key: string, value: unknown) => setDraft((old) => ({ ...old, [key]: value }));
   const fields = (draft.fields ?? {}) as Payload;
   const items = (draft.items ?? []) as Payload[];
@@ -53,11 +55,11 @@ export default function ClinicalForm({ visit, kind, action, original = null, opt
     const payload = editing ? clinicalPayload(kind, draft, original?.payload) : undefined;
     if (editing && original && Object.keys(payload!).length === 0) throw new ApiError("Change the clinical values before saving a correction or edit.", 422);
     return { encounter_version: visit.version, ...(original ? { version: original.version } : kind === "prescription" ? {} : { kind }),
-      ...(payload ? { payload } : {}), ...(finalize ? { current_password: password } : {}), ...(needsReason ? { reason } : {}) };
+      ...(payload ? { payload } : {}), ...(finalize ? { current_password: password } : {}), ...(needsReason ? { reason } : {}), ...allergies.acknowledge() };
   };
   const labels: Record<ClinicalAction, string> = { store: "Save draft", update: "Save draft changes", sign: "Sign saved draft", amend: "Sign correction", void: original?.status === "draft" ? "Void draft" : "Sign retraction", stop: "Sign stopped order", complete: "Sign completed order" };
   if (editing && template && !supportedTemplateFields(template.fields)) return <p role="alert" className="rounded-xl border bg-white p-5">This saved template format cannot be edited in this screen. Ask the hospital administrator to review the published definition.</p>;
-  return <form onSubmit={(event) => onForm(event, () => command.submit(makeInput))} className="space-y-4" aria-label={labels[action]}>
+  return <div className="space-y-4">{allergies.banner}<form onSubmit={(event) => onForm(event, () => command.submit(makeInput))} className="space-y-4" aria-label={labels[action]}>
     <CommandState command={command} reload={onReload} />
     {!editing && original && <ClinicalSummary record={original} />}
     <fieldset disabled={command.locked} className="space-y-5 rounded-xl border bg-white p-5"><legend className="px-2 text-lg font-semibold">{labels[action]} · {clinicalLabel(kind)}</legend>
@@ -81,5 +83,5 @@ export default function ClinicalForm({ visit, kind, action, original = null, opt
       {finalize && <label className="block text-sm font-medium">Current password<input className={control} type="password" required maxLength={1024} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
     </fieldset>
     <div className="flex flex-wrap gap-3"><CommandSubmit command={command} label={labels[action]} /><button type="button" className={secondary} disabled={command.busy} onClick={onReload}>Cancel and reload saved records</button></div>
-  </form>;
+  </form></div>;
 }

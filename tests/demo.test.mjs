@@ -180,3 +180,19 @@ test("a changed sample submission cannot silently reuse a previous command key",
   await assert.rejects(apiFetch("/appointments/1/confirm", { ...options, data: { ...data, reason: "Changed sample" } }), (error) => error.code === "idempotency_conflict");
   assert.equal(networkCalls, 0);
 });
+test("allergy lists move between not asked, no known allergies and listed without network access", async () => {
+  await login("doctor");
+  const read = async () => (await patients.getAllergies(1)).data;
+  const send = async (action, data, id) => patients.patientCommand(1, action, { version: (await read()).patient_version, ...data }, "demo-allergy-" + action + (await read()).version, id);
+  assert.equal((await read()).status, "not_asked");
+  await send("allergies.none", { patient_asked: true });
+  assert.equal((await read()).status, "none_known");
+  const { data } = await send("allergies.store", { substance: "Penicillin", reaction: null, severity: "severe" });
+  assert.equal((await read()).status, "listed");
+  await assert.rejects(send("allergies.none", { patient_asked: true }), (error) => error.code === "allergies_listed");
+  await send("allergies.error", { reason: "Wrong patient", current_password: "demo-only" }, data.record_id);
+  const list = await read();
+  assert.equal(list.status, "not_asked");
+  assert.equal(list.entries[0].error_reason, "Wrong patient");
+  assert.equal(networkCalls, 0);
+});

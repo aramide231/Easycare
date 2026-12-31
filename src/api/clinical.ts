@@ -29,7 +29,7 @@ export interface ClinicalRevision {
 }
 export interface ClinicalOptions { timezone: string; kinds?: string[]; sections?: string[]; physical_examination_fields?: string[]; blood_glucose_units?: string[]; nursing_report_fields?: Record<string, TemplateField>; }
 export interface ClinicalInput {
-  encounter_version: number; version?: number; kind?: ClinicalKind; payload?: Payload; current_password?: string; reason?: string;
+  encounter_version: number; version?: number; kind?: ClinicalKind; payload?: Payload; current_password?: string; reason?: string; allergies_seen?: string;
 }
 export const clinicalKinds: ClinicalKind[] = ["vitals", "entry", "diagnosis", "procedure", "prescription"];
 export const clinicalLabel = (value: string) => value.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase());

@@ -52,11 +52,21 @@ export interface MergeRequest {
 }
 export interface PatientAccess { id: number; version: number; access_status: "active" | "restricted" | "merged"; }
 export type RecordAction = "flags.store" | "flags.resolve" | "cards.change" | "access.restrict" | "access.restore"
-  | "merges.request" | "merges.approve" | "merges.reject" | "merges.cancel";
+  | "merges.request" | "merges.approve" | "merges.reject" | "merges.cancel"
+  | "allergies.store" | "allergies.none" | "allergies.error";
 export interface RecordReceipt { id: number; version: number; operation: RecordAction; record_id: number; }
 export interface RecordInput {
-  version: number; reason: string; current_password?: string; type?: string; mrn?: string; category_id?: number;
+  version: number; reason?: string; current_password?: string; type?: string; mrn?: string; category_id?: number;
   target_patient_id?: number; target_version?: number; request_version?: number;
+  substance?: string; reaction?: string | null; severity?: string; patient_asked?: true;
+}
+export const allergySeverities = ["mild", "moderate", "severe", "unknown"] as const;
+export interface AllergyEntry {
+  id: number; kind: "allergy" | "none_known"; substance: string | null; reaction: string | null; severity: string | null;
+  recorded_by: string | null; recorded_at: string; error_by: string | null; error_reason: string | null; error_at: string | null;
+}
+export interface AllergyList {
+  patient_id: number; patient_version: number; status: "not_asked" | "none_known" | "listed"; version: string; entries: AllergyEntry[];
 }
 
 export function patientId(value: unknown): number | null {
@@ -148,10 +158,24 @@ export async function getPatientAccess(id: number, signal?: AbortSignal) {
   return result;
 }
 
+export async function getAllergies(id: number, signal?: AbortSignal) {
+  const result = await apiFetch<{ data: AllergyList }>(idPath(id) + "/allergies", { signal });
+  const list = result?.data;
+  // A list that cannot be confirmed must never look like "no known allergies".
+  const listed = Array.isArray(list?.entries) && list.entries.some((entry) => entry.kind === "allergy" && !entry.error_at);
+  if (list?.patient_id !== id || !patientId(list.patient_version) || !Array.isArray(list.entries) || !/^[0-9]+-[0-9]+$/.test(list.version)
+    || !["not_asked", "none_known", "listed"].includes(list.status) || listed !== (list.status === "listed")
+    || list.status === "none_known" && (list.entries[0]?.kind !== "none_known" || !!list.entries[0].error_at)) {
+    throw new ApiError("Unable to confirm this patient's allergies.", 200, "invalid_response");
+  }
+  return result;
+}
+
 export async function patientCommand(id: number, action: RecordAction, data: RecordInput, key: string, recordId?: number) {
-  const nested = ["flags.resolve", "merges.approve", "merges.reject", "merges.cancel"].includes(action);
+  const nested = ["flags.resolve", "merges.approve", "merges.reject", "merges.cancel", "allergies.error"].includes(action);
   if (nested && patientId(recordId) === null) throw new ApiError("Choose a valid management record.", 422, "invalid_record_id");
-  const suffix = action === "flags.store" ? "/flags" : action === "flags.resolve" ? "/flags/" + recordId + "/resolve"
+  const suffix = action === "allergies.store" ? "/allergies" : action === "allergies.none" ? "/allergies/none-known" : action === "allergies.error" ? "/allergies/" + recordId + "/error"
+    : action === "flags.store" ? "/flags" : action === "flags.resolve" ? "/flags/" + recordId + "/resolve"
     : action === "cards.change" ? "/card" : action.startsWith("access.") ? "/access/" + action.split(".")[1]
       : action === "merges.request" ? "/merge-requests" : "/merge-requests/" + recordId + "/" + action.split(".")[1];
   const result = await apiFetch<{ data: RecordReceipt }>(idPath(id) + suffix, { method: "POST", data, headers: { "Idempotency-Key": key } });

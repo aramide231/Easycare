@@ -54,7 +54,7 @@ export function VisitActionForm({ visit, action, onSaved, onReload }: { visit: V
       {assign && <><LoadState {...options} /><ClinicianPicker type="encounters" value={doctorId} onChange={setDoctorId} />
         <label className="block text-sm font-medium">Consultation type<select aria-label="Consultation type" required className={control} value={consultationType} onChange={(e) => setConsultationType(e.target.value)}>{!options.data?.data.visit_types.includes(consultationType) && <option value={consultationType}>{consultationType}</option>}{options.data?.data.visit_types.map((item) => <option key={item}>{item}</option>)}</select></label></>}
       {action === "complete" && <p className="text-sm text-slate-600">Confirm that this visit is finished. Completion ends your current assignment and closes the visit.</p>}
-      {action === "cancel" && <p className="text-sm text-slate-600">Cancellation is available only before care has been accepted.</p>}
+      {action === "cancel" && <p className="text-sm text-slate-600">Cancellation is available only before a doctor accepts the visit, and only when it has no clinical records, prescriptions or test orders.</p>}
       <Reason value={reason} onChange={setReason} />
     </fieldset><CommandSubmit command={command} disabled={assign && !options.data} label={labels[action]} />
   </form>;

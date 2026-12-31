@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getCardHistory, getMergeRequests, getPatient, getPatientFlags, patientId, patientName, patientOptions, type MergeRequest, type PatientRecord, type RecordAction, type RecordReceipt } from "@/api/patients";
 import { useAuth } from "@/context/AuthContext";
 import PatientCommandForm from "@/components/patient/PatientCommandForm";
+import { AllergyRecords } from "@/components/patient/PatientAllergies";
 import { PatientLoadState, PatientPager, patientControl, patientSecondary, usePatientLoad } from "@/components/patient/patientWorkspace";
 
 type ManagementProps = { patient: PatientRecord; onSaved: (receipt: RecordReceipt) => void; onReload: () => void };
@@ -101,13 +102,14 @@ function PatientMerges({ patient, onSaved, onReload }: ManagementProps) {
 export default function PatientManagement(props: ManagementProps & { activeTab?: string; onTab?: (tab: string) => void }) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
-  const tabs = [{ id: "flags", label: "Flags", allowed: permissions.includes("patients.flags.view") },
+  const tabs = [{ id: "allergies", label: "Allergies", allowed: permissions.includes("patients.allergies.view") },
+    { id: "flags", label: "Flags", allowed: permissions.includes("patients.flags.view") },
     { id: "cards", label: "Card history", allowed: permissions.includes("patients.cards.manage") },
     { id: "merges", label: "Merge review", allowed: permissions.includes("patients.merges.request") || permissions.includes("patients.merges.approve") }].filter((tab) => tab.allowed);
   const [localActive, setActive] = useState(tabs[0]?.id ?? "");
   const active = props.activeTab ?? localActive;
   if (tabs.length === 0) return null;
   return <div className="rounded-xl border bg-white p-5"><nav aria-label="Patient record management" className="mb-6 flex flex-wrap gap-2 border-b pb-4">{tabs.map((tab) => <button type="button" aria-pressed={active === tab.id} className={patientSecondary + (active === tab.id ? " border-violet-500 text-violet-800" : "")} key={tab.id} onClick={() => { setActive(tab.id); props.onTab?.(tab.id); }}>{tab.label}</button>)}</nav>
-    {active === "flags" && <PatientFlags {...props} />}{active === "cards" && <PatientCards {...props} />}{active === "merges" && <PatientMerges {...props} />}
+    {active === "allergies" && <AllergyRecords patientId={props.patient.id} onSaved={props.onSaved} />}{active === "flags" && <PatientFlags {...props} />}{active === "cards" && <PatientCards {...props} />}{active === "merges" && <PatientMerges {...props} />}
   </div>;
 }

@@ -1,5 +1,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { loadSource } from "./source-loader.mjs";
 
 const memoryStorage = () => ({ getItem: () => null, setItem() {}, removeItem() {} });
@@ -149,7 +151,8 @@ test("edits must confirm the same patient and exactly the next version", async (
 for (const [action, suffix, recordId] of [["flags.store", "flags"], ["flags.resolve", "flags/4/resolve", 4],
   ["cards.change", "card"], ["access.restrict", "access/restrict"], ["access.restore", "access/restore"],
   ["merges.request", "merge-requests"], ["merges.approve", "merge-requests/4/approve", 4],
-  ["merges.reject", "merge-requests/4/reject", 4], ["merges.cancel", "merge-requests/4/cancel", 4]]) {
+  ["merges.reject", "merge-requests/4/reject", 4], ["merges.cancel", "merge-requests/4/cancel", 4],
+  ["allergies.store", "allergies"], ["allergies.none", "allergies/none-known"], ["allergies.error", "allergies/4/error", 4]]) {
   test(action + " confirms the precise operation and nested management record", async () => {
     session();
     globalThis.fetch = async (url, options) => {
@@ -184,4 +187,30 @@ test("late management confirmation cannot update a different staff session", asy
   session(2);
   finish(Response.json({ data: { id: 7, version: 2, record_id: 4, operation: "flags.store" } }));
   await assert.rejects(pending, SessionChangedError);
+});
+
+const allergy = { id: 4, kind: "allergy", substance: "Penicillin", reaction: "Rash", severity: "severe", recorded_by: "Synthetic Nurse", recorded_at: "2026-12-08T09:00:00Z", error_by: null, error_reason: null, error_at: null };
+const noneKnown = { ...allergy, id: 5, kind: "none_known", substance: null, reaction: null, severity: null };
+const marked = { ...allergy, error_by: "Synthetic Doctor", error_reason: "Wrong patient", error_at: "2026-12-08T10:00:00Z" };
+test("an allergy list that contradicts its own entries is never shown as no known allergies", async () => {
+  session();
+  const { getAllergies } = loadSource("src/api/patients.ts");
+  const base = { patient_id: 7, patient_version: 3, status: "listed", version: "4-0", entries: [allergy] };
+  const read = (change) => { globalThis.fetch = async () => Response.json({ data: { ...base, ...change } }); return getAllergies(7); };
+  assert.equal((await read({})).data.status, "listed");
+  assert.equal((await read({ status: "none_known", entries: [noneKnown] })).data.status, "none_known");
+  assert.equal((await read({ status: "not_asked", version: "4-1", entries: [marked] })).data.status, "not_asked");
+  for (const change of [{ status: "none_known" }, { status: "not_asked" }, { status: "none_known", entries: [] }, { status: "listed", entries: [marked] },
+    { status: "none_known", entries: [marked, noneKnown] }, { patient_id: 8 }, { version: "" }, { entries: null }]) {
+    await assert.rejects(read(change), (error) => error.code === "invalid_response");
+  }
+});
+test("the allergy banner separates not asked, no known allergies and a list", () => {
+  const { AllergySummary } = loadSource("src/components/patient/PatientAllergies.tsx");
+  const show = (status, entries) => renderToStaticMarkup(createElement(AllergySummary, { list: { patient_id: 7, patient_version: 1, status, version: "4-0", entries } }));
+  assert.match(show("not_asked", []), /not asked yet/);
+  assert.match(show("none_known", [noneKnown]), /No known allergies.*Synthetic Nurse/);
+  const listed = show("listed", [{ ...marked, id: 6, substance: "Latex" }, allergy]);
+  for (const text of ["Penicillin", "Severe", "Rash"]) assert.ok(listed.includes(text), text);
+  assert.doesNotMatch(listed, /Latex/);
 });

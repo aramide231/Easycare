@@ -11,6 +11,7 @@ import {
 import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { useAuth } from "@/context/AuthContext";
 import { usePatientLoad } from "@/components/patient/patientWorkspace";
+import { useAllergyCheck } from "@/components/patient/PatientAllergies";
 import { useCommand } from "@/components/visits/visitWorkspace";
 import { actionButton, CommandState, field, PharmacyCard, PharmacyLoad, PharmacyTable, tableCell } from "./PharmacyRecords";
 import AdministrationForm from "./AdministrationForm";
@@ -67,11 +68,12 @@ function DispenseForm({ visit, authorization, onSaved }: { visit: Visit; authori
     (signal) => apiFetch<{ data: StockDrug }>("/stock/catalog/drugs/" + authorization.drug_id, { signal }), canReadCatalog);
   const balances = usePatientLoad("dispense-balance-" + storeId + "-" + authorization.drug_id,
     (signal) => pharmacyRows<StockBalance>("/stock/balances?store_id=" + storeId + "&drug_id=" + authorization.drug_id, signal), !!storeId);
+  const allergies = useAllergyCheck(visit.patient_id, "confirm");
   const command = useCommand((body: DispenseInput, key) => dispenseMedication(authorization.id, body, key), onSaved);
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const available = balances.data?.filter(({ quantity, expires_on }) => Number(quantity) > 0 && expires_on > today) ?? [];
 
-  return <form className="space-y-4" onSubmit={(event) => {
+  return <div className="space-y-4">{allergies.banner}<form className="space-y-4" onSubmit={(event) => {
     event.preventDefault(); const form = new FormData(event.currentTarget);
     void command.submit(() => {
       const store = stores.data?.find(({ id }) => String(id) === storeId);
@@ -80,7 +82,7 @@ function DispenseForm({ visit, authorization, onSaved }: { visit: Visit; authori
       return { version: authorization.version, encounter_version: visit.version,
         store_id: store.id, store_version: store.version, batch_id: balance.batch_id, balance_version: balance.version,
         drug_version: drug.data?.data.version ?? authorization.snapshot.drug.version, quantity: String(form.get("quantity")).trim(),
-        reason: String(form.get("reason")).trim(), current_password: String(form.get("password")) };
+        reason: String(form.get("reason")).trim(), current_password: String(form.get("password")), ...allergies.acknowledge() };
     });
     const password = event.currentTarget.elements.namedItem("password");
     if (password instanceof HTMLInputElement) password.value = "";
@@ -100,7 +102,7 @@ function DispenseForm({ visit, authorization, onSaved }: { visit: Visit; authori
       <label>Your current password<input className={field} name="password" type="password" autoComplete="current-password" required maxLength={1024} /></label>
     </fieldset>
     <button className={actionButton} disabled={command.busy || command.blocked || (!command.uncertain && (!available.length || canReadCatalog && !drug.data))}>{command.uncertain ? "Retry same submission" : "Dispense medication"}</button>
-  </form>;
+  </form></div>;
 }
 
 type MedicationRecordsProps = {
@@ -145,7 +147,9 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
   const saved = () => { setReview(undefined); setCorrection(undefined); setLate(false); setReset((value) => value + 1); setNotice(nursing ? "Administration saved." : issuesOnly ? "Dispense saved." : "Return saved."); records.reload(); orders.reload(); visit.reload(); };
   const order = records.data?.authorization;
   const ended = !!order?.order_status && order.order_status !== "active";
-  const stoppedAt = order?.order_status === "stopped" && order.order_ended_at || undefined;
+  const ending = order?.order_status === "replaced" ? "corrected" : order?.order_status;
+  // Retracted prescriptions do not take late entries.
+  const lateBefore = ended && order.order_status !== "voided" && order.order_ended_at || undefined;
   const canAdminister = !!user?.roles?.includes("nurse") && permissions.includes("medications.administer");
   const canCorrect = !!user?.roles?.includes("nurse") && permissions.includes("medications.correct");
 
@@ -171,10 +175,10 @@ export default function MedicationReturns({ ledger = false, issuesOnly = false, 
         {records.data && <OrderNotice order={records.data.authorization} />}
         {records.data && visit.data && active && !ended && allowDispense && permissions.includes("medications.dispense") && canViewStock &&
           <DispenseForm key={authorizationId + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} onSaved={saved} />}
-        {records.data && visit.data && active && nursing && records.data.dispenses.length > 0 && (correction ? canCorrect : canAdminister && (!ended || late && !!stoppedAt)) &&
-          <AdministrationForm key={authorizationId + ":" + (correction?.id ?? "") + ":" + late + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} original={correction} lateBefore={correction ? undefined : stoppedAt} onSaved={saved} />}
-        {records.data && active && nursing && stoppedAt && canAdminister && !correction && !late && records.data.dispenses.length > 0 &&
-          <button type="button" className="text-[#573FD1] underline" onClick={() => { setLate(true); setNotice(""); }}>Record a dose given before the stop</button>}
+        {records.data && visit.data && active && nursing && records.data.dispenses.length > 0 && (correction ? canCorrect : canAdminister && (!ended || late && !!lateBefore)) &&
+          <AdministrationForm key={authorizationId + ":" + (correction?.id ?? "") + ":" + late + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} original={correction} lateBefore={correction ? undefined : lateBefore} ending={ending} onSaved={saved} />}
+        {records.data && active && nursing && lateBefore && canAdminister && !correction && !late && records.data.dispenses.length > 0 &&
+          <button type="button" className="text-[#573FD1] underline" onClick={() => { setLate(true); setNotice(""); }}>Record a dose given before it was {ending}</button>}
         {correction && <button type="button" className="text-[#573FD1] underline" onClick={() => setCorrection(undefined)}>Back to administrations</button>}
         {records.data && visit.data && active && canViewStock && !nursing && !ledger && !issuesOnly && (review || permissions.includes("medications.returns.request") && records.data.dispenses.length > 0) &&
           <ReturnForm key={authorizationId + ":" + (review?.row.id ?? "") + ":" + (review?.action ?? "") + ":" + reset} visit={visit.data.data} authorization={records.data.authorization} dispenses={records.data.dispenses} review={review} onSaved={saved} />}

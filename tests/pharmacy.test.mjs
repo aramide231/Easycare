@@ -121,8 +121,10 @@ test("nurse and pharmacy screens state that a prescription is stopped, by whom a
 
 test("the late entry form limits the time to before the stop and explains the mark", () => {
   const { default: AdministrationForm } = loadSource("src/modules/pharmacy/pages/components/AdministrationForm.tsx");
-  const show = (lateBefore) => renderToStaticMarkup(createElement(AdministrationForm, { visit: { version: 1 }, authorization: { id: 3, version: 4 }, dispenses: [{ id: 10, quantity: "4" }], lateBefore, onSaved() {} }));
+  const show = (lateBefore, ending) => renderToStaticMarkup(createElement(AdministrationForm, { visit: { version: 1 }, authorization: { id: 3, version: 4 }, dispenses: [{ id: 10, quantity: "4" }], lateBefore, ending, onSaved() {} }));
   const late = show("2026-12-08T09:00:30Z");
   for (const text of ["Late entry", 'max="2026-12-08T10:00"', "Reason for the late entry", "Sign late entry"]) assert.ok(late.includes(text), text);
+  assert.match(late, /before the prescription was stopped/);
+  assert.match(show("2026-12-08T09:00:30Z", "corrected"), /before the prescription was corrected/);
   assert.doesNotMatch(show(undefined), /late entry/i);
 });

@@ -34,6 +34,8 @@ const demoPermissions = [
   "patients.view",
   "patients.create",
   "patients.update",
+  "patients.allergies.view",
+  "patients.allergies.record",
   "patients.flags.view",
   "patients.flags.manage",
   "patients.cards.manage",
@@ -93,7 +95,9 @@ export function demoUser(code: string): StaffUser {
         (role.code === "administrative" && ["staff.manage", "staff.reset_password"].includes(permission)) ||
         (!permission.startsWith("staff.manage") &&
           !permission.startsWith("staff.reset") &&
-          permission !== "audit.view"),
+          permission !== "audit.view" &&
+          (permission !== "patients.allergies.view" || ["doctor", "nurse", "pharmacy"].includes(role.code)) &&
+          (permission !== "patients.allergies.record" || ["doctor", "nurse"].includes(role.code))),
     ),
     created_at: instant(-86400000),
     last_login_at: instant(),

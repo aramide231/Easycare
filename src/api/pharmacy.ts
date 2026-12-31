@@ -45,9 +45,9 @@ export type ReturnInput = ReturnSignature & (
   { quantity: string; disposition: ReturnDisposition; usable_confirmed: boolean } | { return_id: number }
 );
 export type DispenseInput = Omit<ReturnSignature, "dispense_id"> & {
-  quantity: string; batch_id: number; store_id: number; store_version: number; drug_version: number; balance_version: number;
+  quantity: string; batch_id: number; store_id: number; store_version: number; drug_version: number; balance_version: number; allergies_seen?: string;
 };
-export type AdministrationInput = ReturnSignature & { quantity: string; observed_at: string; administration_id?: number; late_entry?: true };
+export type AdministrationInput = ReturnSignature & { quantity: string; observed_at: string; administration_id?: number; late_entry?: true; allergies_seen?: string };
 
 const invalidReceipt = () => new ApiError("The server did not confirm this save. Retry the same submission.", 200, "invalid_response");
 

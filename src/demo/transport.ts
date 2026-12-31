@@ -39,6 +39,7 @@ export function createDemoTransport() {
   const fileBytes = new Map<number, Blob>();
   const access = new Map<number, string>();
   const flags = new Map<number, Body[]>();
+  const allergies = new Map<number, Body[]>();
   const cards = new Map<number, Body[]>();
   const merges = new Map<number, Body[]>();
   const sessionRole = () => {
@@ -190,13 +191,35 @@ export function createDemoTransport() {
         if (!suffix) return { data: patient, meta: { requested_id: id, canonical_id: id } };
         if (suffix === "access-state") return { data: { id, version: patient.version, access_status: access.get(id) || "active" } };
         if (suffix === "history") return page(clinicalRows().filter((row) => row.patient_id === id && row.status !== "draft"), query);
+        if (suffix === "allergies") {
+          const entries = [...allergies.get(id) ?? []].reverse();
+          const status = entries.some((row) => row.kind === "allergy" && !row.error_at) ? "listed" : entries[0]?.kind === "none_known" && !entries[0].error_at ? "none_known" : "not_asked";
+          return { data: { patient_id: id, patient_version: patient.version, status, version: entries.length + "-" + entries.filter((row) => row.error_at).length, entries } };
+        }
         return page((suffix === "flags" ? flags : suffix === "card-history" ? cards : merges).get(id) ?? [], query);
       }
       expectVersion(patient.version, body.version);
       if (method === "PATCH") { Object.assign(patient, trimBody(body), { version: patient.version + 1, updated_at: now() }); return { data: patient }; }
       let recordId = id;
       let operation = "";
-      if (suffix === "flags") {
+      if (suffix === "allergies") {
+        const list = allergies.get(id) ?? [];
+        const marked = parts[4] === "error" ? list.find((row) => row.id === positive(parts[3])) : undefined;
+        recordId = marked ? Number(marked.id) : list.length + 1;
+        operation = parts[4] === "error" ? "allergies.error" : parts[3] === "none-known" ? "allergies.none" : "allergies.store";
+        if (operation === "allergies.error") {
+          if (!marked || marked.error_at) throw new DemoFault("Sample allergy entry not found.", 404, "not_found");
+          Object.assign(marked, { error_at: now(), error_by: actor().name, error_reason: body.reason });
+        } else {
+          const listed = list.filter((row) => row.kind === "allergy" && !row.error_at);
+          if (operation === "allergies.none" && listed.length) throw new DemoFault("This patient has recorded allergies.", 409, "allergies_listed");
+          if (listed.some((row) => text(row.substance).toLowerCase() === text(body.substance).toLowerCase())) throw new DemoFault("This substance is already on the list.", 409, "allergy_already_listed");
+          const none = operation === "allergies.none";
+          list.push({ id: recordId, kind: none ? "none_known" : "allergy", substance: none ? null : text(body.substance), reaction: none ? null : nullable(body.reaction),
+            severity: none ? null : body.severity, recorded_by: actor().name, recorded_at: now(), error_by: null, error_reason: null, error_at: null });
+        }
+        allergies.set(id, list);
+      } else if (suffix === "flags") {
         const list = flags.get(id) ?? [];
         recordId = positive(parts[3]) || list.length + 1;
         operation = parts[4] === "resolve" ? "flags.resolve" : "flags.store";
@@ -474,7 +497,7 @@ export function createDemoTransport() {
     }
   }
 
-  return { request, reset: () => { state = seedDemoData(); receipts.clear(); histories.clear(); fileBytes.clear(); access.clear(); flags.clear(); cards.clear(); merges.clear(); } };
+  return { request, reset: () => { state = seedDemoData(); receipts.clear(); histories.clear(); fileBytes.clear(); access.clear(); flags.clear(); allergies.clear(); cards.clear(); merges.clear(); } };
 }
 
 const demo = createDemoTransport();
