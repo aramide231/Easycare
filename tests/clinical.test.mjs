@@ -32,6 +32,25 @@ test("clinical navigation requires patient and encounter scope with independent 
   assert.equal(api.canReadClinical(["patients.view", "encounters.view", "prescriptions.view"], "prescription"), true);
   assert.equal(api.canReadClinical(["patients.view", "encounters.view", "prescriptions.view"], "diagnosis"), false);
 });
+test("clinical writing follows the record type and the note section", () => {
+  const nurse = [...permissions, "clinical.vitals.write", "clinical.nursing_notes.write"];
+  const doctor = [...nurse, "clinical.notes.write", "clinical.diagnosis.write", "clinical.procedure.write"];
+  for (const kind of ["vitals", "entry", "diagnosis", "procedure", "prescription"]) assert.equal(api.canWriteClinical(permissions, kind), false);
+  assert.deepEqual(["vitals", "entry", "diagnosis", "procedure", "prescription"].filter((kind) => api.canWriteClinical(nurse, kind)), ["vitals", "entry"]);
+  assert.equal(api.canWriteClinical(nurse, "entry", "nursing_report"), true);
+  for (const section of ["note", "assessment", "plan", null]) assert.equal(api.canWriteClinical(nurse, "entry", section), false);
+  for (const kind of ["vitals", "diagnosis", "procedure"]) assert.equal(api.canWriteClinical(doctor, kind), true);
+  for (const section of ["note", "nursing_report"]) assert.equal(api.canWriteClinical(doctor, "entry", section), true);
+  assert.equal(api.canWriteClinical(doctor.filter((code) => code !== "clinical.write"), "diagnosis"), false);
+  assert.equal(api.canWriteClinical(["prescriptions.write"], "prescription"), true);
+});
+test("signed clinical records are changed by their author or a senior", () => {
+  assert.equal(api.canChangeSigned([], signed(), 1, "amend"), true);
+  assert.equal(api.canChangeSigned(["clinical.amend", "clinical.void"], signed(), 2, "amend"), false);
+  assert.equal(api.canChangeSigned(["clinical.amend_any"], signed(), 2, "amend"), true);
+  assert.equal(api.canChangeSigned(["clinical.amend_any"], signed(), 2, "void"), false);
+  assert.equal(api.canChangeSigned([], signed({ kind: "prescription" }), 2, "amend"), true);
+});
 test("read lists and selected records reject mismatched patient, encounter, record and kind identities", async () => {
   session();
   for (const result of [record({ patient_id: 5 }), record({ encounter_id: 8 }), record({ kind: "prescription" }), record({ version: 0 })]) {
@@ -190,4 +209,23 @@ test("read views label procedure codes and overall medication instructions in th
   assert.match(procedure, /Procedure code/); assert.doesNotMatch(procedure, /Diagnosis code/);
   const prescription = renderToStaticMarkup(createElement(ClinicalSummary, { record: record({ kind: "prescription", payload: { instructions: "Synthetic overall instructions", items: [{ ...medication, instructions: "Synthetic line instructions" }] } }) }));
   assert.match(prescription, /Overall prescription instructions/); assert.match(prescription, /Medication instructions/);
+});
+test("the note form offers only the sections a staff member can write", () => {
+  const { default: ClinicalForm } = loadSource("src/components/visits/ClinicalForm.tsx");
+  const { AuthProvider } = loadSource("src/context/AuthContext.tsx");
+  const initial = store.getInitialState(); const signedOut = initial.user;
+  const options = { sections: ["assessment", "note", "nursing_report"], physical_examination_fields: [], nursing_report_fields: { shift: { type: "select", options: ["Night"] } } };
+  const render = (grants) => {
+    // Server rendering reads the store's initial state.
+    initial.user = { id: 1, department: null, is_active: true, roles: [{ code: "nurse" }], permissions: [...permissions, ...grants] };
+    try {
+      return renderToStaticMarkup(createElement(AuthProvider, null, createElement(ClinicalForm,
+        { visit: { id: 9, patient_id: 4, version: 1 }, kind: "entry", action: "store", options, onSaved() {}, onReload() {} })));
+    } finally { initial.user = signedOut; }
+  };
+  const nurse = render(["clinical.nursing_notes.write"]);
+  assert.match(nurse, /<option value="nursing_report" selected="">/); assert.match(nurse, /shift/i);
+  assert.doesNotMatch(nurse, /value="(note|assessment)"/); assert.doesNotMatch(nurse, /Published note template/);
+  const doctor = render(["clinical.notes.write", "clinical.nursing_notes.write"]);
+  assert.match(doctor, /<option value="note" selected="">/); assert.match(doctor, /value="nursing_report"/);
 });

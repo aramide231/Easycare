@@ -36,6 +36,17 @@ export const clinicalPrefix = (kind: ClinicalKind) => kind === "prescription" ? 
 export const canReadClinical = (permissions: string[] = [], kind?: ClinicalKind) =>
   ["patients.view", "encounters.view"].every((code) => permissions.includes(code))
   && (kind ? permissions.includes(clinicalPrefix(kind) + ".view") : permissions.includes("clinical.view") || permissions.includes("prescriptions.view"));
+/** Clinical records need clinical.write and the permission for their type; an omitted section means any note section. */
+export function canWriteClinical(permissions: string[] = [], kind: ClinicalKind, section?: unknown): boolean {
+  if (!permissions.includes(clinicalPrefix(kind) + ".write")) return false;
+  if (kind === "prescription") return true;
+  if (kind !== "entry") return permissions.includes("clinical." + kind + ".write");
+  return section !== "nursing_report" && permissions.includes("clinical.notes.write")
+    || (section === undefined || section === "nursing_report") && permissions.includes("clinical.nursing_notes.write");
+}
+/** Signed clinical records can be corrected or retracted by their author, or by staff with the separate senior permission. */
+export const canChangeSigned = (permissions: string[] = [], record: ClinicalRecord, actor: number | undefined, action: "amend" | "void") =>
+  record.kind === "prescription" || record.authored_by === actor || permissions.includes("clinical." + action + "_any");
 const invalid = () => new ApiError("The hospital server did not confirm the clinical record. Retry the unchanged submission or reload saved records.", 200, "invalid_response");
 const identity = (id: number) => { if (!patientId(id)) throw new ApiError("Choose a valid saved record ID.", 422, "invalid_record_id"); return id; };
 const base = (encounter: number, kind: ClinicalKind) => "/encounters/" + identity(encounter) + "/" + clinicalPrefix(kind);

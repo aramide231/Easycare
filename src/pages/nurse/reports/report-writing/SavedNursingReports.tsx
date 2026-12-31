@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { canReadClinical, clinicalCommand, clinicalOptions, listClinical, type ClinicalInput, type Payload } from "@/api/clinical";
+import { canReadClinical, canWriteClinical, clinicalCommand, clinicalOptions, listClinical, type ClinicalInput, type Payload } from "@/api/clinical";
 import { patientId, type PatientRecord } from "@/api/patients";
 import { getVisit, hospitalTime, listVisits, type Visit } from "@/api/visits";
 import { CommandState, LoadState, Pager, PatientPicker, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
@@ -23,7 +23,7 @@ function VisitReports({ visit, readOnly }: { visit: Visit; readOnly: boolean }) 
   const shifts = options.data?.data.nursing_report_fields?.shift?.options;
   const categories = options.data?.data.nursing_report_fields?.treatment_category?.options;
   const active = visit.status === "open" || visit.status === "in_progress";
-  const canWrite = !!user?.id && !!user.permissions?.includes("clinical.write") && active;
+  const canWrite = !!user?.id && canWriteClinical(user.permissions, "entry", "nursing_report") && active;
   const command = useCommand((input: ClinicalInput, key) =>
     clinicalCommand(visit.id, visit.patient_id, "entry", "store", null, input, key, user!.id!), ({ data }) => {
     setSavedId(data.id); setReport(""); setShift(""); setPage(1); records.reload();

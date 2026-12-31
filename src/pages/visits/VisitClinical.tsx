@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { restoreSession } from "@/api/auth/session";
 import { ApiError } from "@/api/client/apClient";
-import { canReadClinical, clinicalHistory, clinicalKinds, clinicalLabel, clinicalOptions, clinicalPrefix, getClinical, listClinical, type ClinicalAction, type ClinicalKind, type ClinicalOptions, type ClinicalRecord } from "@/api/clinical";
+import { canChangeSigned, canReadClinical, canWriteClinical, clinicalHistory, clinicalKinds, clinicalLabel, clinicalOptions, clinicalPrefix, getClinical, listClinical, type ClinicalAction, type ClinicalKind, type ClinicalOptions, type ClinicalRecord } from "@/api/clinical";
 import { patientId } from "@/api/patients";
 import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { useAuth } from "@/context/AuthContext";
@@ -28,13 +28,15 @@ function SavedRecord({ visit, kind, id, options, onReload, onSaved, checked }: {
   const ownDraft = record?.status === "draft" && record.authored_by === user?.id;
   const rootDraft = ownDraft && record?.amends_id === null;
   const currentSigned = record?.status === "signed" && !record.superseded;
-  const write = active && has("write");
-  const amend = write && currentSigned && has("sign") && has("amend");
+  const write = active && !!record && canWriteClinical(user?.permissions, kind, record.payload.section ?? null);
+  const correct = write && currentSigned && has("sign") && has("amend");
+  const allowed = (name: "amend" | "void") => !!record && canChangeSigned(user?.permissions, record, user?.id, name);
+  const amend = correct && allowed("amend");
   const actions: Partial<Record<ClinicalAction, boolean>> = {
     update: write && ownDraft && (record?.amends_id === null || has("amend")),
     sign: write && ownDraft && has("sign") && (record?.amends_id === null || has("amend")),
     amend: amend && review,
-    void: write && has("void") && (!!rootDraft || !!amend && review),
+    void: write && has("void") && (!!rootDraft || !!correct && allowed("void") && review),
     stop: amend && review && kind === "prescription" && record?.payload.order_status === "active",
     complete: amend && review && kind === "prescription" && record?.payload.order_status === "active",
   };
@@ -45,7 +47,7 @@ function SavedRecord({ visit, kind, id, options, onReload, onSaved, checked }: {
     <ClinicalSummary record={record} />
     {currentSigned && <DocumentExport input={{ kind: kind === "prescription" ? "prescription" : "clinical", format: "html", source_id: record.id }} />}
     {record.amends_id && <Link className="inline-block text-sm text-[#573FD1] underline" to={"/visits/" + visit.id + "/clinical?kind=" + kind + "&record=" + record.amends_id}>Review preceding record #{record.amends_id}</Link>}
-    <div className="flex flex-wrap gap-3"><button className={secondary} onClick={() => { setReview(true); setAction(null); }}>Review corrections and history</button>{Object.entries(actions).filter(([, allowed]) => allowed).map(([name]) => <button key={name} className={secondary} onClick={() => setAction(name as ClinicalAction)}>{labels[name as ClinicalAction]}</button>)}</div>
+    <div className="flex flex-wrap gap-3"><button className={secondary} onClick={() => { setReview(true); setAction(null); }}>Review corrections and history</button>{Object.entries(actions).filter(([, permitted]) => permitted).map(([name]) => <button key={name} className={secondary} onClick={() => setAction(name as ClinicalAction)}>{labels[name as ClinicalAction]}</button>)}</div>
     {review && <div className="space-y-4 rounded-xl border bg-white p-5"><h3 className="text-lg font-semibold">Record history</h3>{record.superseded && <p className="text-sm">This record has a finalized replacement. Return to the current records to review the latest head.</p>}{!has("review") ? <p className="text-sm text-slate-600">Your account does not have permission to view private draft revisions. Signed predecessors remain available through authorized patient history.</p> : <><LoadState {...revisions} />{revisions.data && <>{!revisions.data.data.length && <p>No private revisions were recorded for this earlier record.</p>}{revisions.data.data.map((revision) => <details key={revision.id} className="rounded-lg border p-4"><summary className="cursor-pointer text-sm font-semibold">Version {revision.version} · {clinicalLabel(revision.operation)} · {hospitalTime(revision.recorded_at)}</summary><div className="mt-4 space-y-3"><p className="text-sm">{revision.actor_name ?? "Staff #" + revision.actor_id}{revision.reason ? " · " + revision.reason : ""}</p><ClinicalValues payload={revision.snapshot.payload} kind={revision.snapshot.kind} /></div></details>)}<Pager meta={revisions.data.meta} onPage={setPage} /></>}</>}</div>}
     {action && actions[action] && <ClinicalForm key={action + ":" + record.id + ":" + record.version} visit={visit} kind={kind} action={action} original={record} options={options} onSaved={onSaved} onReload={onReload} />}
   </>}</section>;
@@ -60,7 +62,7 @@ function Records({ visit, kind, id, onReload, onSaved, checked, onSelect }: {
   const options = useLoad("clinical-options-" + kind, (signal) => checked(clinicalOptions(kind, signal)));
   const records = useLoad("clinical-list-" + visit.id + ":" + kind + ":" + page + ":" + status,
     (signal) => checked(listClinical(visit.id, visit.patient_id, kind, { page, status }, signal)));
-  const canCreate = ["open", "in_progress"].includes(visit.status) && user?.permissions?.includes(clinicalPrefix(kind) + ".write");
+  const canCreate = ["open", "in_progress"].includes(visit.status) && canWriteClinical(user?.permissions, kind);
   return <div className="space-y-5"><LoadState {...options} /><LoadState {...records} />
     {!options.error && !records.error && <><div className="flex flex-wrap items-end justify-between gap-3"><label className="text-sm">Record status<select aria-label="Record status" className={secondary + " ml-3"} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setCreating(false); }}><option value="">All current records</option><option value="draft">My drafts</option><option value="signed">Signed</option><option value="voided">Voided</option></select></label>{canCreate && options.data && <button className={primary} onClick={() => setCreating(true)}>New {kind === "entry" ? "clinical note" : kind === "vitals" ? "vitals" : kind}</button>}</div>
       {creating && options.data ? <ClinicalForm visit={visit} kind={kind} action="store" options={options.data.data} onSaved={onSaved} onReload={onReload} /> : id && options.data ? <SavedRecord key={id} visit={visit} kind={kind} id={id} options={options.data.data} onReload={onReload} onSaved={onSaved} checked={checked} /> : null}
