@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { restoreSession } from "@/api/auth/session";
 import { ApiError } from "@/api/client/apClient";
-import { canChangeSigned, canReadClinical, canWriteClinical, clinicalHistory, clinicalKinds, clinicalLabel, clinicalOptions, clinicalPrefix, getClinical, listClinical, type ClinicalAction, type ClinicalKind, type ClinicalOptions, type ClinicalRecord } from "@/api/clinical";
+import { canChangeSigned, canEndOrder, canReadClinical, canWriteClinical, clinicalHistory, clinicalKinds, clinicalLabel, clinicalOptions, clinicalPrefix, getClinical, listClinical, type ClinicalAction, type ClinicalKind, type ClinicalOptions, type ClinicalRecord } from "@/api/clinical";
 import { patientId } from "@/api/patients";
 import { getVisit, hospitalTime, type Visit } from "@/api/visits";
 import { useAuth } from "@/context/AuthContext";
 import { useAuthStore } from "@/store/useAuthStore";
 import { LoadState, Pager, VisitPermission, WorkflowNav, primary, secondary, useLoad } from "@/components/visits/visitWorkspace";
 import ClinicalForm from "@/components/visits/ClinicalForm";
-import { ClinicalSummary, ClinicalValues } from "@/components/visits/ClinicalValues";
+import { ClinicalSummary, ClinicalValues, OrderBadge } from "@/components/visits/ClinicalValues";
 import DocumentExport from "@/components/exports/DocumentExport";
 
 function SavedRecord({ visit, kind, id, options, onReload, onSaved, checked }: {
@@ -32,13 +32,14 @@ function SavedRecord({ visit, kind, id, options, onReload, onSaved, checked }: {
   const correct = write && currentSigned && has("sign") && has("amend");
   const allowed = (name: "amend" | "void") => !!record && canChangeSigned(user?.permissions, record, user?.id, name);
   const amend = correct && allowed("amend");
+  const endable = active && !!record && canEndOrder(user, record, visit.current_assignment?.doctor_id);
   const actions: Partial<Record<ClinicalAction, boolean>> = {
     update: write && ownDraft && (record?.amends_id === null || has("amend")),
     sign: write && ownDraft && has("sign") && (record?.amends_id === null || has("amend")),
     amend: amend && review,
     void: write && has("void") && (!!rootDraft || !!correct && allowed("void") && review),
-    stop: amend && review && kind === "prescription" && record?.payload.order_status === "active",
-    complete: amend && review && kind === "prescription" && record?.payload.order_status === "active",
+    stop: endable && review,
+    complete: endable && review,
   };
   const revisions = useLoad("clinical-revisions-" + id + ":" + record?.version + ":" + page,
     (signal) => checked(clinicalHistory(record!, page, signal)), !!record && review && has("review"));
@@ -66,7 +67,7 @@ function Records({ visit, kind, id, onReload, onSaved, checked, onSelect }: {
   return <div className="space-y-5"><LoadState {...options} /><LoadState {...records} />
     {!options.error && !records.error && <><div className="flex flex-wrap items-end justify-between gap-3"><label className="text-sm">Record status<select aria-label="Record status" className={secondary + " ml-3"} value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); setCreating(false); }}><option value="">All current records</option><option value="draft">My drafts</option><option value="signed">Signed</option><option value="voided">Voided</option></select></label>{canCreate && options.data && <button className={primary} onClick={() => setCreating(true)}>New {kind === "entry" ? "clinical note" : kind === "vitals" ? "vitals" : kind}</button>}</div>
       {creating && options.data ? <ClinicalForm visit={visit} kind={kind} action="store" options={options.data.data} onSaved={onSaved} onReload={onReload} /> : id && options.data ? <SavedRecord key={id} visit={visit} kind={kind} id={id} options={options.data.data} onReload={onReload} onSaved={onSaved} checked={checked} /> : null}
-      {records.data && <section className="space-y-3" aria-label="Current clinical records"><h2 className="text-lg font-semibold">{clinicalLabel(kind)} records</h2>{!records.data.data.length && <p className="rounded-xl border bg-white p-5 text-sm">No saved records match this view. Other staff members' drafts stay private.</p>}{records.data.data.map((record: ClinicalRecord) => <button key={record.id} onClick={() => { setCreating(false); onSelect(record.id); }} className="block w-full space-y-1 rounded-xl border bg-white p-4 text-left hover:border-violet-400"><span className="block font-semibold">{clinicalLabel(kind)} #{record.id} · {clinicalLabel(record.status)} · Version {record.version}</span><span className="block text-sm text-slate-600">{hospitalTime(record.recorded_at)} (Africa/Lagos) · {record.author_name ?? "Staff #" + record.authored_by}</span><span className="block truncate text-sm">{String(record.payload.description ?? record.payload.name ?? record.payload.section ?? record.payload.order_status ?? "Saved observations")}</span></button>)}<Pager meta={records.data.meta} onPage={setPage} /></section>}
+      {records.data && <section className="space-y-3" aria-label="Current clinical records"><h2 className="text-lg font-semibold">{clinicalLabel(kind)} records</h2>{!records.data.data.length && <p className="rounded-xl border bg-white p-5 text-sm">No saved records match this view. Other staff members' drafts stay private.</p>}{records.data.data.map((record: ClinicalRecord) => <button key={record.id} onClick={() => { setCreating(false); onSelect(record.id); }} className="block w-full space-y-1 rounded-xl border bg-white p-4 text-left hover:border-violet-400"><span className="block font-semibold">{clinicalLabel(kind)} #{record.id} · {clinicalLabel(record.status)} · Version {record.version}<OrderBadge record={record} /></span><span className="block text-sm text-slate-600">{hospitalTime(record.recorded_at)} (Africa/Lagos) · {record.author_name ?? "Staff #" + record.authored_by}</span><span className="block truncate text-sm">{String(record.payload.description ?? record.payload.name ?? record.payload.section ?? record.payload.order_status ?? "Saved observations")}</span></button>)}<Pager meta={records.data.meta} onPage={setPage} /></section>}
     </>}
   </div>;
 }

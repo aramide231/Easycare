@@ -49,7 +49,40 @@ test("signed clinical records are changed by their author or a senior", () => {
   assert.equal(api.canChangeSigned(["clinical.amend", "clinical.void"], signed(), 2, "amend"), false);
   assert.equal(api.canChangeSigned(["clinical.amend_any"], signed(), 2, "amend"), true);
   assert.equal(api.canChangeSigned(["clinical.amend_any"], signed(), 2, "void"), false);
-  assert.equal(api.canChangeSigned([], signed({ kind: "prescription" }), 2, "amend"), true);
+});
+test("signed prescriptions and care records are changed only by their author", () => {
+  const seniors = ["clinical.amend_any", "clinical.void_any", "prescriptions.amend", "care.amend"];
+  for (const changes of [{ kind: "prescription" }, { kind: "entry", care_program_id: 3 }]) for (const action of ["amend", "void"]) {
+    assert.equal(api.canChangeSigned(seniors, signed(changes), 2, action), false);
+    assert.equal(api.canChangeSigned([], signed(changes), 1, action), true);
+  }
+  // The doctor who stopped an order did not write it.
+  const stopped = signed({ kind: "prescription", authored_by: 2, content_author_id: 1, original_author_id: 1 });
+  assert.equal(api.canChangeSigned([], stopped, 2, "amend"), false);
+  assert.equal(api.canChangeSigned([], stopped, 1, "amend"), true);
+});
+test("an active prescription is ended by its original author or the assigned doctor", () => {
+  const order = signed({ kind: "prescription", original_author_id: 1, payload: { order_status: "active" } });
+  const doctor = (id, changes = {}) => ({ id, roles: ["doctor"], permissions: ["prescriptions.write", "prescriptions.sign", "prescriptions.stop"], ...changes });
+  assert.equal(api.canEndOrder(doctor(1), order, null), true);
+  assert.equal(api.canEndOrder(doctor(2), order, 2), true);
+  assert.equal(api.canEndOrder(doctor(2), order, 3), false);
+  assert.equal(api.canEndOrder(doctor(2), order, undefined), false);
+  assert.equal(api.canEndOrder(doctor(1, { roles: ["nurse"] }), order, 1), false);
+  assert.equal(api.canEndOrder(doctor(1, { permissions: ["prescriptions.write", "prescriptions.sign", "prescriptions.amend"] }), order, 1), false);
+  assert.equal(api.canEndOrder(doctor(1), signed({ ...order, payload: { order_status: "stopped" } }), 1), false);
+  assert.equal(api.canEndOrder(doctor(1), signed({ ...order, superseded: true }), 1), false);
+  assert.equal(api.canEndOrder(undefined, order, 1), false);
+});
+test("a stopped prescription is shown as stopped with the time, person and reason", () => {
+  const { ClinicalSummary, OrderBadge } = loadSource("src/components/visits/ClinicalValues.tsx");
+  const stopped = signed({ kind: "prescription", amends_id: 9, amendment_reason: "Synthetic allergy concern", finalizer_name: "Synthetic Doctor", payload: { order_status: "stopped" }, is_active_order: false });
+  const html = renderToStaticMarkup(createElement(ClinicalSummary, { record: stopped }));
+  for (const text of ["STOPPED: do not dispense or give this medication", "Synthetic allergy concern", "Synthetic Doctor", 'role="alert"']) assert.ok(html.includes(text), text);
+  assert.match(renderToStaticMarkup(createElement(OrderBadge, { record: stopped })), /STOPPED/);
+  const active = signed({ kind: "prescription", payload: { order_status: "active" }, is_active_order: true });
+  assert.doesNotMatch(renderToStaticMarkup(createElement(ClinicalSummary, { record: active })), /STOPPED|role="alert"/);
+  assert.equal(renderToStaticMarkup(createElement(OrderBadge, { record: active })), "");
 });
 test("read lists and selected records reject mismatched patient, encounter, record and kind identities", async () => {
   session();

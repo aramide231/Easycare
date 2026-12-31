@@ -51,6 +51,7 @@ export const auditActions = {
   "prescription.voided": "Prescription voided",
   "prescription.stopped": "Prescription stopped",
   "prescription.completed": "Prescription completed",
+  "medication.administer_late": "Late dose recorded after a prescription was stopped",
   "prescription.listed": "Prescriptions searched",
   "prescription.viewed": "Prescription viewed",
   "prescription.history_viewed": "Prescription revisions viewed",

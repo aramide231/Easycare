@@ -32,11 +32,13 @@ export interface StockOperation extends StockDraft {
 export interface Authorization {
   id: number; version: number; drug_id: number; remaining_issue_quantity: string;
   snapshot: { drug: { name: string; version: number } }; last_action: string; last_record_id: number;
+  order_status?: OrderStatus; order_ended_at?: string | null; order_closed_at?: string | null; order_closed_by?: string | null; order_closed_reason?: string | null;
 }
+export type OrderStatus = "active" | "stopped" | "completed" | "voided" | "replaced";
 export interface Dispense { id: number; batch_id: number; store_id: number; quantity: string; recorded_at: string }
 export type ReturnDisposition = "usable" | "damaged" | "expired";
 export interface MedicationReturn { id: number; dispense_id: number; actor_id: number; quantity: string; disposition: ReturnDisposition; recorded_at: string; decision: "approved" | "rejected" | null }
-export interface MedicationAdministration { id: number; dispense_id: number; actor_id: number; quantity: string; observed_at: string; reason: string; corrects_id: number | null; superseded: boolean }
+export interface MedicationAdministration { id: number; dispense_id: number; actor_id: number; quantity: string; observed_at: string; reason: string; corrects_id: number | null; superseded: boolean; late_entry?: boolean }
 export type ReturnAction = "return-request" | "return-approve" | "return-reject";
 type ReturnSignature = { version: number; encounter_version: number; dispense_id: number; reason: string; current_password: string };
 export type ReturnInput = ReturnSignature & (
@@ -45,7 +47,7 @@ export type ReturnInput = ReturnSignature & (
 export type DispenseInput = Omit<ReturnSignature, "dispense_id"> & {
   quantity: string; batch_id: number; store_id: number; store_version: number; drug_version: number; balance_version: number;
 };
-export type AdministrationInput = ReturnSignature & { quantity: string; observed_at: string; administration_id?: number };
+export type AdministrationInput = ReturnSignature & { quantity: string; observed_at: string; administration_id?: number; late_entry?: true };
 
 const invalidReceipt = () => new ApiError("The server did not confirm this save. Retry the same submission.", 200, "invalid_response");
 

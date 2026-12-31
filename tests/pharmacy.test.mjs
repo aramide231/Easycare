@@ -1,5 +1,7 @@
 ﻿import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { loadSource } from "./source-loader.mjs";
 
 const storage = { getItem: () => null, setItem() {}, removeItem() {} };
@@ -95,4 +97,32 @@ test("dispensing and returns send their distinct versioned commands and require 
     globalThis.fetch = async () => Response.json({ data: { id: 3, version: 5, last_action: "unrelated", last_record_id: 11 } });
     await assert.rejects(send(input), (error) => error.code === "invalid_response");
   }
+});
+
+test("a late dose is sent to the administer command and marked as a late entry", async () => {
+  session();
+  const input = { dispense_id: 10, version: 4, encounter_version: 2, quantity: "1", observed_at: "2026-12-08T10:00:00+01:00", reason: "Given before the stop", current_password: "test-password", late_entry: true };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/medications/3/administer");
+    assert.equal(JSON.parse(options.body).late_entry, true);
+    return Response.json({ data: { id: 3, version: 5, last_action: "administer", last_record_id: 21 } });
+  };
+  assert.equal((await signAdministration(3, input, "late-entry-test-key")).last_record_id, 21);
+});
+
+test("nurse and pharmacy screens state that a prescription is stopped, by whom and why", () => {
+  const { default: OrderNotice } = loadSource("src/modules/pharmacy/pages/components/OrderNotice.tsx");
+  const show = (order) => renderToStaticMarkup(createElement(OrderNotice, { order }));
+  const stopped = show({ order_status: "stopped", order_ended_at: "2026-12-08T09:00:00Z", order_closed_at: "2026-12-08T09:00:00Z", order_closed_by: "Synthetic Doctor", order_closed_reason: "Synthetic allergy concern" });
+  for (const text of ['role="alert"', "STOPPED: do not dispense or give this medication", "Synthetic Doctor", "Synthetic allergy concern"]) assert.ok(stopped.includes(text), text);
+  for (const [status, word] of [["completed", "COMPLETED"], ["voided", "RETRACTED"], ["replaced", "CORRECTED"]]) assert.ok(show({ order_status: status }).includes(word));
+  assert.equal(show({ order_status: "active" }), "");
+});
+
+test("the late entry form limits the time to before the stop and explains the mark", () => {
+  const { default: AdministrationForm } = loadSource("src/modules/pharmacy/pages/components/AdministrationForm.tsx");
+  const show = (lateBefore) => renderToStaticMarkup(createElement(AdministrationForm, { visit: { version: 1 }, authorization: { id: 3, version: 4 }, dispenses: [{ id: 10, quantity: "4" }], lateBefore, onSaved() {} }));
+  const late = show("2026-12-08T09:00:30Z");
+  for (const text of ["Late entry", 'max="2026-12-08T10:00"', "Reason for the late entry", "Sign late entry"]) assert.ok(late.includes(text), text);
+  assert.doesNotMatch(show(undefined), /late entry/i);
 });

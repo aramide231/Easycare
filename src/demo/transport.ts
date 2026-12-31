@@ -143,6 +143,8 @@ export function createDemoTransport() {
       void_reason: action === "void" ? text(body.reason) : null,
       recorded_at: original && !replacement ? original.recorded_at : now(), finalized_at: finalized ? now() : null,
       payload, superseded: false, body_mass_index: null,
+      original_author_id: original ? original.original_author_id ?? original.authored_by : actor().id,
+      content_author_id: original && action !== "amend" ? original.content_author_id ?? original.authored_by : actor().id,
       template_version: state.templates.find((template) => template.id === Number(payload.clinical_template_version_id)) ?? null,
       ...(programId ? { care_program_id: programId, birth_id: original?.birth_id ?? (body.birth_id ? Number(body.birth_id) : null) } : {}),
     };

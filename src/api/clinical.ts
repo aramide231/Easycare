@@ -20,6 +20,7 @@ export interface ClinicalRecord {
   amendment_reason: string | null; void_reason: string | null; recorded_at: string; finalized_at: string | null;
   payload: Payload; superseded: boolean; author_name: string | null; finalizer_name: string | null;
   body_mass_index: number | null; template_version: ClinicalTemplate | null; is_active_order?: boolean;
+  original_author_id?: number; content_author_id?: number;
   encounter?: { id: number; status: string; care_setting: string; opened_at: string; closed_at: string | null };
 }
 export interface ClinicalRevision {
@@ -44,9 +45,15 @@ export function canWriteClinical(permissions: string[] = [], kind: ClinicalKind,
   return section !== "nursing_report" && permissions.includes("clinical.notes.write")
     || (section === undefined || section === "nursing_report") && permissions.includes("clinical.nursing_notes.write");
 }
-/** Signed clinical records can be corrected or retracted by their author, or by staff with the separate senior permission. */
+/** Signed records can be corrected or retracted by their author. The separate senior permission covers clinical notes only, not prescriptions or care records. */
 export const canChangeSigned = (permissions: string[] = [], record: ClinicalRecord, actor: number | undefined, action: "amend" | "void") =>
-  record.kind === "prescription" || record.authored_by === actor || permissions.includes("clinical." + action + "_any");
+  (record.content_author_id ?? record.authored_by) === actor
+  || record.kind !== "prescription" && !record.care_program_id && permissions.includes("clinical." + action + "_any");
+/** An active prescription is stopped or completed by the doctor who wrote it or the doctor the visit is assigned to now. */
+export const canEndOrder = (user: { id?: number; roles?: string[]; permissions?: string[] } | null | undefined, record: ClinicalRecord, assignedDoctor: number | null | undefined) =>
+  !!user?.id && record.kind === "prescription" && record.status === "signed" && !record.superseded && record.payload.order_status === "active"
+  && !!user.roles?.includes("doctor") && ["write", "sign", "stop"].every((name) => user.permissions?.includes("prescriptions." + name))
+  && ((record.original_author_id ?? record.authored_by) === user.id || assignedDoctor === user.id);
 const invalid = () => new ApiError("The hospital server did not confirm the clinical record. Retry the unchanged submission or reload saved records.", 200, "invalid_response");
 const identity = (id: number) => { if (!patientId(id)) throw new ApiError("Choose a valid saved record ID.", 422, "invalid_record_id"); return id; };
 const base = (encounter: number, kind: ClinicalKind) => "/encounters/" + identity(encounter) + "/" + clinicalPrefix(kind);

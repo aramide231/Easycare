@@ -90,10 +90,11 @@ function SavedCareEntry({ program, record, unavailable, onSaved, reload }: { pro
   const active = program.status === "active" && !!visit.data && ["open", "in_progress"].includes(visit.data.data.status);
   const own = record.status === "draft" && record.authored_by === user?.id;
   const currentSigned = record.status === "signed" && !record.superseded;
+  const author = record.authored_by === user?.id;
   const allowed: Partial<Record<ClinicalAction, boolean>> = {
     update: active && has("write") && own, sign: active && has("write") && has("sign") && own,
-    amend: active && has("write") && has("sign") && has("amend") && currentSigned,
-    void: active && has("write") && has("void") && (own || currentSigned && has("amend") && has("sign")),
+    amend: active && has("write") && has("sign") && has("amend") && currentSigned && author,
+    void: active && has("write") && has("void") && (own || currentSigned && author && has("amend") && has("sign")),
   };
   return <section aria-label="Selected care entry" className="space-y-4"><LoadState {...visit} /><ClinicalSummary record={record} /><p className="text-sm">{record.birth_id ? "Baby identity #" + record.birth_id : "Program patient / mother"} · Visit #{record.encounter_id}</p>
     <div className="flex flex-wrap gap-3">{Object.entries(allowed).filter(([, yes]) => yes).map(([value]) => <button key={value} className={secondary} onClick={() => setAction(value as ClinicalAction)}>{value === "update" ? "Edit draft" : value === "sign" ? "Sign draft" : value === "amend" ? "Correct signed care record" : own ? "Void draft" : "Retract signed care record"}</button>)}

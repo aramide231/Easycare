@@ -57,6 +57,7 @@ const demoPermissions = [
   ...["vitals", "nursing_notes", "notes", "diagnosis", "procedure"].map(
     (type) => "clinical." + type + ".write",
   ),
+  "prescriptions.stop",
   "clinical.history.view",
   "locations.view",
   "locations.manage",
