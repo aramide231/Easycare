@@ -525,6 +525,7 @@ const RoleBasedRoutes = () => {
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboard />} />
           <Route path="users" element={<StaffAdministration />} />
+          <Route path="wards" element={<Wards embedded />} />
           <Route path="audit" element={<AuditHistory />} />
           <Route path="files" element={<PrivateFiles />} />
         </Route>

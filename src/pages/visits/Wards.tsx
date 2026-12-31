@@ -24,7 +24,7 @@ function CatalogForm({ kind, original, ward, saved, cancel }: { kind: "wards" | 
       {kind === "beds" && ward && <p className="text-sm">Ward: {ward.name}. Used bed labels retain their original identity.</p>}
     </fieldset><div className="flex gap-3"><CommandSubmit command={command} label="Save location" /><button type="button" className={secondary} disabled={command.busy} onClick={cancel}>Cancel and reload</button></div></form>;
 }
-function WardRecords() {
+function WardRecords({ embedded }: { embedded: boolean }) {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [bedPage, setBedPage] = useState(1);
@@ -38,7 +38,7 @@ function WardRecords() {
     ...(wardId ? { ward_id: wardId } : {}), page: bedPage, ...(availability ? { available: Number(availability) } : {}) }, signal));
   const manage = user?.permissions?.includes("locations.manage");
   const reload = () => { setEditing(null); wards.reload(); beds.reload(); ward.reload(); };
-  return <section className="space-y-5"><HospitalNav /><header className="flex flex-wrap justify-between gap-4"><div><h1 className="text-2xl font-bold">Wards and beds</h1><p className="mt-2 text-sm text-slate-600">Availability comes from current occupancy. Saving rechecks it.</p></div><button className={secondary} onClick={reload}>Refresh occupancy</button></header>
+  return <section className="space-y-5">{!embedded && <HospitalNav />}<header className="flex flex-wrap justify-between gap-4"><div><h1 className="text-2xl font-bold">Wards and beds</h1><p className="mt-2 text-sm text-slate-600">Availability comes from current occupancy. Saving rechecks it.</p></div><button className={secondary} onClick={reload}>Refresh occupancy</button></header>
     {notice && <p role="status" className="rounded-lg bg-green-50 p-4">{notice}</p>}
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(240px,1fr)_2fr]"><section className="space-y-3 rounded-xl border bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-xl font-semibold">Ward catalog</h2>{manage && <button className={primary} onClick={() => setEditing({ kind: "wards", record: null })}>Add ward</button>}</div><LoadState {...wards} />
       <button className={secondary} onClick={() => { setWardId(null); setBedPage(1); setEditing(null); }}>All wards</button>
@@ -50,4 +50,5 @@ function WardRecords() {
         <LoadState {...beds} />{beds.data && <>{!beds.data.data.length && <p className="rounded-xl border bg-white p-5">No saved beds match this view.</p>}<div className="grid gap-3 sm:grid-cols-2">{beds.data.data.map((row) => <article className="space-y-2 rounded-xl border bg-white p-5" key={row.id}><h3 className="font-semibold">{row.label} · Ward #{row.ward_id}</h3><p className={row.available ? "text-green-800" : "text-slate-600"}>{row.available ? "Available" : row.is_active ? "Occupied or ward inactive" : "Retired"}</p><p className="text-sm">{row.daily_rate === null ? "No separate bed rate" : "Daily rate " + row.daily_rate}</p>{manage && <button className={secondary} onClick={() => { setWardId(row.ward_id); setEditing({ kind: "beds", record: row }); }}>Edit bed {row.label}</button>}</article>)}</div><Pager meta={beds.data.meta} onPage={setBedPage} /></>}
       </section></div></section>;
 }
-export default function Wards() { return <HospitalGate permission="locations.view"><WardRecords /></HospitalGate>; }
+/** Embedded inside the administrative layout, which already provides navigation. */
+export default function Wards({ embedded = false }: { embedded?: boolean }) { return <HospitalGate permission="locations.view"><WardRecords embedded={embedded} /></HospitalGate>; }

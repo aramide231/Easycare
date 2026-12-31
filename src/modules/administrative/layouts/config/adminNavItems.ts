@@ -77,6 +77,11 @@ export const STAFF_MANAGEMENT: NavItem[] = [
   },
 ];
 
+// ── Facilities ────────────────────────────────────────────────────────────────
+export const FACILITIES: NavItem[] = IS_DEMO ? [] : [
+  { label: "Wards and Beds", icon: BedDouble, link: "/admin/wards" },
+];
+
 // ── Perform Action ────────────────────────────────────────────────────────────
 export const PERFORM_ACTION: NavItem[] = [
   {
@@ -204,6 +209,7 @@ export const SYSTEM: NavItem[] = IS_DEMO ? [] : [
 export const NAV_SECTIONS: { title: string; items: NavItem[]; open: boolean }[] = [
   { title: "Main Menu", items: MAIN_MENU, open: true },
   { title: "Staff Management", items: STAFF_MANAGEMENT, open: true },
+  { title: "Facilities", items: FACILITIES, open: true },
   { title: "System", items: SYSTEM, open: true },
   { title: "Perform Action", items: PERFORM_ACTION, open: false },
   { title: "Reports", items: REPORTS, open: false },

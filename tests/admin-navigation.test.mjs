@@ -25,11 +25,13 @@ test("the administrative menu lists only pages the account can open", () => {
     "/administrative/attendance", "/administrative/help-desk", "/admin/audit",
   ]);
   assert.deepEqual(visible(["nurse"], ["files.view_own"]), ["/admin/files"]);
+  assert.deepEqual(visible(["nurse"], ["locations.view"]), ["/admin/wards"]);
+  assert.ok(!visible(["admin"], ["staff.manage"]).includes("/admin/wards"));
   assert.ok(!visible(["admin"], ["patients.view", "encounters.view"]).includes("/administrative/ante-natal-logs"));
   assert.ok(visible(["admin"], ["patients.view", "encounters.view", "care.view"]).includes("/administrative/ante-natal-logs"));
 });
 
 test("the demo menu leaves out pages that need saved records", () => {
   const links = loadSource(config, "demo").NAV_SECTIONS.flatMap(({ items }) => items).map(({ link }) => link);
-  for (const link of ["/admin/users", "/admin/audit", "/admin/files", "/administrative/help-desk"]) assert.ok(!links.includes(link));
+  for (const link of ["/admin/users", "/admin/wards", "/admin/audit", "/admin/files", "/administrative/help-desk"]) assert.ok(!links.includes(link));
 });

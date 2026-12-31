@@ -97,6 +97,7 @@ export function isModuleAllowed(
     if (section === "files") return permissions.includes("files.view_own");
     if (section === "audit") return permissions.includes("audit.view");
     if (section === "users") return permissions.includes("staff.manage");
+    if (section === "wards") return permissions.includes("locations.view");
     return (
       permissions.includes("staff.manage") ||
       permissions.includes("audit.view") ||
