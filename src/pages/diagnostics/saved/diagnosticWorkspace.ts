@@ -21,3 +21,6 @@ export const card = "w-full space-y-4 rounded-lg border border-gray-200 bg-white
 export const diagnosticLink = "text-sm text-[#573FD1] underline";
 export const canViewInvestigations = (grants: string[] = []) => ["patients.view", "encounters.view", "investigations.view"].every((grant) => grants.includes(grant));
 export const activeVisit = (visit: Visit) => ["open", "in_progress"].includes(visit.status);
+/** The kind of test a staff department may work on; imaging staff share the radiology tests. */
+export const handledDepartment = (staffDepartment: string | null | undefined): Department | null =>
+  staffDepartment === "laboratory" ? "laboratory" : staffDepartment === "radiology" || staffDepartment === "medical-imaging" ? "radiology" : null;

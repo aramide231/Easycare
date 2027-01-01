@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
-  allFinancialRows, billingAccount, billingRecords, financialRecord, hmoRecords, insuranceIntake,
-  type BillingRecords, type FinancialAction, type HmoRecords, type LedgerRecord,
+  allFinancialRows, billingAccount, billingPatient, billingRecords, financialRecord, hmoRecords, insuranceIntake,
+  type BillingPatient, type BillingRecords, type FinancialAction, type HmoRecords, type LedgerRecord,
 } from "@/api/financial";
-import { getPatient, patientId, patientName, type PatientRecord } from "@/api/patients";
-import { LoadState, PatientPicker, secondary, useLoad } from "@/components/visits/visitWorkspace";
+import { patientId, patientName } from "@/api/patients";
+import { canBillPatients, canBillVisits } from "@/lib/authRoutes";
+import { LoadState, secondary, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
 import { amount, displayStatus, FinancialPager, nested, panel, RecordTable, RecordValues, text, when } from "./FinancialRecords";
+import { BillingPatientPicker } from "./BillingPatients";
 import LedgerCommand from "./LedgerCommands";
 import InvoiceCommand from "./InvoiceCommand";
 import FinancialActions, { financeActions, type ReviewAction } from "./FinancialActions";
@@ -59,6 +61,7 @@ function Details({ patient, selection, onClose }: { patient: number; selection: 
       { label: "Approved unpaid", value: amount(row.approved_unpaid) }, { label: "Submission", value: text(nested(row.submission, "reference")) },
       { label: "Submission ID", value: text(nested(row.submission, "id")) },
     ]} />}
+    {row?.items_hidden === true && <p className="text-sm text-gray-600">Your account shows invoice amounts only, not what was charged.</p>}
     {Array.isArray(lines) && <RecordTable rows={lines as LedgerRecord[]} columns={invoice ? [
       { label: "Invoice line ID", cell: (line) => line.id },
       { label: "Description", cell: (line) => text(line.description) },
@@ -74,7 +77,7 @@ function Details({ patient, selection, onClose }: { patient: number; selection: 
   </section>;
 }
 
-function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; mode: Mode; insurer: boolean; readOnly: boolean }) {
+function Ledger({ patient, mode, insurer, readOnly }: { patient: BillingPatient; mode: Mode; insurer: boolean; readOnly: boolean }) {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
   const [page, setPage] = useState(1);
@@ -96,12 +99,12 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
   if (!readOnly && mode === "insurance" && intake.data?.coverage_id === null && permissions.includes("hmo.coverages.verify"))
     options.push({ action: "hmo.coverage-create", label: "Verify coverage" });
   if (mode === "claims" && account.data?.id && permissions.includes("hmo.claims.submit")) options.push({ action: "hmo.claim-submit", label: "Record submitted claim" });
-  if (mode === "invoices" && permissions.includes("encounters.view") && permissions.includes("billing.invoices.post") &&
+  if (mode === "invoices" && canBillVisits(permissions) && permissions.includes("billing.invoices.post") &&
       (!insurer || account.data?.id && permissions.includes("hmo.invoices.post")))
     options.push({ action: insurer ? "hmo.invoice" : "invoice", label: insurer ? "Post HMO invoice" : "Post self-pay invoice" });
   const refresh = () => { setAction(undefined); setReview(undefined); setSelection(undefined); account.reload(); intake.reload(); records.reload(); revocations.reload(); };
   const saved = () => { refresh(); setPage(1); setNotice("The hospital server confirmed the saved record."); };
-  const columns = [{ label: "ID", cell: (row: LedgerRecord) => row.id }, ...columnsFor(mode),
+  const columns = [{ label: "ID", cell: (row: LedgerRecord) => row.id }, ...columnsFor(mode).filter(({ label }) => mode !== "invoices" || label !== "Visit" || records.data?.data.some((row) => row.encounter_id)),
     ...(insurer && mode === "invoices" ? [{ label: "Insurer share", cell: (row: LedgerRecord) => amount(nested(row.balance, "insurer_liability")) }] : [])];
   const detail = mode === "invoices" ? "invoice" : mode === "claims" ? "claim" : null;
   const createActions: ReviewAction[] = mode === "changes" ? ["credit-request", "refund-request"]
@@ -110,7 +113,7 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
     : insurer && mode === "allocations" ? ["hmo.allocation-record"] : [];
   const permitted = (command: ReviewAction) => !readOnly && permissions.includes(financeActions[command][1]) &&
     (command !== "performed" || permissions.includes("billing.catalog.view")) &&
-    (!["performed", "hmo.preauth-create"].includes(command) || permissions.includes("encounters.view"));
+    (command !== "performed" || permissions.includes("encounters.view")) && (command !== "hmo.preauth-create" || canBillVisits(permissions));
   const actionButton = (command: ReviewAction, row?: LedgerRecord) => permitted(command) &&
     <button type="button" key={command} className={secondary} onClick={() => {
       setReview({ action: command, row }); setNotice("");
@@ -121,6 +124,7 @@ function Ledger({ patient, mode, insurer, readOnly }: { patient: PatientRecord; 
     {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
     {account.data && <>
       <h2 className="font-semibold">{patientName(patient)} · {patient.mrn}</h2>
+      <p className="text-sm text-gray-600">Payer: {patient.payer}</p>
       {mode === "account" && <nav className="flex flex-wrap gap-3" aria-label="Patient financial records">
         {(insurer ? [["Bill summary", "/hmo/bill-summary"], ["Claims", "/hmo/claims-processor"], ["Insurance intake", "/hmo/ins-registration-logs"], ["Verified coverages", "/hmo/coverages"], ["Preauthorizations", "/hmo/pre-authorisation-logs"], ["Decisions", "/hmo/claim-decisions"], ["Settlements", "/hmo/settlement-allocations"]] :
           [["Invoices", "/finance/invoice-logs"], ["Receipts", "/finance/receipt-logs"], ["Payment allocations", "/finance/payment-history-logs"], ["Credits and refunds", "/finance/billing-changes"]]
@@ -190,19 +194,19 @@ export default function SavedPatientLedger({ mode = "account", insurer = false, 
   const { user } = useAuth();
   const params = useParams();
   const [search] = useSearchParams();
-  const [patient, setPatient] = useState<PatientRecord | null>(null);
+  const [patient, setPatient] = useState<BillingPatient | null>(null);
   const permissions = user?.permissions ?? [];
-  const canView = permissions.includes("patients.view") && permissions.includes("billing.view") &&
-    (!insurer || permissions.includes("hmo.view")) && (mode !== "accommodation" || permissions.includes("encounters.view"));
+  const canView = canBillPatients(permissions) &&
+    (!insurer || permissions.includes("hmo.view")) && (mode !== "accommodation" || canBillVisits(permissions));
   const rawId = params.id ?? search.get("patient");
   const requested = patientId(rawId);
-  const direct = useLoad("ledger-patient:" + requested, (signal) => getPatient(requested!, signal), canView && requested !== null);
-  const selected = rawId !== null && rawId !== undefined ? direct.data?.data : patient;
+  const direct = useLoad("ledger-patient:" + requested, (signal) => billingPatient(requested!, signal), canView && requested !== null);
+  const selected = rawId !== null && rawId !== undefined ? direct.data : patient;
   return <section className={panel}>
     <h1 className="text-xl font-semibold text-gray-900">{title}</h1>
     {!canView ? <p role="alert">Your account needs access to these financial records.</p> : <>
       {rawId ? requested ? <LoadState {...direct} /> : <p role="alert">Choose a saved patient.</p> :
-        <PatientPicker value={patient} onChange={setPatient} />}
+        <BillingPatientPicker value={patient} onChange={setPatient} />}
       {selected && <Ledger key={`${selected.id}:${mode}:${insurer}`} patient={selected} mode={mode} insurer={insurer} readOnly={readOnly} />}
     </>}
   </section>;

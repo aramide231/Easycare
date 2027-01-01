@@ -6,6 +6,7 @@ import { assignmentHistory, getVisit, hospitalTime, visitHistory, type VisitActi
 import { useAuth } from "@/context/AuthContext";
 import { canReadClinical } from "@/api/clinical";
 import { LoadState, Pager, Status, VisitPermission, WorkflowNav, primary, relatedRecord, secondary, useLoad } from "@/components/visits/visitWorkspace";
+import { canAuthorizeMedication } from "@/api/pharmacy";
 import { VisitActionForm } from "./VisitForms";
 
 function Detail({ id }: { id: number }) {
@@ -41,6 +42,7 @@ function Detail({ id }: { id: number }) {
         <Link className={secondary} to={`/${clinicalRole}/report-writing?visit=${visit.id}`}>Nursing reports</Link>}
       {!IS_DEMO && clinicalRole && canReadClinical(user?.permissions, "prescription") && user?.permissions?.includes("medications.view") &&
         <Link className={secondary} to={`/${clinicalRole}/dispensed-drugs?visit=${visit.id}`}>{clinicalRole === "nurse" ? "Medication administration" : "Dispensed medication"}</Link>}
+      {!IS_DEMO && canAuthorizeMedication(user) && <Link className={secondary} to={"/visits/" + visit.id + "/medication"}>Authorize medication</Link>}
       {!IS_DEMO && user?.permissions?.includes("investigations.view") && <Link className={secondary} to={"/visits/" + visit.id + "/investigations"}>Investigations</Link>}
       {user?.permissions?.includes("admissions.view") && user.permissions.includes("admissions.create") && ["open", "in_progress"].includes(visit.status) && <Link className={secondary} to={"/admissions?visit=" + visit.id}>Admit this patient</Link>}
       {user?.permissions?.includes("care.view") && <Link className={secondary} to={"/care-programs?visit=" + visit.id}>Care programs for this visit</Link>}

@@ -87,7 +87,7 @@ export function demoUser(code: string): StaffUser {
     name: "Demo " + role.label,
     email: null,
     is_active: true,
-    department: demoDepartments.find((row) => row.code === (code === "administrative" ? "admin" : code)) ?? null,
+    department: demoDepartments.find((row) => row.code === (code === "administrative" ? "admin" : code.startsWith("diagnostics") ? "laboratory" : code)) ?? null,
     roles: [{ code, name: role.label }],
     permissions: demoPermissions.filter(
       (permission) =>

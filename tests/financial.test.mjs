@@ -6,8 +6,8 @@ globalThis.window = { localStorage: { removeItem() {} }, sessionStorage: { remov
 const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
-const { billingAccount, createBillingService, financialAccounts, invoiceSources, postFinancialCommand, postHmoCatalogCommand, publishServicePrice } = loadSource("src/api/financial.ts");
-const { isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
+const { billingAccount, billingPatient, billingVisits, findBillingPatients, createBillingService, financialAccounts, invoiceSources, postFinancialCommand, postHmoCatalogCommand, publishServicePrice } = loadSource("src/api/financial.ts");
+const { canBillPatients, canBillVisits, isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
 const account = { id: 13, patient_id: 7, currency: "NGN", version: 4, totals: {} };
 const page = (data) => ({ data, current_page: 1, last_page: 1, total: data.length });
 const signal = new AbortController().signal;
@@ -53,6 +53,33 @@ test("finance access follows billing permissions and preserves the demo role bou
   assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"]), true);
   assert.equal(isModuleAllowed("/finance", [], ["patients.view", "billing.view"], true), false);
   assert.equal(isModuleAllowed("/hmo", [], ["hmo.catalog.view"]), true);
+  // The basic billing view opens the finance area without access to the patient record.
+  assert.equal(isModuleAllowed("/finance", [], ["billing.patients.view", "billing.view"]), true);
+  assert.equal(isModuleAllowed("/finance", [], ["billing.patients.view"]), false);
+  assert.equal(isModuleAllowed("/administrative/ins-registration-logs", ["admin"], ["billing.patients.view", "billing.view", "hmo.view"]), true);
+  assert.equal(canBillPatients(["patients.view"]), false);
+  assert.equal(canBillVisits(["billing.view"]), false);
+  assert.equal(canBillVisits(["billing.patients.view"]), true);
+});
+
+test("finance staff search, open and bill patients through the basic billing view only", async () => {
+  session();
+  const patient = { id: 7, mrn: "EC-7", first_name: "Ada", middle_name: null, last_name: "Obi", payer: "Self-pay" };
+  const visit = { id: 9, version: 2, patient_id: 7, status: "open", opened_at: "2026-12-01T08:00:00Z", closed_at: null };
+  const paths = [];
+  globalThis.fetch = async (request) => {
+    const url = new URL(request, "http://localhost");
+    paths.push(url.pathname);
+    if (url.pathname.endsWith("/basics")) return Response.json({ data: patient });
+    if (url.pathname.endsWith("/visits")) return Response.json(page([visit]));
+    assert.equal(url.searchParams.get("q"), "Ada & Obi");
+    return Response.json(page([patient]));
+  };
+  assert.deepEqual((await findBillingPatients("Ada & Obi", 1, signal)).data, [patient]);
+  assert.deepEqual(await billingPatient(7, signal), patient);
+  assert.deepEqual((await billingVisits(7, 1, signal)).data, [visit]);
+  assert.deepEqual(paths, ["/api/v1/billing/patients", "/api/v1/billing/patients/7/basics", "/api/v1/billing/patients/7/visits"]);
+  await assert.rejects(billingPatient(8, signal));
 });
 
 test("service setup submits signed, idempotent commands and verifies saved prices", async () => {

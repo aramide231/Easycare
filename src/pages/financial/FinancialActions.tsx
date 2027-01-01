@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { allFinancialRows, financialCatalog, postFinancialCommand, type BillingAccount, type FinancialAction, type LedgerRecord } from "@/api/financial";
+import { allFinancialRows, financialCatalog, postFinancialCommand, type BillingAccount, type BillingVisit, type FinancialAction, type LedgerRecord } from "@/api/financial";
 import SignedForm, { fieldText, formValues, FormField, type FieldSpec } from "@/components/visits/SignedForm";
 import { control, LoadState, secondary, useLoad } from "@/components/visits/visitWorkspace";
-import { VisitChooser } from "@/components/visits/HospitalRecords";
-import type { Visit } from "@/api/visits";
+import { BillingVisitPicker } from "./BillingPatients";
 import { amount, text } from "./FinancialRecords";
 
 export const financeActions = {
@@ -67,7 +66,7 @@ export default function FinancialActions({ account, action, record, onSaved, onC
   account: BillingAccount; action: ReviewAction; record?: LedgerRecord; onSaved: () => void; onClose: () => void; onReload: () => void;
 }) {
   const [lineCount, setLineCount] = useState(1);
-  const [visit, setVisit] = useState<Visit | null>(null);
+  const [visit, setVisit] = useState<BillingVisit | null>(null);
   const needsVisit = action === "performed" || action === "hmo.preauth-create";
   const services = useLoad("performed-services-catalog", (signal) =>
     allFinancialRows((page) => financialCatalog("services", page, signal)), action === "performed");
@@ -106,7 +105,7 @@ export default function FinancialActions({ account, action, record, onSaved, onC
           .map((row) => <option key={row.id} value={row.id}>{text(row.name)} ({text(row.code)})</option>)}
       </select></label>
     </>}
-    {needsVisit && <VisitChooser value={visit} onSelect={setVisit} patient={account.patient_id} includeClosed />}
+    {needsVisit && <BillingVisitPicker patient={account.patient_id} value={visit} onChange={setVisit} />}
     {record && <div className="rounded-lg bg-gray-50 p-3 text-sm">
       <p>Record #{record.id}{record.kind ? " · " + text(record.kind) : ""}{record.amount ? " · " + amount(record.amount) : ""}</p>
       {Array.isArray(record.lines) && <ul>{record.lines.map((line: LedgerRecord) =>

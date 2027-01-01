@@ -28,6 +28,7 @@ function displayUser(staff: StaffUser): User {
         roles.includes("admin") ? "administrative" : hasHmoWorkspace(staff.permissions) ? "hmo" : hasFinanceWorkspace(staff.permissions) ? "finance" : ""),
     roles,
     permissions: staff.permissions,
+    department: staff.department?.code ?? null,
   };
 }
 

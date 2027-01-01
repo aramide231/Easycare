@@ -4,6 +4,7 @@ import { financialAccounts, financialReport, type BillingReport, type HmoReport 
 import { hospitalInput } from "@/api/visits";
 import { LoadState, control, secondary, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
+import { canBillPatients } from "@/lib/authRoutes";
 import { amount, FinancialPager, panel, RecordTable, text } from "./FinancialRecords";
 import DocumentExport from "@/components/exports/DocumentExport";
 
@@ -11,7 +12,7 @@ export default function SavedFinancialReports({ mode }: { mode: "revenue" | "ref
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
   const insurer = mode === "hmo";
-  const canView = permissions.includes("patients.view") && permissions.includes("billing.view") &&
+  const canView = canBillPatients(permissions) &&
     permissions.includes(insurer ? "reports.hmo" : "reports.billing") && (!insurer || permissions.includes("hmo.view"));
   const [today] = useState(() => hospitalInput(new Date().toISOString()).slice(0, 10));
   const [start, setStart] = useState(today);
@@ -67,7 +68,7 @@ export default function SavedFinancialReports({ mode }: { mode: "revenue" | "ref
 export function SavedOpenBalances() {
   const { user } = useAuth();
   const permissions = user?.permissions ?? [];
-  const canView = ["patients.view", "billing.view", "reports.billing"].every((permission) => permissions.includes(permission));
+  const canView = canBillPatients(permissions) && permissions.includes("reports.billing");
   const [page, setPage] = useState(1);
   const balances = useLoad("visible-account-balances:" + page, (signal) => financialAccounts(page, signal), canView);
   return <section className={panel}>

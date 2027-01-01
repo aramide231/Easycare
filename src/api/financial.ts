@@ -1,6 +1,9 @@
 import { ApiError, apiFetch } from "@/api/client/apClient";
 import { patientId } from "@/api/patients";
 
+/** The basic patient view: all that finance and HMO staff see of a patient. */
+export interface BillingPatient { id: number; mrn: string; first_name: string; middle_name: string | null; last_name: string; payer: string }
+export interface BillingVisit { id: number; version: number; patient_id: number; status: string; opened_at: string; closed_at: string | null }
 export type LedgerRecord = { id: number; [key: string]: unknown };
 export type BillingRecords = "invoices" | "receipts" | "allocations" | "changes" | "accommodation";
 export type HmoRecords = "coverages" | "preauthorizations" | "claims" | "submissions" | "decisions" | "allocations";
@@ -65,6 +68,14 @@ export async function billingAccount(patient: number, signal: AbortSignal) {
       (data.id === null ? data.version !== 0 : !patientId(data.id) || data.version < 1)) throw invalid();
   return data;
 }
+export const findBillingPatients = async (q: string, page: number, signal: AbortSignal) =>
+  checkedPage(await apiFetch<FinancialPage<BillingPatient>>("/billing/patients?" + new URLSearchParams({ q, page: String(page), per_page: "20" }), { signal }));
+export async function billingPatient(patient: number, signal: AbortSignal) {
+  const { data } = await apiFetch<{ data: BillingPatient }>(billing(patient) + "/basics", { signal });
+  if (data?.id !== patient) throw invalid();
+  return data;
+}
+export const billingVisits = (patient: number, page: number, signal: AbortSignal) => rows<BillingVisit>(billing(patient) + "/visits", page, signal);
 export const billingRecords = (patient: number, kind: BillingRecords, page: number, signal: AbortSignal) => rows(billing(patient) + "/" + kind, page, signal);
 export const hmoRecords = (patient: number, kind: HmoRecords | "revocations", page: number, signal: AbortSignal) => rows(hmo(patient) + "/" + kind, page, signal);
 export const financialCatalog = (kind: "services" | "providers" | "plans" | "imports" | "remittances", page: number, signal: AbortSignal) =>

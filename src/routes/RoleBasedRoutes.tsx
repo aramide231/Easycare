@@ -98,6 +98,7 @@ import BookingDetail from "@/pages/visits/BookingDetail";
 import VisitRegister from "@/pages/visits/VisitRegister";
 import VisitDetail from "@/pages/visits/VisitDetail";
 import VisitClinical from "@/pages/visits/VisitClinical";
+import VisitMedication from "@/pages/visits/VisitMedication";
 import AdmissionDetail, { AdmissionsPage } from "@/pages/visits/Admissions";
 import Wards from "@/pages/visits/Wards";
 import CareProgramDetail, {
@@ -200,6 +201,7 @@ const RoleBasedRoutes = () => {
           <Route path="/visits/new" element={<WalkIn />} />
           <Route path="/visits/:id" element={<VisitDetail />} />
           <Route path="/visits/:id/clinical" element={<VisitClinical />} />
+          {!IS_DEMO && <Route path="/visits/:id/medication" element={<VisitMedication />} />}
           {!IS_DEMO && <Route path="/visits/:id/investigations" element={<VisitInvestigations />} />}
           {!IS_DEMO && <Route path="/investigations" element={<SavedDiagnosticsList key="queue" mode="queue" />} />}
           {!IS_DEMO && <Route path="/investigations/orders/:orderId/items/:itemId" element={<SavedInvestigation />} />}

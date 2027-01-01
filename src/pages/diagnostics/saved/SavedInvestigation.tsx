@@ -11,7 +11,7 @@ import { createSessionObjectUrl, revokeSessionObjectUrl } from "@/lib/sessionSco
 import { CommandState, CommandSubmit, LoadState, Pager, Reason, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
 import { useAuth } from "@/context/AuthContext";
 import DocumentExport from "@/components/exports/DocumentExport";
-import { activeVisit, canViewInvestigations, card, diagnosticLink, diagnosticsModule } from "./diagnosticWorkspace";
+import { activeVisit, canViewInvestigations, card, diagnosticLink, diagnosticsModule, handledDepartment } from "./diagnosticWorkspace";
 
 function ItemCommand({ visit, order, item, action, onSaved }: {
   visit: Visit; order: InvestigationOrder; item: InvestigationItem; action: ItemAction; onSaved: () => void;
@@ -162,7 +162,9 @@ function ItemWorkspace({ order, item, visit, reload, initialResult }: {
 }) {
   const { user } = useAuth();
   const has = (permission: string) => !!user?.permissions?.includes(permission);
-  const diagnostics = !!user?.roles?.includes("diagnostics-and-radiologist");
+  const diagnosticsRole = !!user?.roles?.includes("diagnostics-and-radiologist");
+  // The server applies the same rule: each department works only on its own tests.
+  const diagnostics = diagnosticsRole && handledDepartment(user?.department) === item.department;
   const [itemAction, setItemAction] = useState<ItemAction>();
   const [resultAction, setResultAction] = useState<ResultAction>();
   const [section, setSection] = useState<"order" | "result">();
@@ -203,6 +205,9 @@ function ItemWorkspace({ order, item, visit, reload, initialResult }: {
       {order.clinical_context && <p className="whitespace-pre-wrap">{order.clinical_context}</p>}
       {item.specimen_ref && <p>Specimen: {item.specimen_ref}</p>}
       {!active && <p role="status">This visit is read-only.</p>}
+      {active && diagnosticsRole && !diagnostics && <p role="status">{handledDepartment(user?.department)
+        ? "This test belongs to another department, so you can only view it."
+        : "Your account has no laboratory or imaging department, so you can only view this test. Ask an administrator to set it."}</p>}
       <div className="flex flex-wrap gap-2">{itemActions.map((action) => <button type="button" key={action} className={secondary} onClick={() => setItemAction(action)}>
         {({ collect: "Collect specimen", process: "Process test", cancel: "Cancel test" })[action]}
       </button>)}{has("investigations.review") && <button type="button" className={secondary} onClick={() => setSection(section === "order" ? undefined : "order")}>Request history</button>}</div>

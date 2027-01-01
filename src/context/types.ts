@@ -6,6 +6,7 @@ export interface User {
   userRole: string;
   roles?: string[];
   permissions?: string[];
+  department?: string | null;
 }
 
 export interface SignupData {

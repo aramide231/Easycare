@@ -34,6 +34,14 @@ export interface Authorization {
   snapshot: { drug: { name: string; version: number } }; last_action: string; last_record_id: number;
   order_status?: OrderStatus; order_ended_at?: string | null; order_closed_at?: string | null; order_closed_by?: string | null; order_closed_reason?: string | null;
 }
+/** One line of an active signed prescription, and the authorization it already has. */
+export interface PrescriptionLine {
+  id: number; prescription_id: number; prescription_version: number; line_number: number; medication_name: string;
+  form: string | null; strength: string | null; dose: string | null; route: string | null; frequency: string | null;
+  duration_value: string | null; duration_unit: string | null; quantity: string | null; quantity_unit: string | null; instructions: string | null;
+  authorization: { id: number; drug_name: string; maximum_quantity: string; recorded_at: string } | null;
+}
+export interface CatalogDrug extends StockDrug { code: string; generic_name: string | null; brand_name: string | null; strength: string | null; dosage_form: string | null; base_unit_id: number; is_active: boolean }
 export type OrderStatus = "active" | "stopped" | "completed" | "voided" | "replaced";
 export interface Dispense { id: number; batch_id: number; store_id: number; quantity: string; recorded_at: string }
 export type ReturnDisposition = "usable" | "damaged" | "expired";
@@ -48,6 +56,15 @@ export type DispenseInput = Omit<ReturnSignature, "dispense_id"> & {
   quantity: string; batch_id: number; store_id: number; store_version: number; drug_version: number; balance_version: number; allergies_seen?: string;
 };
 export type AdministrationInput = ReturnSignature & { quantity: string; observed_at: string; administration_id?: number; late_entry?: true; allergies_seen?: string };
+
+export interface AuthorizeInput {
+  prescription_item_id: number; prescription_version: number; encounter_version: number; assignment_id: number; assignment_version: number;
+  drug_id: number; drug_version: number; maximum_quantity: string; reason: string; current_password: string; allergies_seen?: string;
+}
+
+/** Doctors sign which catalog medicine, and how much of it, the pharmacy may issue for a prescription line. */
+export const canAuthorizeMedication = (user: { roles?: string[]; permissions?: string[] } | null | undefined) => !!user?.roles?.includes("doctor")
+  && ["patients.view", "encounters.view", "prescriptions.view", "medications.view", "medications.authorize", "stock.catalog.view"].every((code) => user.permissions?.includes(code));
 
 const invalidReceipt = () => new ApiError("The server did not confirm this save. Retry the same submission.", 200, "invalid_response");
 
@@ -101,6 +118,21 @@ export async function decideStock(row: StockOperation, action: StockAction, reas
 
 export async function recordMedicationReturn(id: number, action: ReturnAction, input: ReturnInput, key: string) {
   return medicationCommand(id, action, input, key);
+}
+
+export async function prescriptionLines(encounter: number, signal: AbortSignal) {
+  const { data } = await apiFetch<{ data: PrescriptionLine[] }>("/medications/lines?encounter_id=" + encounter, { signal });
+  if (!Array.isArray(data)) throw new ApiError("Unable to confirm the saved records.", 200, "invalid_response");
+  return data;
+}
+
+export async function authorizeMedication(input: AuthorizeInput, key: string) {
+  const { data } = await apiFetch<{ data: Authorization & { prescription_item_id: number } }>("/medications/authorizations", {
+    method: "POST", data: input, headers: { "Idempotency-Key": key },
+  });
+  if (!data || !Number.isSafeInteger(data.id) || data.id < 1 || data.version !== 1 || data.last_action !== "authorize"
+    || data.prescription_item_id !== input.prescription_item_id || data.drug_id !== input.drug_id) throw invalidReceipt();
+  return data;
 }
 
 export async function dispenseMedication(id: number, input: DispenseInput, key: string) {

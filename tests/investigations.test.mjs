@@ -7,7 +7,7 @@ const originalFetch = globalThis.fetch;
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const api = loadSource("src/api/investigations.ts");
-const { departmentFilter, diagnosticItemPath, diagnosticsModule } = loadSource("src/pages/diagnostics/saved/diagnosticWorkspace.ts");
+const { departmentFilter, diagnosticItemPath, diagnosticsModule, handledDepartment } = loadSource("src/pages/diagnostics/saved/diagnosticWorkspace.ts");
 
 const visit = { id: 10, version: 2, patient_id: 11, patient: { version: 4 },
   current_assignment: { id: 12, version: 3, doctor_id: 1 } };
@@ -99,4 +99,11 @@ test("release includes the order version and rejects an unrelated result receipt
   assert.equal((await api.saveInvestigationResult(visit, order, item, original, "release", 1, input, "release-test-key")).status, "released");
   globalThis.fetch = async () => Response.json({ data: { ...original, version: 4, status: "released", schema_id: 17 } });
   await assert.rejects(api.saveInvestigationResult(visit, order, item, original, "release", 1, input, "release-test-key"), { code: "invalid_response" });
+});
+
+test("staff work only on the tests of their own department", () => {
+  assert.equal(handledDepartment("laboratory"), "laboratory");
+  assert.equal(handledDepartment("radiology"), "radiology");
+  assert.equal(handledDepartment("medical-imaging"), "radiology");
+  for (const other of ["pharmacy", "", null, undefined]) assert.equal(handledDepartment(other), null);
 });

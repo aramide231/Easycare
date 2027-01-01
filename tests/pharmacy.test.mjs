@@ -9,7 +9,7 @@ globalThis.window = { localStorage: storage, sessionStorage: storage };
 const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
-const { pharmacyRows, saveStockDraft, decideStock, recordMedicationReturn, dispenseMedication, signAdministration, stockExpiryStatus } = loadSource("src/api/pharmacy.ts");
+const { pharmacyRows, saveStockDraft, decideStock, authorizeMedication, canAuthorizeMedication, prescriptionLines, recordMedicationReturn, dispenseMedication, signAdministration, stockExpiryStatus } = loadSource("src/api/pharmacy.ts");
 
 function session() {
   useAuthStore.getState().setUser({ id: 4, is_active: true, roles: [], permissions: [] }, Date.now() + 60000);
@@ -127,4 +127,32 @@ test("the late entry form limits the time to before the stop and explains the ma
   assert.match(late, /before the prescription was stopped/);
   assert.match(show("2026-12-08T09:00:30Z", "corrected"), /before the prescription was corrected/);
   assert.doesNotMatch(show(undefined), /late entry/i);
+});
+
+test("only a doctor with every needed permission can authorize a medicine", () => {
+  const permissions = ["patients.view", "encounters.view", "prescriptions.view", "medications.view", "medications.authorize", "stock.catalog.view"];
+  assert.equal(canAuthorizeMedication({ roles: ["doctor"], permissions }), true);
+  assert.equal(canAuthorizeMedication({ roles: ["nurse"], permissions }), false);
+  assert.equal(canAuthorizeMedication(null), false);
+  for (const missing of permissions) assert.equal(canAuthorizeMedication({ roles: ["doctor"], permissions: permissions.filter((code) => code !== missing) }), false, missing);
+});
+
+test("a medicine authorization is confirmed only for the chosen prescription line and medicine", async () => {
+  session();
+  const input = { encounter_version: 1, prescription_item_id: 5, prescription_version: 2, assignment_id: 3, assignment_version: 1,
+    drug_id: 8, drug_version: 1, maximum_quantity: "6", reason: "Matches the prescription", current_password: "synthetic" };
+  const saved = { id: 11, version: 1, last_action: "authorize", prescription_item_id: 5, drug_id: 8 };
+  globalThis.fetch = async (url, options) => {
+    if (options.method !== "POST") { assert.equal(url, "/api/v1/medications/lines?encounter_id=4"); return Response.json({ data: [{ id: 5, authorization: null }] }); }
+    assert.equal(url, "/api/v1/medications/authorizations");
+    assert.equal(new Headers(options.headers).get("Idempotency-Key"), "test-authorize-key");
+    assert.deepEqual(JSON.parse(options.body), input);
+    return Response.json({ data: saved });
+  };
+  assert.equal((await prescriptionLines(4, new AbortController().signal))[0].id, 5);
+  assert.equal((await authorizeMedication(input, "test-authorize-key")).id, 11);
+  for (const wrong of [{ drug_id: 9 }, { prescription_item_id: 6 }, { last_action: "dispense" }]) {
+    globalThis.fetch = async () => Response.json({ data: { ...saved, ...wrong } });
+    await assert.rejects(authorizeMedication(input, "test-authorize-key"));
+  }
 });

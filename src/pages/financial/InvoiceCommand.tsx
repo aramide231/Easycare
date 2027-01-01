@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { allFinancialRows, hmoRecords, invoiceSources, postFinancialCommand, type BillingAccount, type BillingSource } from "@/api/financial";
+import { allFinancialRows, hmoRecords, invoiceSources, postFinancialCommand, type BillingAccount, type BillingSource, type BillingVisit } from "@/api/financial";
 import { patientId } from "@/api/patients";
-import { hospitalTime, listVisits, type Visit } from "@/api/visits";
-import { CommandState, CommandSubmit, LoadState, Pager, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
+import { hospitalTime } from "@/api/visits";
+import { CommandState, CommandSubmit, LoadState, control, secondary, useCommand, useLoad } from "@/components/visits/visitWorkspace";
+import { BillingVisitPicker } from "./BillingPatients";
 import { FinancialPager, text } from "./FinancialRecords";
 
 const labels: Record<BillingSource, string> = { performed: "Performed service", investigation: "Completed investigation", dispense: "Dispensed medication", accommodation: "Accommodation assessment" };
 const money = "[0-9]+(\\.[0-9]{1,2})?";
-type Line = { type: BillingSource; id: number };
+type Line = { type: BillingSource; id: number; name: string };
 
 function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
-  account: BillingAccount; insurer: boolean; visit: Visit; onSaved: () => void; onReload: () => void;
+  account: BillingAccount; insurer: boolean; visit: BillingVisit; onSaved: () => void; onReload: () => void;
 }) {
   const [source, setSource] = useState<BillingSource>("performed");
   const [page, setPage] = useState(1);
@@ -35,10 +36,10 @@ function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
       if (value === null) throw new Error("Select a saved price or tariff record for each line.");
       return value;
     };
-    const selected = lines.map((line, index) => insurer ? {
-      ...line, tariff_id: id("price-" + index), patient_amount: read("patient-" + index), insurer_amount: read("insurer-" + index),
+    const selected = lines.map(({ type, id: source }, index) => insurer ? {
+      type, id: source, tariff_id: id("price-" + index), patient_amount: read("patient-" + index), insurer_amount: read("insurer-" + index),
       benefit_reference: read("benefit-" + index), ...(read("preauth-" + index) ? { preauth_id: id("preauth-" + index) } : {}),
-    } : { ...line, price_id: line.type === "accommodation" ? line.id : id("price-" + index) });
+    } : { type, id: source, price_id: type === "accommodation" ? source : id("price-" + index) });
     return {
       encounter_id: visit.id, encounter_version: visit.version, sources: selected, reason: read("reason"),
       current_password: String(data.get("password") ?? ""),
@@ -77,11 +78,11 @@ function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
         <label className="text-sm">Saved source<select className={control} value="" disabled={lines.length >= 50} onChange={(event) => {
           const id = patientId(event.target.value);
           if (id && sources.data?.data.some((row) => row.id === id) && !lines.some((line) => line.id === id && line.type === source))
-            setLines((previous) => [...previous, { type: source, id }]);
+            setLines((previous) => [...previous, { type: source, id, name: String(sources.data?.data.find((row) => row.id === id)?.name ?? "") }]);
         }}>
           <option value="">{sources.data?.data.length === 0 ? "No saved sources on this page" : "Add a source"}</option>
           {sources.data?.data.filter((row) => !lines.some((line) => line.id === row.id && line.type === source)).map((row) =>
-            <option key={row.id} value={row.id}>#{row.id} · {row.service_id ? "Service #" + row.service_id : row.drug_id ? "Drug #" + row.drug_id : "Admission #" + row.admission_id}
+            <option key={row.id} value={row.id}>#{row.id} · {row.name ? String(row.name) : row.service_id ? "Service #" + row.service_id : row.drug_id ? "Drug #" + row.drug_id : "Admission #" + row.admission_id}
               {row.occurred_at ? " · " + hospitalTime(String(row.occurred_at)) : ""}</option>)}
         </select></label>
       </div>
@@ -90,7 +91,7 @@ function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
       {lines.length > 0 && <Link className="text-sm text-[#573FD1] underline" target="_blank" rel="noreferrer"
         to={insurer ? "/hmo/service-list" : "/finance/service-list"}>{insurer ? "Review approved tariff rows" : "Review saved service prices"}</Link>}
       {lines.map((line, index) => <fieldset key={line.type + line.id} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-        <legend className="px-1 text-sm font-semibold">{labels[line.type]} #{line.id}</legend>
+        <legend className="px-1 text-sm font-semibold">{line.name ? line.name + " · " : ""}{labels[line.type]} #{line.id}</legend>
         {line.type !== "accommodation" && <label className="text-sm">{insurer ? "Approved tariff row ID" : "Effective price ID"}
           <input className={control} name={"price-" + index} inputMode="numeric" pattern="[1-9][0-9]*" required /></label>}
         {insurer && <>
@@ -114,26 +115,14 @@ function InvoiceForm({ account, insurer, visit, onSaved, onReload }: {
 export default function InvoiceCommand({ account, insurer, onSaved, onReload }: {
   account: BillingAccount; insurer: boolean; onSaved: () => void; onReload: () => void;
 }) {
-  const [page, setPage] = useState(1);
-  const [visit, setVisit] = useState<Visit>();
-  const visits = useLoad(`invoice-visits:${account.patient_id}:${page}`,
-    (signal) => listVisits({ patient_id: account.patient_id, page }, false, signal), !visit);
+  const [visit, setVisit] = useState<BillingVisit | null>(null);
   return <section className="space-y-3 rounded-lg border p-4">
     <h3 className="font-semibold">{insurer ? "Post an HMO invoice" : "Post a self-pay invoice"}</h3>
     {visit ? <>
       <p className="text-sm">Visit #{visit.id} · {hospitalTime(visit.opened_at)}</p>
       <InvoiceForm account={account} insurer={insurer} visit={visit} onSaved={onSaved} onReload={onReload} />
     </> : <>
-      <LoadState {...visits} />
-      {visits.data && <>
-        <label className="block text-sm">Saved patient visit<select className={control} value="" onChange={(event) =>
-          setVisit(visits.data?.data.find((row) => row.id === patientId(event.target.value) && row.patient_id === account.patient_id))}>
-          <option value="">{visits.data.data.length ? "Choose a visit" : "No saved visits"}</option>
-          {visits.data.data.filter((row) => row.patient_id === account.patient_id).map((row) =>
-            <option key={row.id} value={row.id}>#{row.id} · {hospitalTime(row.opened_at)}</option>)}
-        </select></label>
-        <Pager meta={visits.data.meta} onPage={setPage} />
-      </>}
+      <BillingVisitPicker patient={account.patient_id} value={visit} onChange={setVisit} />
       <button type="button" className={secondary} onClick={onReload}>Close form</button>
     </>}
   </section>;

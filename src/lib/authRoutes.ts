@@ -18,8 +18,13 @@ export function getRoleHomePath(role: string): string {
 
 export const AUTH_SIGNIN_PATH = "/auth?tab=signin";
 
-export const hasFinanceWorkspace = (permissions: readonly string[]) =>
-  permissions.includes("billing.catalog.view") || (permissions.includes("patients.view") && permissions.includes("billing.view"));
+/** Finance and HMO staff open patient accounts through the basic view, without access to the patient record. */
+export const canBillPatients = (permissions: readonly string[]) =>
+  permissions.includes("billing.view") && (permissions.includes("patients.view") || permissions.includes("billing.patients.view"));
+
+export const canBillVisits = (permissions: readonly string[]) => permissions.includes("encounters.view") || permissions.includes("billing.patients.view");
+
+export const hasFinanceWorkspace = (permissions: readonly string[]) => permissions.includes("billing.catalog.view") || canBillPatients(permissions);
 
 export const hasHmoWorkspace = (permissions: readonly string[]) =>
   permissions.includes("hmo.catalog.view") || (permissions.includes("hmo.view") && hasFinanceWorkspace(permissions));
@@ -39,7 +44,6 @@ const administrativeReports = new Map<string, readonly string[]>([
   ["doctor-logs", visitRead],
   ["report-writing-logs", [...visitRead, "clinical.view"]],
   ["requisition-logs", stockRead],
-  ["ins-registration-logs", ["patients.view", "billing.view", "hmo.view"]],
   ["admission-logs", admissionRead],
   ["discharge-logs", admissionRead],
   ["investigations-logs", [...visitRead, "investigations.view"]],
@@ -86,6 +90,7 @@ export function isModuleAllowed(
     if (section === "visitation-logs") {
       return permissions.includes("patients.view") && permissions.includes("encounters.view");
     }
+    if (section === "ins-registration-logs") return canBillPatients(permissions) && permissions.includes("hmo.view");
     const reportGrants = administrativeReports.get(section);
     if (reportGrants) return reportGrants.every((permission) => permissions.includes(permission));
     if (!section || section === "dashboard") {
