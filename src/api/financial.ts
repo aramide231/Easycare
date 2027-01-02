@@ -108,13 +108,17 @@ export async function publishServicePrice(service: number, input: ServicePriceIn
 }
 
 export const tariffRows = (bundle: number, page: number, signal: AbortSignal) => rows("/hmo/imports/" + id(bundle) + "/rows", page, signal);
-export async function invoiceSources(patient: number, visit: number, source: BillingSource, page: number, signal: AbortSignal) {
+/** A billable item with the one approved price that applied when it was done. */
+export type InvoiceSource = LedgerRecord & { price_id: number | null; amount: string | null; price_problem: string | null };
+export async function invoiceSources(patient: number, visit: number, source: BillingSource, page: number, signal: AbortSignal, coverage?: number): Promise<FinancialPage<InvoiceSource>> {
   if (source === "accommodation") {
     const result = await billingRecords(patient, "accommodation", page, signal);
-    return { ...result, data: result.data.filter((record) => record.encounter_id === visit && record.status === "ready") };
+    return { ...result, data: result.data.filter((record) => record.encounter_id === visit && record.status === "ready").map((record) => ({ ...record, price_id: record.id,
+      amount: typeof record.amount === "string" ? record.amount : null, price_problem: null })) };
   }
   const query = new URLSearchParams({ encounter_id: String(id(visit)), page: String(page), per_page: "20" });
-  return checkedPage(await apiFetch<FinancialPage>(billing(patient) + "/sources/" + source + "?" + query, { signal }));
+  if (coverage !== undefined) query.set("coverage_id", String(id(coverage)));
+  return checkedPage(await apiFetch<FinancialPage<InvoiceSource>>(billing(patient) + "/sources/" + source + "?" + query, { signal }));
 }
 export async function insuranceIntake(patient: number, signal: AbortSignal) {
   const { data } = await apiFetch<{ data: InsuranceIntake | null }>(hmo(patient) + "/registration-insurance", { signal });

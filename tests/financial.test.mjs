@@ -7,6 +7,7 @@ const originalFetch = globalThis.fetch;
 const { useAuthStore } = loadSource("src/store/useAuthStore.ts");
 const { setCsrfToken } = loadSource("src/api/client/apClient.ts");
 const { billingAccount, billingPatient, billingVisits, findBillingPatients, createBillingService, financialAccounts, invoiceSources, postFinancialCommand, postHmoCatalogCommand, publishServicePrice } = loadSource("src/api/financial.ts");
+const { canConfirmServices, confirmService, visitServices } = loadSource("src/api/visitServices.ts");
 const { canBillPatients, canBillVisits, isModuleAllowed } = loadSource("src/lib/authRoutes.ts");
 const account = { id: 13, patient_id: 7, currency: "NGN", version: 4, totals: {} };
 const page = (data) => ({ data, current_page: 1, last_page: 1, total: data.length });
@@ -190,4 +191,37 @@ test("invoice sources are scoped to the visit and only ready accommodation is se
   };
   assert.deepEqual((await invoiceSources(7, 9, "investigation", 1, signal)).data, [{ id: 4 }]);
   assert.deepEqual((await invoiceSources(7, 9, "accommodation", 1, signal)).data.map(({ id }) => id), [8]);
+});
+
+test("clinical staff confirm a service from the visit and only a matching save is accepted", async () => {
+  session();
+  assert.equal(canConfirmServices(["patients.view", "encounters.view", "billing.sources.record"]), true);
+  assert.equal(canConfirmServices(["patients.view", "encounters.view", "billing.view"]), false);
+  const saved = { id: 3, version: 1, encounter_id: 9, service_id: 5, name: "Dressing", quantity: "1.000000" };
+  const input = { encounter_version: 2, service_id: 5, quantity: "1", occurred_at: "2026-12-01T09:00:00+01:00", current_password: "synthetic" };
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "/api/v1/encounters/9/services");
+    if (options.method !== "POST") return Response.json({ data: { confirmed: [saved], services: [] } });
+    assert.equal(new Headers(options.headers).get("Idempotency-Key"), "test-service-key");
+    assert.deepEqual(JSON.parse(options.body), input);
+    return Response.json({ data: saved });
+  };
+  assert.equal((await confirmService(9, input, "test-service-key")).id, 3);
+  assert.equal((await visitServices(9, signal)).confirmed.length, 1);
+  await assert.rejects(visitServices(8, signal));
+  globalThis.fetch = async () => Response.json({ data: { ...saved, service_id: 6 } });
+  await assert.rejects(confirmService(9, input, "test-service-key"));
+});
+
+test("invoice items are priced for the chosen cover and ward stays keep their own charge", async () => {
+  session();
+  globalThis.fetch = async (request) => {
+    const url = new URL(request, "http://localhost");
+    if (url.pathname.endsWith("/accommodation")) return Response.json(page([{ id: 4, encounter_id: 9, status: "ready", amount: "500.00" }]));
+    assert.equal(url.searchParams.get("coverage_id"), "12");
+    return Response.json(page([{ id: 2, price_id: 77, amount: "150.00", price_problem: null }]));
+  };
+  assert.equal((await invoiceSources(7, 9, "performed", 1, signal, 12)).data[0].price_id, 77);
+  const stay = (await invoiceSources(7, 9, "accommodation", 1, signal)).data[0];
+  assert.deepEqual([stay.price_id, stay.amount], [4, "500.00"]);
 });
